@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc">
+  <title id="title">x86_64 四级页表翻译全过程</title>
+  <desc id="desc">48 位虚拟地址拆分为 4 级 9 位页表索引与 12 位页内偏移，经由 CR3、PGD、PUD、PMD、PTE 转换为真实物理地址，同时展示 TLB 快表路径与缺页异常分支。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #203749; }
+    .title { font-weight: 700; font-size: 26px; }
+    .sub { font-size: 16px; fill: #485e6c; }
+    .bit { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; fill: #485e6c; }
+    .head { font-weight: 700; font-size: 16px; fill: #203749; }
+    .body { font-size: 14px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+    .note { font-size: 13.5px; fill: #485e6c; }
+    .a { stroke: #536c7c; stroke-width: 2.2; fill: none; stroke-linejoin: round; marker-end: url(#arrow); }
+    .at { stroke: #165e5a; stroke-width: 2.2; fill: none; stroke-linejoin: round; marker-end: url(#arrow-teal); }
+  </style>
+
+  <rect width="1120" height="540" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="46" class="title">x86_64 四级页表翻译全过程（48 位虚拟地址 · 4 KB 页）</text>
+  <text x="32" y="76" class="sub">MMU 优先查 TLB；未命中时从 CR3 寄存器出发，用虚拟地址高位切片逐级索引 4 级页表，最终拼上 12 位页内偏移得到物理地址</text>
+
+  <!-- 64-bit Virtual Address Breakdown -->
+  <rect x="32" y="106" width="140" height="62" rx="6" fill="#eef2f6" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="102" y="131" class="bit" text-anchor="middle">63..48 (16位)</text>
+  <text x="102" y="154" class="note" text-anchor="middle">符号扩展位</text>
+
+  <rect x="172" y="106" width="165" height="62" rx="6" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="254" y="131" class="bit" text-anchor="middle">47..39 (9位)</text>
+  <text x="254" y="154" class="head" text-anchor="middle">PGD 索引</text>
+
+  <rect x="337" y="106" width="165" height="62" rx="6" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="419" y="131" class="bit" text-anchor="middle">38..30 (9位)</text>
+  <text x="419" y="154" class="head" text-anchor="middle">PUD 索引</text>
+
+  <rect x="502" y="106" width="165" height="62" rx="6" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="584" y="131" class="bit" text-anchor="middle">29..21 (9位)</text>
+  <text x="584" y="154" class="head" text-anchor="middle">PMD 索引</text>
+
+  <rect x="667" y="106" width="165" height="62" rx="6" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="749" y="131" class="bit" text-anchor="middle">20..12 (9位)</text>
+  <text x="749" y="154" class="head" text-anchor="middle">PTE 索引</text>
+
+  <rect x="832" y="106" width="256" height="62" rx="6" fill="#fbeddc" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="960" y="131" class="bit" text-anchor="middle">11..0 (12位)</text>
+  <text x="960" y="154" class="head" text-anchor="middle">页内偏移 Offset (0..4095)</text>
+
+  <!-- CR3 Register -->
+  <rect x="32" y="246" width="112" height="86" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="2"/>
+  <text x="88" y="279" class="head" text-anchor="middle">CR3 寄存器</text>
+  <text x="88" y="305" class="mono" text-anchor="middle">PGD 基址</text>
+
+  <!-- PGD Table -->
+  <rect x="182" y="220" width="144" height="138" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="254" y="247" class="head" text-anchor="middle">PGD 页表</text>
+  <text x="254" y="268" class="note" text-anchor="middle">512 项 × 8 B = 4 KB</text>
+  <rect x="196" y="282" width="116" height="34" rx="5" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="254" y="304" class="mono" text-anchor="middle">PUD 物理基址</text>
+  <text x="254" y="344" class="note" text-anchor="middle">页全局目录</text>
+
+  <!-- PUD Table -->
+  <rect x="347" y="220" width="144" height="138" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="419" y="247" class="head" text-anchor="middle">PUD 页表</text>
+  <text x="419" y="268" class="note" text-anchor="middle">512 项 × 8 B = 4 KB</text>
+  <rect x="361" y="282" width="116" height="34" rx="5" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="419" y="304" class="mono" text-anchor="middle">PMD 物理基址</text>
+  <text x="419" y="344" class="note" text-anchor="middle">页上级目录</text>
+
+  <!-- PMD Table -->
+  <rect x="512" y="220" width="144" height="138" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="584" y="247" class="head" text-anchor="middle">PMD 页表</text>
+  <text x="584" y="268" class="note" text-anchor="middle">512 项 × 8 B = 4 KB</text>
+  <rect x="526" y="282" width="116" height="34" rx="5" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="584" y="304" class="mono" text-anchor="middle">PTE 物理基址</text>
+  <text x="584" y="344" class="note" text-anchor="middle">页中间目录</text>
+
+  <!-- PTE Table -->
+  <rect x="677" y="220" width="144" height="138" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="749" y="247" class="head" text-anchor="middle">PTE 页表</text>
+  <text x="749" y="268" class="note" text-anchor="middle">512 项 × 8 B = 4 KB</text>
+  <rect x="691" y="282" width="116" height="34" rx="5" fill="#fbeddc" stroke="#dfc19a"/>
+  <text x="749" y="304" class="mono" text-anchor="middle">PFN + 标志位</text>
+  <text x="749" y="344" class="note" text-anchor="middle">P / R/W / U/S / NX</text>
+
+  <!-- Physical Page Frame -->
+  <rect x="862" y="220" width="226" height="138" rx="8" fill="#fbeddc" stroke="#dfc19a" stroke-width="1.8"/>
+  <text x="975" y="248" class="head" text-anchor="middle">4 KB 物理页框（DRAM）</text>
+  <text x="975" y="271" class="note" text-anchor="middle">基址 = PFN &lt;&lt; 12</text>
+  <rect x="880" y="286" width="190" height="36" rx="5" fill="#ffffff" stroke="#c2d5d7"/>
+  <text x="975" y="309" class="mono" text-anchor="middle">目标字节（PA = 基址+偏移）</text>
+  <text x="975" y="344" class="note" text-anchor="middle">真实物理内存硬件地址</text>
+
+  <!-- Drop arrows from bit slices -->
+  <path d="M254 168 L254 217" class="at"/>
+  <path d="M419 168 L419 217" class="at"/>
+  <path d="M584 168 L584 217" class="at"/>
+  <path d="M749 168 L749 217" class="at"/>
+  <path d="M975 168 L975 217" class="a"/>
+
+  <!-- Horizontal walk arrows -->
+  <path d="M144 289 L179 289" class="at"/>
+  <path d="M312 299 L344 299" class="at"/>
+  <path d="M477 299 L509 299" class="at"/>
+  <path d="M642 299 L674 299" class="at"/>
+  <path d="M807 299 L859 299" class="a"/>
+
+  <!-- Bottom Fast Path & Exception Path -->
+  <rect x="32" y="392" width="510" height="98" rx="10" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="52" y="422" class="head">⚡ 快速通道：TLB（快表）命中</text>
+  <text x="52" y="448" class="body">若虚拟页号（高 36 位 VPN）已在 CPU 的 TLB 缓存中命中，直接拿到</text>
+  <text x="52" y="472" class="body">物理页框号 PFN，跳过上述 4 次页表访存，1~2 个时钟周期完成翻译。</text>
+
+  <rect x="578" y="392" width="510" height="98" rx="10" fill="#fdf1ed" stroke="#e0b5a8" stroke-width="1.5"/>
+  <text x="598" y="422" class="head">⚠️ 异常分支：Present = 0 或权限冲突（#PF）</text>
+  <text x="598" y="448" class="body">MMU 触发缺页异常并将出错地址写入 CR2 陷入内核：查 VMA 合法则</text>
+  <text x="598" y="472" class="body">按需分配物理页 / 执行 COW；若无对应 VMA 或越权，发送 SIGSEGV。</text>
+
+  <!-- Footer -->
+  <text x="32" y="522" class="note">注：支持 5 级页表（LA57，57 位寻址）的处理器会在 PGD 与 PUD 之间增加一层 9 位 P4D；2 MB / 1 GB 大页可在 PMD / PUD 层提前终止遍历。</text>
+</svg>

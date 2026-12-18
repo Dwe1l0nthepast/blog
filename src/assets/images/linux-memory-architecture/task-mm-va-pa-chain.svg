@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">从 task_struct 到物理地址的完整映射链路</title>
+  <desc id="desc">展示 Linux 内核中 task_struct、mm_struct、vm_area_struct、多级页表、MMU/TLB 与物理页框之间的完整关联。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #203749; }
+    .title { font-weight: 700; font-size: 26px; }
+    .sub { font-size: 16px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .head { font-weight: 700; font-size: 16px; fill: #203749; }
+    .body { font-size: 14px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+    .note { font-size: 13px; fill: #485e6c; }
+    .foot { font-size: 14px; fill: #485e6c; }
+    .a { stroke: #536c7c; stroke-width: 2.2; fill: none; stroke-linejoin: round; marker-end: url(#arrow); }
+    .at { stroke: #165e5a; stroke-width: 2.2; fill: none; stroke-linejoin: round; marker-end: url(#arrow-teal); }
+    .dash { stroke: #536c7c; stroke-width: 2; stroke-dasharray: 6 4; fill: none; marker-end: url(#arrow); }
+  </style>
+
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="46" class="title">从 task_struct 到物理地址的完整映射链路</text>
+  <text x="32" y="76" class="sub">内核通过进程描述符、内存总管家、VMA 与多级页表，将进程视角的连续虚拟空间与底层离散物理页框彻底解耦</text>
+
+  <!-- Column 1: task_struct -->
+  <rect x="32" y="106" width="218" height="402" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="48" y="134" class="sec">1. 进程/线程管理层</text>
+
+  <rect x="46" y="150" width="190" height="114" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="141" y="176" class="head" text-anchor="middle">task_struct（主线程）</text>
+  <text x="60" y="202" class="mono">pid / tgid / __state</text>
+  <text x="60" y="224" class="mono">mm ────────▶</text>
+  <text x="60" y="246" class="note">普通进程：mm == active_mm</text>
+
+  <rect x="46" y="282" width="190" height="96" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="141" y="308" class="head" text-anchor="middle">task_struct（同进程线程）</text>
+  <text x="60" y="334" class="mono">CLONE_VM 共享 mm</text>
+  <text x="60" y="358" class="note">独立内核栈与寄存器现场</text>
+
+  <rect x="46" y="396" width="190" height="96" rx="8" fill="#f7f9fa" stroke="#c2d5d7" stroke-dasharray="5 3"/>
+  <text x="141" y="422" class="head" text-anchor="middle">task_struct（内核线程）</text>
+  <text x="60" y="448" class="mono">mm == NULL</text>
+  <text x="60" y="472" class="note">Lazy TLB 借用 active_mm</text>
+
+  <!-- Column 2: mm_struct -->
+  <rect x="292" y="106" width="236" height="402" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="308" y="134" class="sec">2. 虚拟内存总管家</text>
+
+  <rect x="306" y="150" width="208" height="342" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="410" y="178" class="head" text-anchor="middle">mm_struct</text>
+
+  <rect x="320" y="194" width="180" height="78" rx="7" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="410" y="219" class="mono" text-anchor="middle">mm_mt (VMA 树)</text>
+  <text x="410" y="241" class="note" text-anchor="middle">Linux 6.1+ Maple Tree</text>
+  <text x="410" y="259" class="note" text-anchor="middle">早期：mmap 链表 + mm_rb</text>
+
+  <rect x="320" y="286" width="180" height="84" rx="7" fill="#f9fbfb" stroke="#c2d5d7"/>
+  <text x="410" y="310" class="mono" text-anchor="middle">start_code / brk / stack</text>
+  <text x="410" y="332" class="note" text-anchor="middle">各内存段边界锚点</text>
+  <text x="410" y="352" class="note" text-anchor="middle">mmap_lock · mm_users / count</text>
+
+  <rect x="320" y="384" width="180" height="92" rx="7" fill="#fbeddc" stroke="#dfc19a"/>
+  <text x="410" y="410" class="mono" text-anchor="middle">pgd_t *pgd</text>
+  <text x="410" y="432" class="note" text-anchor="middle">顶级页表虚拟基址</text>
+  <text x="410" y="454" class="note" text-anchor="middle">进程切换时物理地址入 CR3</text>
+
+  <!-- Column 3: Virtual Address Space & Hardware Translation -->
+  <rect x="570" y="106" width="246" height="202" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="586" y="134" class="sec">3A. 虚拟地址空间（VMA）</text>
+
+  <rect x="584" y="148" width="218" height="32" rx="6" fill="#ffffff" stroke="#c2d5d7"/>
+  <text x="693" y="169" class="body" text-anchor="middle">栈 Stack（rw-p · 向下增长）</text>
+
+  <rect x="584" y="186" width="218" height="32" rx="6" fill="#ffffff" stroke="#c2d5d7"/>
+  <text x="693" y="207" class="body" text-anchor="middle">mmap 区（.so / 文件 / 匿名）</text>
+
+  <rect x="584" y="224" width="218" height="32" rx="6" fill="#ffffff" stroke="#c2d5d7"/>
+  <text x="693" y="245" class="body" text-anchor="middle">堆 Heap（brk · 向上增长）</text>
+
+  <rect x="584" y="262" width="218" height="32" rx="6" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="693" y="283" class="body" text-anchor="middle">.text / .data / .bss 段</text>
+
+  <rect x="570" y="324" width="246" height="184" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="586" y="352" class="sec">3B. 页表与硬件翻译</text>
+
+  <rect x="584" y="366" width="218" height="58" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="693" y="391" class="head" text-anchor="middle">多级页表（CR3 出发）</text>
+  <text x="693" y="413" class="mono" text-anchor="middle">PGD → PUD → PMD → PTE</text>
+
+  <rect x="584" y="436" width="218" height="58" rx="8" fill="#fbeddc" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="693" y="461" class="head" text-anchor="middle">CPU MMU + TLB 快表</text>
+  <text x="693" y="483" class="note" text-anchor="middle">权限校验 · 缺页触发 #PF</text>
+
+  <!-- Column 4: Physical Memory -->
+  <rect x="858" y="106" width="230" height="402" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="874" y="134" class="sec">4. 物理内存层（DRAM）</text>
+
+  <rect x="872" y="152" width="202" height="72" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="973" y="180" class="head" text-anchor="middle">物理页框 PFN 0x1a3</text>
+  <text x="973" y="204" class="note" text-anchor="middle">4 KB · 代码段只读物理页</text>
+
+  <rect x="872" y="238" width="202" height="72" rx="8" fill="#fbeddc" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="973" y="266" class="head" text-anchor="middle">物理页框 PFN 0x80f</text>
+  <text x="973" y="290" class="note" text-anchor="middle">4 KB · 堆/栈匿名物理页</text>
+
+  <rect x="872" y="324" width="202" height="72" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="973" y="352" class="head" text-anchor="middle">物理页框 PFN 0x4c2</text>
+  <text x="973" y="376" class="note" text-anchor="middle">4 KB · 共享库 / Page Cache</text>
+
+  <rect x="872" y="414" width="202" height="78" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="973" y="440" class="head" text-anchor="middle">struct page / folio</text>
+  <text x="973" y="462" class="note" text-anchor="middle">伙伴系统（2ⁿ 页）+ SLUB</text>
+  <text x="973" y="481" class="note" text-anchor="middle">真实物理地址 = PFN×4K + 偏移</text>
+
+  <!-- Arrows -->
+  <!-- Col 1 -> Col 2 -->
+  <path d="M236 207 L303 207" class="at"/>
+  <path d="M236 330 L270 330 L270 250 L303 250" class="at"/>
+  <path d="M236 444 L270 444 L270 430 L303 430" class="dash"/>
+
+  <!-- Col 2 -> Col 3 -->
+  <path d="M500 233 L567 233" class="at"/>
+  <path d="M500 430 L542 430 L542 395 L581 395" class="at"/>
+
+  <!-- Col 3A <-> 3B subtle relation -->
+  <path d="M693 308 L693 324" class="dash"/>
+
+  <!-- Col 3B -> Col 4 -->
+  <path d="M802 465 L836 465 L836 188 L869 188" class="a"/>
+  <path d="M836 274 L869 274" class="a"/>
+  <path d="M836 360 L869 360" class="a"/>
+
+  <!-- Footer -->
+  <text x="32" y="544" class="foot">核心分工：VMA 定义“哪些虚拟地址合法及权限”，页表记录“虚拟页到物理页框的映射”；合法 VMA 若尚未填页表，首次访问会触发缺页异常按需分配物理页。</text>
+</svg>

@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="644" viewBox="0 0 1120 644" role="img" aria-labelledby="title desc">
+  <title id="title">日常练习 #01 核心原理速览图解</title>
+  <desc id="desc">以四宫格呈现数字逐位反向输出保留前导零、闰年三层判定逻辑、素数试除法平方根对称剪枝与防溢出写法、以及左闭右开区间不变量下的二分查找。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .card-title-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .card-title-b { font-weight: 700; font-size: 16px; fill: #1d4ed8; }
+    .card-title-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .badge-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #165e5a; }
+    .badge-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #1d4ed8; }
+    .badge-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b91c1c; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.5px; fill: #485e6c; }
+    .small-bold { font-size: 11.5px; font-weight: 700; fill: #203749; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="644" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">日常练习 #01 核心原理速览（2026-12-26）</text>
+  <text x="32" y="68" class="sub">4 道基础题串起 O(1)、O(log₁₀ n)、O(log₂ n) 与 O(√n) 四种复杂度，以及两处经典「防整型溢出」细节</text>
+
+  <!-- ==================== CARD 1: REVERSE DIGITS ==================== -->
+  <rect x="32" y="90" width="516" height="240" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="516" height="38" rx="12" fill="#eef8f6"/>
+  <rect x="32" y="116" width="516" height="12" fill="#eef8f6"/>
+  <text x="50" y="115" class="card-title-t">练 1：逐位反向输出（保留前导零）</text>
+  <rect x="424" y="98" width="108" height="22" rx="11" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="478" y="113" class="badge-t" text-anchor="middle">时间 O(log₁₀ n)</text>
+
+  <!-- Flow of n = 1000 -->
+  <text x="50" y="150" class="note">以 n = 1000 为例：循环执行 s = n % 10（取个位直接输出）与 n /= 10（剥离个位）</text>
+  <g transform="translate(50,164)">
+    <!-- Step 1 -->
+    <rect x="0" y="0" width="84" height="58" rx="8" fill="#f2f7f7" stroke="#9ec7c3"/>
+    <text x="42" y="21" class="mono" text-anchor="middle">n = 1000</text>
+    <text x="42" y="43" class="mono-t" text-anchor="middle">输出 '0'</text>
+    <path d="M 86 29 L 106 29" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="96" y="19" class="small" text-anchor="middle">/10</text>
+
+    <!-- Step 2 -->
+    <rect x="110" y="0" width="80" height="58" rx="8" fill="#f2f7f7" stroke="#9ec7c3"/>
+    <text x="150" y="21" class="mono" text-anchor="middle">n = 100</text>
+    <text x="150" y="43" class="mono-t" text-anchor="middle">输出 '0'</text>
+    <path d="M 192 29 L 212 29" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="202" y="19" class="small" text-anchor="middle">/10</text>
+
+    <!-- Step 3 -->
+    <rect x="216" y="0" width="76" height="58" rx="8" fill="#f2f7f7" stroke="#9ec7c3"/>
+    <text x="254" y="21" class="mono" text-anchor="middle">n = 10</text>
+    <text x="254" y="43" class="mono-t" text-anchor="middle">输出 '0'</text>
+    <path d="M 294 29 L 314 29" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="304" y="19" class="small" text-anchor="middle">/10</text>
+
+    <!-- Step 4 -->
+    <rect x="318" y="0" width="72" height="58" rx="8" fill="#f2f7f7" stroke="#9ec7c3"/>
+    <text x="354" y="21" class="mono" text-anchor="middle">n = 1</text>
+    <text x="354" y="43" class="mono-t" text-anchor="middle">输出 '1'</text>
+    <path d="M 392 29 L 410 29" stroke="#536c7c" stroke-width="1.8" marker-end="url(#arr-s)"/>
+
+    <!-- Stop -->
+    <rect x="414" y="6" width="66" height="46" rx="8" fill="#dff1ee" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="447" y="26" class="mono-t" text-anchor="middle">n = 0</text>
+    <text x="447" y="44" class="small" text-anchor="middle">停止</text>
+  </g>
+
+  <rect x="50" y="242" width="480" height="70" rx="8" fill="#f6fafa" stroke="#d5e3e5"/>
+  <text x="64" y="265" class="mono-t">最终流式输出：0001（天然保留反向后的前导零！）</text>
+  <text x="64" y="287" class="note">• 对比：若拼成整型 rev = rev*10 + s，1000 会丢失前导零变成 1</text>
+  <text x="64" y="305" class="note">• 通用提示：若输入可能为 0，将 while(n) 改为 do {...} while(n)</text>
+
+  <!-- ==================== CARD 2: LEAP YEAR ==================== -->
+  <rect x="572" y="90" width="516" height="240" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="572" y="90" width="516" height="38" rx="12" fill="#fef6ea"/>
+  <rect x="572" y="116" width="516" height="12" fill="#fef6ea"/>
+  <text x="590" y="115" class="card-title-a">练 2：闰年判断（公历三层决策树）</text>
+  <rect x="976" y="98" width="96" height="22" rx="11" fill="#fbeddc" stroke="#dfc19a"/>
+  <text x="1024" y="113" class="badge-a" text-anchor="middle">时间 O(1)</text>
+
+  <text x="590" y="150" class="note">口诀：「四年一闰，百年不闰，四百年再闰」（修正回归年 365.2422 天误差）</text>
+  <!-- 3-tier decision pipeline -->
+  <g transform="translate(590,164)">
+    <!-- Node 1: %400 -->
+    <rect x="0" y="0" width="128" height="38" rx="7" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+    <text x="64" y="24" class="mono-a" text-anchor="middle">year % 400 == 0</text>
+    <path d="M 64 38 L 64 58" stroke="#165e5a" stroke-width="1.7" marker-end="url(#arr-t)"/>
+    <text x="74" y="52" class="small-bold">是</text>
+    <rect x="12" y="62" width="104" height="30" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="64" y="81" class="mono-t" text-anchor="middle">闰年 (2000)</text>
+
+    <!-- Arrow 1 -> 2 -->
+    <path d="M 128 19 L 158 19" stroke="#536c7c" stroke-width="1.7" marker-end="url(#arr-s)"/>
+    <text x="143" y="13" class="small" text-anchor="middle">否</text>
+
+    <!-- Node 2: %100 -->
+    <rect x="162" y="0" width="128" height="38" rx="7" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+    <text x="226" y="24" class="mono-a" text-anchor="middle">year % 100 == 0</text>
+    <path d="M 226 38 L 226 58" stroke="#536c7c" stroke-width="1.7" marker-end="url(#arr-s)"/>
+    <text x="236" y="52" class="small-bold">是</text>
+    <rect x="174" y="62" width="104" height="30" rx="6" fill="#fff5f5" stroke="#fca5a5"/>
+    <text x="226" y="81" class="mono-r" text-anchor="middle">平年 (1900)</text>
+
+    <!-- Arrow 2 -> 3 -->
+    <path d="M 290 19 L 320 19" stroke="#536c7c" stroke-width="1.7" marker-end="url(#arr-s)"/>
+    <text x="305" y="13" class="small" text-anchor="middle">否</text>
+
+    <!-- Node 3: %4 -->
+    <rect x="324" y="0" width="118" height="38" rx="7" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+    <text x="383" y="24" class="mono-a" text-anchor="middle">year % 4 == 0</text>
+    <!-- Yes/No split -->
+    <path d="M 358 38 L 358 58" stroke="#165e5a" stroke-width="1.7" marker-end="url(#arr-t)"/>
+    <text x="336" y="52" class="small-bold">是</text>
+    <path d="M 412 38 L 412 58" stroke="#536c7c" stroke-width="1.7" marker-end="url(#arr-s)"/>
+    <text x="422" y="52" class="small-bold">否</text>
+    <rect x="316" y="62" width="76" height="30" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="354" y="81" class="mono-t" text-anchor="middle">闰(2024)</text>
+    <rect x="398" y="62" width="76" height="30" rx="6" fill="#fff5f5" stroke="#fca5a5"/>
+    <text x="436" y="81" class="mono-r" text-anchor="middle">平(2026)</text>
+  </g>
+
+  <rect x="590" y="268" width="480" height="44" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="830" y="295" class="mono-a" text-anchor="middle">布尔式：(year % 4 == 0 &amp;&amp; year % 100 != 0) || year % 400 == 0</text>
+
+  <!-- ==================== CARD 3: PRIME TRIAL DIVISION ==================== -->
+  <rect x="32" y="348" width="516" height="252" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="348" width="516" height="38" rx="12" fill="#eef8f6"/>
+  <rect x="32" y="374" width="516" height="12" fill="#eef8f6"/>
+  <text x="50" y="373" class="card-title-t">练 3：素数试除法（√n 因子对称剪枝 + 防溢出）</text>
+  <rect x="436" y="356" width="96" height="22" rx="11" fill="#dff1ee" stroke="#9ec7c3"/>
+  <text x="484" y="371" class="badge-t" text-anchor="middle">时间 O(√n)</text>
+
+  <text x="50" y="408" class="note">合数 n = a × b 的因子必围绕 √n 成对对称（以 n = 36 为例，只需试除左侧 [2..6]）</text>
+
+  <!-- Symmetric factor pairing diagram for n = 36 -->
+  <g transform="translate(56,464)">
+    <!-- Arcs connecting pairs (2<->18, 3<->12, 4<->9) -->
+    <path d="M 26 0 C 26 -42, 434 -42, 434 0" fill="none" stroke="#165e5a" stroke-width="1.6"/>
+    <path d="M 86 0 C 86 -28, 374 -28, 374 0" fill="none" stroke="#2563eb" stroke-width="1.6"/>
+    <path d="M 146 0 C 146 -16, 314 -16, 314 0" fill="none" stroke="#b45309" stroke-width="1.6"/>
+    <rect x="192" y="-44" width="76" height="16" rx="4" fill="#eef8f6"/>
+    <text x="230" y="-32" class="badge-t" text-anchor="middle">乘积 = 36</text>
+
+    <!-- Center divider sqrt(36)=6 -->
+    <line x1="230" y1="-8" x2="230" y2="38" stroke="#165e5a" stroke-width="2" stroke-dasharray="4 3"/>
+
+    <!-- Left factors (<= sqrt(n)) -->
+    <rect x="4" y="2" width="44" height="32" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="26" y="23" class="cell" text-anchor="middle">2</text>
+    <rect x="64" y="2" width="44" height="32" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="86" y="23" class="cell" text-anchor="middle">3</text>
+    <rect x="124" y="2" width="44" height="32" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="146" y="23" class="cell" text-anchor="middle">4</text>
+
+    <!-- Middle sqrt(n) -->
+    <rect x="200" y="2" width="60" height="32" rx="6" fill="#165e5a"/>
+    <text x="230" y="23" class="mono" style="fill:#ffffff" text-anchor="middle">√n = 6</text>
+
+    <!-- Right factors (> sqrt(n), redundant) -->
+    <rect x="292" y="2" width="44" height="32" rx="6" fill="#f2f7f7" stroke="#9eb3be" stroke-dasharray="4 2"/>
+    <text x="314" y="23" class="cell" style="fill:#647c8a" text-anchor="middle">9</text>
+    <rect x="352" y="2" width="44" height="32" rx="6" fill="#f2f7f7" stroke="#9eb3be" stroke-dasharray="4 2"/>
+    <text x="374" y="23" class="cell" style="fill:#647c8a" text-anchor="middle">12</text>
+    <rect x="412" y="2" width="44" height="32" rx="6" fill="#f2f7f7" stroke="#9eb3be" stroke-dasharray="4 2"/>
+    <text x="434" y="23" class="cell" style="fill:#647c8a" text-anchor="middle">18</text>
+
+    <text x="86" y="50" class="badge-t" text-anchor="middle">仅需试除左侧（≤ √n）</text>
+    <text x="374" y="50" class="small" text-anchor="middle">右侧因子必与左侧配对，无需重复检查</text>
+  </g>
+
+  <rect x="50" y="528" width="480" height="56" rx="8" fill="#f2faf8" stroke="#9ec7c3"/>
+  <text x="64" y="551" class="mono-t">防溢出写法：for (int i = 2; i &lt;= num / i; ++i)</text>
+  <text x="64" y="572" class="note">num 接近 INT_MAX (2³¹−1) 时，i*i 会触发有符号溢出，除法写法彻底免疫！</text>
+
+  <!-- ==================== CARD 4: BINARY SEARCH [first, last) ==================== -->
+  <rect x="572" y="348" width="516" height="252" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="572" y="348" width="516" height="38" rx="12" fill="#eff6ff"/>
+  <rect x="572" y="374" width="516" height="12" fill="#eff6ff"/>
+  <text x="590" y="373" class="card-title-b">练 4：二分查找（左闭右开 [first, last) 不变量）</text>
+  <rect x="970" y="356" width="102" height="22" rx="11" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="1021" y="371" class="badge-b" text-anchor="middle">时间 O(log n)</text>
+
+  <text x="590" y="408" class="note">搜索区间始终包含 first、不包含 last —— 记住这一点，循环与更新条件绝不写混</text>
+
+  <!-- Half-open interval array visual -->
+  <g transform="translate(592,424)">
+    <!-- Bracket bar [first, last) -->
+    <rect x="0" y="14" width="378" height="40" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-dasharray="5 3"/>
+    <!-- 6 array cells + 1 virtual end slot -->
+    <rect x="6" y="20" width="52" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="32" y="39" class="cell" text-anchor="middle">2</text>
+    <rect x="68" y="20" width="52" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="94" y="39" class="cell" text-anchor="middle">5</text>
+    <rect x="130" y="20" width="52" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="156" y="39" class="cell" text-anchor="middle">8</text>
+    <!-- mid cell highlighted -->
+    <rect x="192" y="20" width="52" height="28" rx="5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="218" y="39" class="mono-b" text-anchor="middle">12</text>
+    <rect x="254" y="20" width="52" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="280" y="39" class="cell" text-anchor="middle">16</text>
+    <rect x="316" y="20" width="52" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="342" y="39" class="cell" text-anchor="middle">23</text>
+    <!-- Virtual sentinel last = v.size() -->
+    <rect x="386" y="20" width="84" height="28" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 2"/>
+    <text x="428" y="38" class="small" text-anchor="middle">哨兵 v.size()</text>
+
+    <!-- Pointer labels -->
+    <text x="32" y="8" class="badge-b" text-anchor="middle">first=0 (闭)</text>
+    <text x="218" y="8" class="badge-a" text-anchor="middle">mid = 3</text>
+    <text x="428" y="8" class="small-bold" text-anchor="middle">last=6 (开)</text>
+
+    <!-- Shrink rules below -->
+    <rect x="0" y="64" width="228" height="32" rx="6" fill="#fef6ea" stroke="#dfc19a"/>
+    <text x="114" y="84" class="mono-a" text-anchor="middle">v[mid] &gt; key → last = mid</text>
+    <rect x="242" y="64" width="228" height="32" rx="6" fill="#dff1ee" stroke="#9ec7c3"/>
+    <text x="356" y="84" class="mono-t" text-anchor="middle">v[mid] &lt; key → first = mid+1</text>
+  </g>
+
+  <rect x="590" y="528" width="480" height="56" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="604" y="551" class="mono-b">结束条件：first == last 即空区间 [x, x)，返回 -1</text>
+  <text x="604" y="572" class="note">进阶防溢出：mid = first + (last - first) / 2，避免大下标 first + last 溢出</text>
+
+  <!-- Footer -->
+  <text x="32" y="628" class="foot">今日基本功复盘：把边界条件（0/1/空区间）、区间不变量 [first, last) 与防整数溢出写进肌肉记忆，高阶算法才能零失误。</text>
+</svg>

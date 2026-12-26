@@ -106,10 +106,12 @@ description: 《数据结构与算法刷题》专栏开篇第一题！围绕 Lee
 
 ```c
 void rotate(int* nums, int numsSize, int k) {
-    // 可先加上 k %= numsSize; 减少整圈的无效轮转
+    if (numsSize <= 1) return;
+    k %= numsSize; // 过滤整圈无效轮转
+
     while (k--) {
         int end = nums[numsSize - 1];
-        for (int i = numsSize - 1; i > 0; i--) {
+        for (int i = numsSize - 1; i > 0; --i) {
             nums[i] = nums[i - 1];
         }
         nums[0] = end;
@@ -145,29 +147,28 @@ $$
 ### 2. C 语言实现
 
 ```c
+#include <stdlib.h>
+#include <string.h>
+
 void rotate(int* nums, int numsSize, int k) {
-    int newArr[numsSize];
+    if (numsSize <= 1) return;
+    k %= numsSize;
+    if (k == 0) return;
+
+    int* newArr = (int*)malloc(sizeof(int) * numsSize);
+    if (!newArr) return;
+
     for (int i = 0; i < numsSize; ++i) {
         newArr[(i + k) % numsSize] = nums[i];
     }
-    for (int i = 0; i < numsSize; ++i) {
-        nums[i] = newArr[i];
-    }
+    memcpy(nums, newArr, sizeof(int) * numsSize);
+    free(newArr);
 }
 ```
 
 > [!TIP]
-> **C 语言工程小贴士（VLA vs 堆分配）：**
-> 上面的 `int newArr[numsSize];` 使用了 C99 变长数组（VLA），在 LeetCode 的 GCC/Clang 环境下（$n \le 10^5$ 约占 400 KB 栈空间）可以正常通过。但在不支持 VLA 的编译器（如 MSVC）或栈空间受限的工程场景下，更稳妥的写法是在堆上用 `malloc` 分配并配合 `memcpy` 拷回，用完及时 `free`：
->
-> ```c
-> int* newArr = (int*)malloc(sizeof(int) * numsSize);
-> for (int i = 0; i < numsSize; ++i) {
->     newArr[(i + k) % numsSize] = nums[i];
-> }
-> memcpy(nums, newArr, sizeof(int) * numsSize);
-> free(newArr);
-> ```
+> **为什么这里优先用 `malloc` + `memcpy` 而非 `int newArr[numsSize]`？**
+> 在 GCC/Clang 的刷题环境里，C99 变长数组（VLA）`int newArr[numsSize];` 写起来更短，但在 MSVC 下默认不支持 VLA，且当 `numsSize` 更大时存在 **栈溢出** 风险。在堆上分配并配合 `memcpy` 块拷贝、`free` 释放，既跨平台又更贴近真实 C 工程规范。
 
 ### 3. 复杂度分析
 
@@ -243,20 +244,20 @@ $$
 
 ```c
 // 原地翻转闭区间 [begin, end] 内的所有元素
-void reverse(int* nums, int begin, int end) {
+static void reverse(int* nums, int begin, int end) {
     while (begin < end) {
         int tmp = nums[begin];
-        nums[begin] = nums[end];
-        nums[end] = tmp;
-
-        begin++;
-        end--;
+        nums[begin++] = nums[end];
+        nums[end--] = tmp;
     }
 }
 
 void rotate(int* nums, int numsSize, int k) {
-    // 必须先取模！防止 k >= numsSize 导致下方区间下标越界
-    k = k % numsSize;
+    if (numsSize <= 1) return;
+
+    // 必须先取模！防止 k >= numsSize 导致下标越界
+    k %= numsSize;
+    if (k == 0) return; // 整圈轮转无需任何操作
 
     // 第 1 步：左手翻转（前 n - k 个元素：[0, numsSize - k - 1]）
     reverse(nums, 0, numsSize - k - 1);
@@ -268,23 +269,26 @@ void rotate(int* nums, int numsSize, int k) {
 ```
 
 > [!TIP]
-> **边界自洽检查（当 $k = 0$ 或 $k$ 为 $n$ 的整数倍时安全吗？）：**
-> 当 `k % numsSize == 0` 时，三条语句依次变为：
+> **边界自洽检查（即便不写 `if (k == 0) return;` 会越界吗？）：**
+> 就算省略提前返回，当 `k == 0` 时，三条语句依次变为：
 >
 > 1. `reverse(nums, 0, numsSize - 1)` —— 整体翻转一次；
 > 2. `reverse(nums, numsSize, numsSize - 1)` —— 此时 `begin > end`，`while (begin < end)` 直接跳过，**绝不会访问 `nums[numsSize]` 越界**；
-> 3. `reverse(nums, 0, numsSize - 1)` —— 再整体翻转一次，数组完美复原！
+> 3. `reverse(nums, 0, numsSize - 1)` —— 再整体翻转一次，数组复原。
 >
-> 当然，如果想在 $k = 0$ 时省掉这两次无用翻转，在 `k = k % numsSize;` 后面直接加一行 `if (k == 0) return;` 体验会更干净。
+> 加上 `if (k == 0) return;` 属于「防呆 + 零多余开销」的双保险写法。
 
 作为对照，如果按 **路线 B（先整体翻，再局部翻）** 来写，只是把三行调用和分界点换一下（此时原来的右半段 $k$ 个元素已经被翻到了数组最前面 `[0, k - 1]`）：
 
 ```c
 void rotate_route_b(int* nums, int numsSize, int k) {
-    k = k % numsSize;
-    reverse(nums, 0, numsSize - 1);  // ① 整体翻转：先换位
-    reverse(nums, 0, k - 1);         // ② 前 k 个翻回正序
-    reverse(nums, k, numsSize - 1);  // ③ 后 n - k 个翻回正序
+    if (numsSize <= 1) return;
+    k %= numsSize;
+    if (k == 0) return;
+
+    reverse(nums, 0, numsSize - 1); // ① 整体翻转：先换位
+    reverse(nums, 0, k - 1);        // ② 前 k 个翻回正序
+    reverse(nums, k, numsSize - 1); // ③ 后 n - k 个翻回正序
 }
 ```
 

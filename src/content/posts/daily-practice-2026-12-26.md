@@ -36,7 +36,7 @@ description: 《数据结构与算法日常练习》第 1 期打卡记录：整�
 - 示例 1：输入 `1234` → 输出 `4321`
 - 示例 2：输入 `1000` → 输出 `0001`（注意保留前导零）
 
-### 2. AC 代码（C++ ACM 模式）
+### 2. 优化版代码（C++ ACM 模式）
 
 ```cpp
 #include <iostream>
@@ -44,12 +44,15 @@ using namespace std;
 
 int main() {
     int n;
-    cin >> n;
-    while (n) {
-        int s = n % 10;
+    if (!(cin >> n)) return 0;
+
+    // 使用 do-while，输入为 0 时也能正常输出 '0'
+    do {
+        cout << (n % 10);
         n /= 10;
-        cout << s;
-    }
+    } while (n > 0);
+    cout << '\n';
+    return 0;
 }
 ```
 
@@ -57,9 +60,9 @@ int main() {
 
 - **为什么不拼成一个新整数再输出？**
   如果写成 `rev = rev * 10 + n % 10;`，遇到末尾带 `0` 的数字（如 `1000`）时，拼出来的整数 `rev` 会变成 `1`，前导零直接被数值类型吞掉。改用「**剥离一位、立即流式输出一位**」的写法，`1000` 会依次输出 `0`、`0`、`0`、`1`，天然保留前导零。
-- **边界小补充**：
-  - 本题输入为正整数，所以 `while (n)` 恰好合适；如果题目允许输入 `0`，则 `while (n)` 不会进循环，改用 `do { ... } while (n);` 就能顺手兼容 `n == 0`。
-  - 如果输入位数超过 64 位整数上限，可以直接用 `std::string` 读入并倒序输出。
+- **为什么把 `while (n)` 升级为 `do-while`？**
+  对于四位数等正整数，`while (n)` 和 `do-while` 表现一致；但换成 `do-while` 后，即使输入 `0` 也能稳妥输出 `0` 而不会变成空输出，通用性更好。
+- **超长数字拓展**：如果输入位数超过 64 位整数上限，或者本身可能带输入前导零，可以直接用 `std::string` 读入再调用 `std::reverse` 倒序输出。
 - **复杂度**：循环次数等于十进制位数 $d = \lfloor \log_{10} n \rfloor + 1$，时间 **$O(\log n)$**，空间 **$O(1)$**。
 
 ---
@@ -70,20 +73,21 @@ int main() {
 
 输入一个年份 `year`，判断它是否为闰年，输出 `"是闰年"` 或 `"不是闰年"`。
 
-### 2. 代码实现（C++）
+### 2. 优化版代码（C++）
 
 ```cpp
 #include <iostream>
 using namespace std;
 
+bool isLeapYear(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
 int main() {
     int year;
-    cin >> year;
-    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-        cout << "是闰年" << endl;
-    } else {
-        cout << "不是闰年" << endl;
-    }
+    if (!(cin >> year)) return 0;
+
+    cout << (isLeapYear(year) ? "是闰年" : "不是闰年") << '\n';
     return 0;
 }
 ```
@@ -94,7 +98,7 @@ int main() {
   - 普通闰年：能被 4 整除且不能被 100 整除（如 `2024`）；
   - 世纪闰年：能被 400 整除（如 `2000` 是闰年，而 `1900`、`2100` 是平年）。
 - **历法背后的数学**：地球公转回归年约 `365.2422` 天，公历用 $365 + \frac{1}{4} - \frac{1}{100} + \frac{1}{400} = 365.2425$ 天去逼近，把年均误差压缩到仅 `0.0003` 天（三千多年才差一天）。
-- **代码习惯**：虽然 C++ 中 `&&` 优先级高于 `||`，但显式加上括号 `(year % 4 == 0 && year % 100 != 0) || year % 400 == 0` 可读性最好，几乎零误读风险。
+- **代码习惯**：将判定逻辑抽成语义清晰的纯函数 `isLeapYear(year)`，并用括号显式标明 `&&` 与 `||` 的分组，既便于复用又零误读风险；输出用 `'\n'` 替代 `endl` 避免不必要的缓冲区刷新。
 - **复杂度**：时间 **$O(1)$**，空间 **$O(1)$**。
 
 ---
@@ -103,39 +107,38 @@ int main() {
 
 ### 1. 题目要求
 
-输入一个整数 `num`，编写函数 `func(int num)` 判断它是否为素数（质数），并输出结果。
+输入一个整数 `num`，编写函数 `isPrime(int num)` 判断它是否为素数（质数），并输出结果。
 
-### 2. 代码实现（C++）
+### 2. 优化版代码（C++）
 
 ```cpp
 #include <iostream>
 using namespace std;
 
-bool func(int num) {
+bool isPrime(int num) {
     if (num <= 1) return false;
-    for (int i = 2; i <= num / i; ++i) { // 等价于 i * i <= num，防溢出
-        if (num % i == 0) {
-            return false;
-        }
+    if (num == 2) return true;
+    if (num % 2 == 0) return false; // 排除所有大于 2 的偶数
+
+    // 只试除奇数因子；用 i <= num / i 替代 i * i <= num 防整型溢出
+    for (int i = 3; i <= num / i; i += 2) {
+        if (num % i == 0) return false;
     }
     return true;
 }
 
 int main() {
     int num;
-    cin >> num;
-    if (func(num)) {
-        cout << "是素数" << endl;
-    } else {
-        cout << "不是素数" << endl;
-    }
+    if (!(cin >> num)) return 0;
+
+    cout << (isPrime(num) ? "是素数" : "不是素数") << '\n';
     return 0;
 }
 ```
 
 ### 3. 要点复盘
 
-- **特判底线**：`if (num <= 1) return false;` 必须先写，负数、`0` 和 `1` 都不是素数（`2` 是最小的素数）。
+- **特判底线与偶数剪枝**：先排除 `num <= 1`（负数、0、1 均非素数），再特判 `2` 并直接过滤所有大于 `2` 的偶数；循环从 `3` 开始每次步进 `i += 2`，直接把试除次数砍掉一半！
 - **为什么只枚举到 $\sqrt{\text{num}}$？**
   如果 `num` 是合数，可分解为 $\text{num} = a \times b$（$1 < a \le b < \text{num}$）。那么较小的那个因子必定满足 $a \le \sqrt{\text{num}}$——否则 $a \times b > \sqrt{\text{num}} \cdot \sqrt{\text{num}} = \text{num}$，矛盾。因此只要在 $[2, \sqrt{\text{num}}]$ 内找不到约数，就一定是素数。
 - **工程亮点：`i <= num / i` 防整型溢出！**
@@ -148,19 +151,25 @@ int main() {
 
 ### 1. 题目要求
 
-给定一个 **升序有序数组** `vector<int>& v` 和目标值 `key`，返回 `key` 在数组中的下标；若不存在，返回 `-1`。
+给定一个 **升序有序数组** `const vector<int>& nums` 和目标值 `target`，返回 `target` 在数组中的下标；若不存在，返回 `-1`。
 
-### 2. 代码实现（C++）
+### 2. 优化版代码（C++）
 
 ```cpp
-int find(vector<int>& v, int key) {
-    int first = 0, last = v.size();
+#include <vector>
+using namespace std;
+
+// 在升序数组 nums 的左闭右开区间 [first, last) 内查找 target
+int binarySearch(const vector<int>& nums, int target) {
+    int first = 0;
+    int last = static_cast<int>(nums.size());
+
     while (first < last) {
-        int mid = (first + last) / 2;
-        if (v[mid] < key) {
-            first = mid + 1;
-        } else if (v[mid] > key) {
-            last = mid;
+        int mid = first + (last - first) / 2; // 防 first + last 加法溢出
+        if (nums[mid] < target) {
+            first = mid + 1;                  // 缩小到 [mid + 1, last)
+        } else if (nums[mid] > target) {
+            last = mid;                       // 缩小到 [first, mid)
         } else {
             return mid;
         }
@@ -175,24 +184,20 @@ int find(vector<int>& v, int key) {
 
 只要死守 **「目标如果存在，一定落在 `[first, last)` 内」** 这一条循环不变量，所有细节都会自动推导出来：
 
-| 对比维度           | 左闭右开 `[first, last)`（本次写法）                    | 左闭右闭 `[left, right]`                    |
-| :----------------- | :------------------------------------------------------ | :------------------------------------------ |
-| **初始边界**       | `first = 0, last = v.size()`                            | `left = 0, right = v.size() - 1`            |
-| **空区间判定**     | `first == last` 即 `[x, x)` 为空                        | `left > right` 才为空                       |
-| **循环条件**       | `while (first < last)`                                  | `while (left <= right)`                     |
-| **`v[mid] < key`** | `first = mid + 1`（新区间 `[mid+1, last)`）             | `left = mid + 1`（新区间 `[mid+1, right]`） |
-| **`v[mid] > key`** | `last = mid`（新区间 `[first, mid)`，右开已排除 `mid`） | `right = mid - 1`（新区间 `[left, mid-1]`） |
+| 对比维度                 | 左闭右开 `[first, last)`（本次写法）                    | 左闭右闭 `[left, right]`                    |
+| :----------------------- | :------------------------------------------------------ | :------------------------------------------ |
+| **初始边界**             | `first = 0, last = nums.size()`                         | `left = 0, right = nums.size() - 1`         |
+| **空区间判定**           | `first == last` 即 `[x, x)` 为空                        | `left > right` 才为空                       |
+| **循环条件**             | `while (first < last)`                                  | `while (left <= right)`                     |
+| **`nums[mid] < target`** | `first = mid + 1`（新区间 `[mid+1, last)`）             | `left = mid + 1`（新区间 `[mid+1, right]`） |
+| **`nums[mid] > target`** | `last = mid`（新区间 `[first, mid)`，右开已排除 `mid`） | `right = mid - 1`（新区间 `[left, mid-1]`） |
 
 > [!TIP]
-> **顺手补一处「防溢出双璧」习惯：**
-> 在第 3 题中，我们用 `i <= num / i` 避开了乘法溢出；在二分查找中也有一处完全对称的经典防溢出细节：
-> 当数组极大且 `first`、`last` 都很靠后时，`(first + last) / 2` 里的 `first + last` 可能超出 `int` 上限，更稳妥的写法是：
+> **三处顺手养成的 C++ 工程好习惯：**
 >
-> ```cpp
-> int mid = first + (last - first) / 2;
-> ```
->
-> 这正是当年 JDK `Arrays.binarySearch` 潜伏了整整 9 年才被曝光的著名历史 Bug。日常练习时就顺手写上，以后遇到任何大数据量都不会踩坑。
+> 1. **防加法溢出**：用 `first + (last - first) / 2` 替代 `(first + last) / 2`（与第 3 题的 `i <= num / i` 并称「防溢出双璧」——这也是当年 JDK `Arrays.binarySearch` 潜伏了整整 9 年才曝光的著名 Bug）。
+> 2. **只读传参 `const vector<int>&`**：明确承诺不修改原数组，避免拷贝且支持传入临时对象或常量数组。
+> 3. **避开标准库重名**：函数命名为 `binarySearch` 而非 `find`，避免在 `using namespace std;` 下与 `<algorithm>` 中的 `std::find` 冲突。
 
 - **复杂度**：每轮排除一半区间，时间 **$O(\log n)$**，空间 **$O(1)$**。
 

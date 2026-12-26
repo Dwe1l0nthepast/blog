@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc">
+  <title id="title">时间复杂度渐近增长曲线与全谱系阶梯图</title>
+  <desc id="desc">左侧展示常见时间复杂度的渐近增长趋势曲线与性能区间，右侧展示从 O(1) 到 O(n^n) 的全谱系复杂度分层及 1 秒算力预算下的典型输入规模上限。</desc>
+  <defs>
+    <marker id="axis-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#203749"/>
+    </marker>
+    <linearGradient id="zone-bad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fee2e2" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#fee2e2" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="zone-warn" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#fef3c7" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="zone-good" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#dff1ee" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#dff1ee" stop-opacity="0.78"/>
+    </linearGradient>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #203749; }
+    .title { font-weight: 700; font-size: 25px; }
+    .sub { font-size: 15px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .axis-label { font-weight: 700; font-size: 14px; fill: #203749; }
+    .curve-label { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; }
+    .zone-text { font-size: 12.5px; font-weight: 700; opacity: 0.85; }
+    .tier-head { font-weight: 700; font-size: 13.5px; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13.5px; fill: #485e6c; }
+    .grid { stroke: #d8e5e7; stroke-width: 1; stroke-dasharray: 4 4; }
+    .curve { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="620" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="44" class="title">时间复杂度渐近增长趋势与全谱系阶梯</text>
+  <text x="32" y="72" class="sub">左：渐近增长曲线对比（趋势示意图，纵轴非等比）；右：从常数阶到超指数阶的完整大小偏序与 1 秒（~10⁸ 次操作）典型规模预算</text>
+
+  <!-- Left Panel: Growth Curves -->
+  <rect x="32" y="96" width="632" height="476" rx="12" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="52" y="124" class="sec">1. 主流复杂度渐近增长曲线</text>
+
+  <!-- Plot Background & Shaded Zones -->
+  <rect x="82" y="142" width="490" height="378" rx="6" fill="#ffffff" stroke="#d1e0e2"/>
+  <!-- Red danger zone (upper-left triangle) -->
+  <path d="M 82 142 L 320 142 L 82 520 Z" fill="url(#zone-bad)"/>
+  <!-- Amber warning zone (middle wedge) -->
+  <path d="M 320 142 L 572 142 L 572 308 L 82 520 Z" fill="url(#zone-warn)"/>
+  <!-- Teal fast zone (bottom-right wedge) -->
+  <path d="M 82 520 L 572 308 L 572 520 Z" fill="url(#zone-good)"/>
+
+  <!-- Grid Lines -->
+  <line x1="82" y1="218" x2="572" y2="218" class="grid"/>
+  <line x1="82" y1="294" x2="572" y2="294" class="grid"/>
+  <line x1="82" y1="370" x2="572" y2="370" class="grid"/>
+  <line x1="82" y1="446" x2="572" y2="446" class="grid"/>
+  <line x1="180" y1="142" x2="180" y2="520" class="grid"/>
+  <line x1="278" y1="142" x2="278" y2="520" class="grid"/>
+  <line x1="376" y1="142" x2="376" y2="520" class="grid"/>
+  <line x1="474" y1="142" x2="474" y2="520" class="grid"/>
+
+  <!-- Zone Captions -->
+  <text x="102" y="168" class="zone-text" fill="#b91c1c">算力灾难区</text>
+  <text x="415" y="172" class="zone-text" fill="#b45309">多项式警戒区</text>
+  <text x="458" y="400" class="zone-text" fill="#165e5a">工程极速区</text>
+
+  <!-- Curves -->
+  <!-- O(n!) -->
+  <path d="M 82 514 C 102 510, 118 470, 130 350 C 138 265, 144 195, 149 142" class="curve" stroke="#991b1b"/>
+  <!-- O(2^n) -->
+  <path d="M 82 514 C 122 508, 162 465, 195 340 C 218 255, 232 190, 244 142" class="curve" stroke="#dc2626"/>
+  <!-- O(n^2) -->
+  <path d="M 82 515 Q 230 500, 354 142" class="curve" stroke="#ea580c"/>
+  <!-- O(n log n) -->
+  <path d="M 82 516 C 210 472, 365 375, 515 142" class="curve" stroke="#d97706"/>
+  <!-- O(n) -->
+  <path d="M 82 516 L 572 286" class="curve" stroke="#2563eb"/>
+  <!-- O(sqrt(n)) -->
+  <path d="M 82 516 Q 160 445, 572 418" class="curve" stroke="#0d9488"/>
+  <!-- O(log n) -->
+  <path d="M 82 516 Q 125 474, 572 468" class="curve" stroke="#165e5a"/>
+  <!-- O(1) -->
+  <path d="M 82 506 L 572 506" class="curve" stroke="#0f766e" stroke-dasharray="7 4"/>
+
+  <!-- Axes -->
+  <line x1="82" y1="520" x2="588" y2="520" stroke="#203749" stroke-width="2.2" marker-end="url(#axis-arrow)"/>
+  <line x1="82" y1="520" x2="82" y2="128" stroke="#203749" stroke-width="2.2" marker-end="url(#axis-arrow)"/>
+  <text x="530" y="548" class="axis-label">输入规模 n</text>
+  <text x="50" y="138" class="axis-label" text-anchor="middle">T(n)</text>
+
+  <!-- Curve Labels (cleanly placed with badges) -->
+  <rect x="130" y="148" width="52" height="22" rx="5" fill="#ffffff" fill-opacity="0.92" stroke="#fca5a5"/>
+  <text x="156" y="164" class="curve-label" fill="#991b1b" text-anchor="middle">O(n!)</text>
+
+  <rect x="218" y="148" width="58" height="22" rx="5" fill="#ffffff" fill-opacity="0.92" stroke="#fca5a5"/>
+  <text x="247" y="164" class="curve-label" fill="#dc2626" text-anchor="middle">O(2ⁿ)</text>
+
+  <rect x="330" y="148" width="56" height="22" rx="5" fill="#ffffff" fill-opacity="0.92" stroke="#fdba74"/>
+  <text x="358" y="164" class="curve-label" fill="#ea580c" text-anchor="middle">O(n²)</text>
+
+  <rect x="478" y="148" width="88" height="22" rx="5" fill="#ffffff" fill-opacity="0.92" stroke="#fcd34d"/>
+  <text x="522" y="164" class="curve-label" fill="#b45309" text-anchor="middle">O(n log n)</text>
+
+  <text x="580" y="290" class="curve-label" fill="#2563eb">O(n)</text>
+  <text x="580" y="422" class="curve-label" fill="#0d9488">O(√n)</text>
+  <text x="580" y="472" class="curve-label" fill="#165e5a">O(log n)</text>
+  <text x="580" y="510" class="curve-label" fill="#0f766e">O(1)</text>
+
+  <text x="82" y="552" class="note">注：小规模 n 下曲线可能存在交叉，时间复杂度描述的是 n → ∞ 时的长期主导阶。</text>
+
+  <!-- Right Panel: Full Spectrum Ladder -->
+  <rect x="684" y="96" width="404" height="476" rx="12" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="704" y="124" class="sec">2. 全谱系复杂度阶梯（由快到慢）</text>
+
+  <!-- Tier 1: Sub-linear & Logarithmic -->
+  <rect x="700" y="140" width="372" height="96" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="700" y="140" width="8" height="96" rx="4" fill="#165e5a"/>
+  <text x="720" y="162" class="tier-head" fill="#165e5a">极速亚线性层（n 可达 10¹⁸ 以上）</text>
+  <text x="720" y="186" class="mono" fill="#165e5a">O(1) &lt; O(α(n)) &lt; O(log* n) &lt; O(log log n)</text>
+  <text x="720" y="207" class="mono" fill="#0d9488">&lt; O(log n) &lt; O(logᵏ n) &lt; O(√n)</text>
+  <text x="720" y="227" class="note">哈希 / 并查集 / vEB树 / 二分 / 线段树 / 素数试除</text>
+
+  <!-- Tier 2: Linear & Near-linear -->
+  <rect x="700" y="248" width="372" height="76" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="700" y="248" width="8" height="76" rx="4" fill="#2563eb"/>
+  <text x="720" y="270" class="tier-head" fill="#1d4ed8">线性与近线性层（n ≈ 10⁵ ~ 10⁷）</text>
+  <text x="720" y="294" class="mono" fill="#1d4ed8">O(n) &lt; O(n log log n) &lt; O(n log n) &lt; O(n logᵏ n)</text>
+  <text x="720" y="314" class="note">双指针 / 单调栈 / 埃氏筛 / 归并·快排 / FFT / CDQ</text>
+
+  <!-- Tier 3: Polynomial -->
+  <rect x="700" y="336" width="372" height="76" rx="8" fill="#ffffff" stroke="#fcd34d" stroke-width="1.6"/>
+  <rect x="700" y="336" width="8" height="76" rx="4" fill="#d97706"/>
+  <text x="720" y="358" class="tier-head" fill="#b45309">高次多项式层（n ≈ 300 ~ 10⁴）</text>
+  <text x="720" y="382" class="mono" fill="#b45309">O(n√n) &lt; O(n²) &lt; O(n²·⁸¹) &lt; O(n³) &lt; O(nᵏ)</text>
+  <text x="720" y="402" class="note">莫队算法 / 二维 DP / Strassen / Floyd / 区间 DP</text>
+
+  <!-- Tier 4: Sub-exponential & Quasi-poly -->
+  <rect x="700" y="424" width="372" height="62" rx="8" fill="#ffffff" stroke="#fdba74" stroke-width="1.6"/>
+  <rect x="700" y="424" width="8" height="62" rx="4" fill="#ea580c"/>
+  <text x="720" y="446" class="tier-head" fill="#c2410c">拟多项式与亚指数层（P 与指数之间）</text>
+  <text x="720" y="470" class="mono" fill="#c2410c">O(n^(log n)) &lt; O(2^(n^ε))  [如 GNFS 整数分解]</text>
+
+  <!-- Tier 5: Exponential & Super-exponential -->
+  <rect x="700" y="498" width="372" height="62" rx="8" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="700" y="498" width="8" height="62" rx="4" fill="#dc2626"/>
+  <text x="720" y="520" class="tier-head" fill="#b91c1c">指数与超指数层（n ≤ 25 / n ≤ 12）</text>
+  <text x="720" y="544" class="mono" fill="#b91c1c">O(1.618ⁿ) &lt; O(2ⁿ) &lt; O(3ⁿ) &lt; O(n!) &lt; O(nⁿ)</text>
+
+  <!-- Footer -->
+  <text x="32" y="600" class="foot">关键分界：O(nᵏ) 构成理论上的多项式可解界（P 类）；工程中百万级数据通常要求控制在 O(n log n) 以内。</text>
+</svg>

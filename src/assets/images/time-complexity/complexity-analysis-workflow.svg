@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc">
+  <title id="title">时间复杂度系统推导方法论流程图</title>
+  <desc id="desc">展示如何根据代码结构（迭代循环、隐式单调、递归分治、动态序列）选择对应的数学建模方法、核心求解工具，并校验多变量、伪多项式及工程常数因素。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: #203749; }
+    .title { font-weight: 700; font-size: 25px; }
+    .sub { font-size: 15px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .head { font-weight: 700; font-size: 14.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13.5px; fill: #485e6c; }
+    .line { stroke: #536c7c; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+    .linet { stroke: #165e5a; stroke-width: 2.2; fill: none; marker-end: url(#arrow-teal); }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="540" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="44" class="title">从代码到时间复杂度：四类结构的系统化分析流水线</text>
+  <text x="32" y="72" class="sub">面对陌生算法不再靠“猜循环层数”：先识别控制流模式，再映射到对应数学模型与求解武器，最后做渐近化简与工程复核</text>
+
+  <!-- Column 1: Code Pattern -->
+  <rect x="32" y="98" width="224" height="388" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="48" y="126" class="sec">1. 识别代码控制流</text>
+
+  <rect x="46" y="142" width="196" height="74" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="144" y="166" class="head" text-anchor="middle">显式循环 / 嵌套循环</text>
+  <text x="144" y="188" class="mono" text-anchor="middle">i += c / i *= 2 / i = i*i</text>
+  <text x="144" y="206" class="note" text-anchor="middle">加减·翻倍·平方·倍数枚举</text>
+
+  <rect x="46" y="228" width="196" height="74" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="144" y="252" class="head" text-anchor="middle">隐式单调 / 状态收敛</text>
+  <text x="144" y="274" class="mono" text-anchor="middle">while 嵌套在 for 内</text>
+  <text x="144" y="292" class="note" text-anchor="middle">双指针·单调栈·KMP·BFS</text>
+
+  <rect x="46" y="314" width="196" height="74" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="144" y="338" class="head" text-anchor="middle">递归与分治调用</text>
+  <text x="144" y="360" class="mono" text-anchor="middle">f(n) → a·f(n/b) + g(n)</text>
+  <text x="144" y="378" class="note" text-anchor="middle">归并·快排·Strassen·斐波那契</text>
+
+  <rect x="46" y="400" width="196" height="74" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="144" y="424" class="head" text-anchor="middle">连续动态操作序列</text>
+  <text x="144" y="446" class="mono" text-anchor="middle">偶发高耗时（扩容/重排）</text>
+  <text x="144" y="464" class="note" text-anchor="middle">vector·双栈队列·并查集</text>
+
+  <!-- Column 2: Mathematical Modeling -->
+  <rect x="292" y="98" width="242" height="388" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="308" y="126" class="sec">2. 建立数学模型</text>
+
+  <rect x="306" y="142" width="214" height="74" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="413" y="166" class="head" text-anchor="middle">停止不等式与求和式</text>
+  <text x="413" y="188" class="mono" text-anchor="middle">f(x) ≥ n  或  Σ g(i)</text>
+  <text x="413" y="206" class="note" text-anchor="middle">用 a ≤ ⌈a⌉ &lt; a+1 消取整</text>
+
+  <rect x="306" y="228" width="214" height="74" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="413" y="252" class="head" text-anchor="middle">全局贡献计数模型</text>
+  <text x="413" y="274" class="mono" text-anchor="middle">总代价 = Σ(单元素生命周期)</text>
+  <text x="413" y="292" class="note" text-anchor="middle">统计每个元素入出栈/访问次数</text>
+
+  <rect x="306" y="314" width="214" height="74" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="413" y="338" class="head" text-anchor="middle">递推方程（Recurrence）</text>
+  <text x="413" y="360" class="mono" text-anchor="middle">T(n) = Σ T(nᵢ) + f(n)</text>
+  <text x="413" y="378" class="note" text-anchor="middle">列出子问题数、缩放比与合并代价</text>
+
+  <rect x="306" y="400" width="214" height="74" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="413" y="424" class="head" text-anchor="middle">摊还代价（Amortized）</text>
+  <text x="413" y="446" class="mono" text-anchor="middle">ĉᵢ = cᵢ + Φ(Dᵢ) - Φ(Dᵢ₋₁)</text>
+  <text x="413" y="464" class="note" text-anchor="middle">要求势能非负 Φ(Dᵢ) ≥ Φ(D₀)</text>
+
+  <!-- Column 3: Core Solving Tools -->
+  <rect x="570" y="98" width="244" height="388" rx="10" fill="#f2f7f7" stroke="#c2d5d7"/>
+  <text x="586" y="126" class="sec">3. 核心求解武器</text>
+
+  <rect x="584" y="142" width="216" height="74" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="692" y="166" class="head" text-anchor="middle">四大经典级数结论</text>
+  <text x="692" y="188" class="mono" text-anchor="middle">等差 n² · 调和 n log n</text>
+  <text x="692" y="206" class="note" text-anchor="middle">等比 O(最大项) · 素数倒数 log log n</text>
+
+  <rect x="584" y="228" width="216" height="74" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="692" y="252" class="head" text-anchor="middle">单调性守恒证明</text>
+  <text x="692" y="274" class="mono" text-anchor="middle">指针/状态总步数 ≤ c·n</text>
+  <text x="692" y="292" class="note" text-anchor="middle">破除“双层循环必为 O(n²)”错觉</text>
+
+  <rect x="584" y="314" width="216" height="74" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="692" y="338" class="head" text-anchor="middle">主定理 / 递归树 / 特征根</text>
+  <text x="692" y="360" class="mono" text-anchor="middle">比较 n^(log_b a) 与 f(n)</text>
+  <text x="692" y="378" class="note" text-anchor="middle">子问题不等长时用递归树/Akra-Bazzi</text>
+
+  <rect x="584" y="400" width="216" height="74" rx="8" fill="#dff1ee" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="692" y="424" class="head" text-anchor="middle">聚合 / 记账 / 势能三法</text>
+  <text x="692" y="446" class="mono" text-anchor="middle">Σ cᵢ / n  (任意最坏序列)</text>
+  <text x="692" y="464" class="note" text-anchor="middle">区别于依赖输入分布的平均复杂度</text>
+
+  <!-- Column 4: Final Output & Reality Check -->
+  <rect x="850" y="98" width="238" height="388" rx="10" fill="#f2f7f7" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="866" y="126" class="sec">4. 渐近输出与工程复核</text>
+
+  <rect x="864" y="142" width="210" height="96" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="969" y="167" class="head" text-anchor="middle">渐近化简与精确符号</text>
+  <text x="969" y="191" class="mono" text-anchor="middle">O(上界) · Ω(下界) · Θ(紧界)</text>
+  <text x="969" y="211" class="note" text-anchor="middle">去系数·留主阶·省对数底</text>
+  <text x="969" y="229" class="note" text-anchor="middle">保留指数底（2ⁿ ≠ 3ⁿ）</text>
+
+  <rect x="864" y="254" width="210" height="102" rx="8" fill="#fbeddc" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="969" y="279" class="head" text-anchor="middle">维度与边界体检</text>
+  <text x="969" y="302" class="note" text-anchor="middle">• 多变量是否独立（V, E, m, k）？</text>
+  <text x="969" y="322" class="note" text-anchor="middle">• 数值 W 是否为伪多项式？</text>
+  <text x="969" y="342" class="note" text-anchor="middle">• 最好 / 最坏 / 期望是否区分？</text>
+
+  <rect x="864" y="372" width="210" height="102" rx="8" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <text x="969" y="397" class="head" text-anchor="middle">硬件现实修正</text>
+  <text x="969" y="420" class="note" text-anchor="middle">• 小 n 下的隐藏常数交叉点</text>
+  <text x="969" y="440" class="note" text-anchor="middle">• CPU Cache 局部性与预取</text>
+  <text x="969" y="460" class="note" text-anchor="middle">• 大整数下的位操作代价</text>
+
+  <!-- Horizontal Connectors -->
+  <line x1="242" y1="179" x2="302" y2="179" class="line"/>
+  <line x1="242" y1="265" x2="302" y2="265" class="line"/>
+  <line x1="242" y1="351" x2="302" y2="351" class="line"/>
+  <line x1="242" y1="437" x2="302" y2="437" class="line"/>
+
+  <line x1="520" y1="179" x2="580" y2="179" class="line"/>
+  <line x1="520" y1="265" x2="580" y2="265" class="line"/>
+  <line x1="520" y1="351" x2="580" y2="351" class="line"/>
+  <line x1="520" y1="437" x2="580" y2="437" class="line"/>
+
+  <!-- Converging connectors from Column 3 to Column 4 -->
+  <path d="M 800 179 L 826 179 L 826 286 L 846 286" class="linet"/>
+  <path d="M 800 265 L 826 265" stroke="#165e5a" stroke-width="2.2" fill="none"/>
+  <path d="M 800 351 L 826 351 L 826 286" stroke="#165e5a" stroke-width="2.2" fill="none"/>
+  <path d="M 800 437 L 826 437 L 826 351" stroke="#165e5a" stroke-width="2.2" fill="none"/>
+
+  <!-- Footer -->
+  <text x="32" y="518" class="foot">工程心法：先用渐近复杂度淘汰量级不对的方案，再在同阶算法中用常数因子与缓存局部性定胜负。</text>
+</svg>

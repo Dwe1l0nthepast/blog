@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="608" viewBox="0 0 1120 608" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 189 轮转数组三种解法核心机制全景对比</title>
+  <desc id="desc">对比暴力逐次右移、额外数组取模映射和三次原地翻转三种解法在 nums = [1,2,3,4,5,6,7], k = 3 上的数据搬运机制与时空复杂度演进。</desc>
+  <defs>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#d97706"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 16px; }
+    .badge { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; }
+    .badge-white { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .idx-teal { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; font-weight: 700; fill: #165e5a; }
+    .idx-amber { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; font-weight: 700; fill: #b45309; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; }
+    .foot { font-size: 13.5px; fill: #485e6c; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="608" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 189 轮转数组：三种解法核心机制与时空演进全景</text>
+  <text x="32" y="68" class="sub">以 nums = [1, 2, 3, 4, 5, 6, 7], k = 3 为例 —— 本质是将左段 [1,2,3,4] 与右段 [5,6,7] 整体互换为 [5, 6, 7, 1, 2, 3, 4]</text>
+
+  <!-- ==================== METHOD 1: BRUTE FORCE ==================== -->
+  <rect x="32" y="90" width="1056" height="142" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="142" rx="4" fill="#dc2626"/>
+  <text x="56" y="118" class="sec" fill="#b91c1c">解法一：暴力逐次右移（单步模拟）</text>
+  <rect x="348" y="100" width="336" height="24" rx="12" fill="#fee2e2"/>
+  <text x="516" y="116" class="badge" fill="#b91c1c" text-anchor="middle">时间 O(n·k) 最坏 O(n²) · 空间 O(1) · 大数据 TLE</text>
+
+  <!-- Single-step diagram -->
+  <text x="56" y="148" class="note">单轮右移 1 格：先暂存尾元素 end = 7，再从右往左逐格后移，最后填入 nums[0]</text>
+  <g transform="translate(56,164)">
+    <!-- 7 cells -->
+    <rect x="0" y="0" width="44" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="22" y="23" class="cell" fill="#165e5a" text-anchor="middle">1</text>
+    <rect x="52" y="0" width="44" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="74" y="23" class="cell" fill="#165e5a" text-anchor="middle">2</text>
+    <rect x="104" y="0" width="44" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="126" y="23" class="cell" fill="#165e5a" text-anchor="middle">3</text>
+    <rect x="156" y="0" width="44" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="178" y="23" class="cell" fill="#165e5a" text-anchor="middle">4</text>
+    <rect x="208" y="0" width="44" height="36" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.4"/>
+    <text x="230" y="23" class="cell" fill="#b45309" text-anchor="middle">5</text>
+    <rect x="260" y="0" width="44" height="36" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.4"/>
+    <text x="282" y="23" class="cell" fill="#b45309" text-anchor="middle">6</text>
+    <rect x="312" y="0" width="44" height="36" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="334" y="23" class="cell" fill="#b91c1c" text-anchor="middle">7</text>
+
+    <!-- Shift-right arrows between cells -->
+    <path d="M 38 18 L 50 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+    <path d="M 90 18 L 102 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+    <path d="M 142 18 L 154 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+    <path d="M 194 18 L 206 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+    <path d="M 246 18 L 258 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+    <path d="M 298 18 L 310 18" stroke="#536c7c" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+    <!-- Wrap-around arc for end=7 -> nums[0] -->
+    <path d="M 334 38 C 334 62, 22 62, 22 41" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-red)"/>
+    <rect x="112" y="44" width="136" height="18" rx="4" fill="#fff5f5"/>
+    <text x="180" y="57" class="mono" fill="#b91c1c" text-anchor="middle">end = 7 填回 [0]</text>
+  </g>
+
+  <!-- Right explanation box -->
+  <path d="M 426 182 L 464 182" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-red)"/>
+  <rect x="474" y="154" width="596" height="60" rx="8" fill="#fff5f5" stroke="#fecaca"/>
+  <text x="490" y="178" class="mono" fill="#b91c1c">重复执行 k 轮：1步 → [7,1,2,3,4,5,6] → 2步 → [6,7,1,2,3,4,5] → 3步 → [5,6,7,1,2,3,4]</text>
+  <text x="490" y="201" class="note">瓶颈：每步搬运 n−1 个元素，n = 10⁵、k ≈ 10⁵ 时搬运达 ~10¹⁰ 次（远超 1 秒 ~10⁸ 预算）</text>
+
+  <!-- ==================== METHOD 2: EXTRA ARRAY ==================== -->
+  <rect x="32" y="248" width="1056" height="164" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="32" y="248" width="8" height="164" rx="4" fill="#2563eb"/>
+  <text x="56" y="276" class="sec" fill="#1d4ed8">解法二：额外数组 + 取模映射（空间换时间）</text>
+  <rect x="412" y="259" width="232" height="22" rx="11" fill="#dbeafe"/>
+  <text x="528" y="274" class="badge" fill="#1d4ed8" text-anchor="middle">时间 O(n) · 空间 O(n) · 一步直达</text>
+
+  <!-- Top array: nums -->
+  <text x="56" y="314" class="mono" fill="#203749">nums[i]</text>
+  <g transform="translate(132,292)">
+    <rect x="0" y="0" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="25" y="21" class="cell" fill="#165e5a" text-anchor="middle">1</text>
+    <rect x="64" y="0" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="89" y="21" class="cell" fill="#165e5a" text-anchor="middle">2</text>
+    <rect x="128" y="0" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="153" y="21" class="cell" fill="#165e5a" text-anchor="middle">3</text>
+    <rect x="192" y="0" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="217" y="21" class="cell" fill="#165e5a" text-anchor="middle">4</text>
+    <rect x="256" y="0" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.4"/>
+    <text x="281" y="21" class="cell" fill="#b45309" text-anchor="middle">5</text>
+    <rect x="320" y="0" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.4"/>
+    <text x="345" y="21" class="cell" fill="#b45309" text-anchor="middle">6</text>
+    <rect x="384" y="0" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.4"/>
+    <text x="409" y="21" class="cell" fill="#b45309" text-anchor="middle">7</text>
+
+    <!-- Mapping arrows (i -> (i+3)%7) -->
+    <!-- Direct shift: 0->3, 1->4, 2->5, 3->6 -->
+    <path d="M 25 32 L 214 68" stroke="#2563eb" stroke-width="1.7" fill="none" marker-end="url(#arr-blue)"/>
+    <path d="M 89 32 L 278 68" stroke="#2563eb" stroke-width="1.7" fill="none" marker-end="url(#arr-blue)"/>
+    <path d="M 153 32 L 342 68" stroke="#2563eb" stroke-width="1.7" fill="none" marker-end="url(#arr-blue)"/>
+    <path d="M 217 32 L 406 68" stroke="#2563eb" stroke-width="1.7" fill="none" marker-end="url(#arr-blue)"/>
+    <!-- Modulo wrap-around: 4->0, 5->1, 6->2 -->
+    <path d="M 281 32 L 28 68" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-amber)"/>
+    <path d="M 345 32 L 92 68" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-amber)"/>
+    <path d="M 409 32 L 156 68" stroke="#d97706" stroke-width="1.7" stroke-dasharray="4 3" fill="none" marker-end="url(#arr-amber)"/>
+
+    <!-- Bottom array: newArr -->
+    <rect x="0" y="72" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="25" y="93" class="cell" fill="#b45309" text-anchor="middle">5</text>
+    <rect x="64" y="72" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="89" y="93" class="cell" fill="#b45309" text-anchor="middle">6</text>
+    <rect x="128" y="72" width="50" height="32" rx="6" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="153" y="93" class="cell" fill="#b45309" text-anchor="middle">7</text>
+    <rect x="192" y="72" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="217" y="93" class="cell" fill="#165e5a" text-anchor="middle">1</text>
+    <rect x="256" y="72" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="281" y="93" class="cell" fill="#165e5a" text-anchor="middle">2</text>
+    <rect x="320" y="72" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="345" y="93" class="cell" fill="#165e5a" text-anchor="middle">3</text>
+    <rect x="384" y="72" width="50" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="409" y="93" class="cell" fill="#165e5a" text-anchor="middle">4</text>
+  </g>
+  <text x="56" y="385" class="mono" fill="#1d4ed8">newArr</text>
+
+  <!-- Right Explanation Box -->
+  <rect x="606" y="294" width="462" height="102" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="622" y="319" class="mono" fill="#1d4ed8">核心公式：newArr[(i + k) % n] = nums[i]</text>
+  <text x="622" y="343" class="note">• 蓝色实线：前 4 个元素直接右移 3 格（i + 3 &lt; 7）</text>
+  <text x="622" y="365" class="note">• 琥珀虚线：后 3 个元素越界后借 % 7 折返数组头部 [0..2]</text>
+  <text x="622" y="387" class="note">• 缺点：必须额外开辟长度为 n 的辅助数组，无法满足 O(1) 进阶要求</text>
+
+  <!-- ==================== METHOD 3: THREE REVERSES ==================== -->
+  <rect x="32" y="428" width="1056" height="136" rx="12" fill="#f2faf8" stroke="#165e5a" stroke-width="2"/>
+  <rect x="32" y="428" width="8" height="136" rx="4" fill="#165e5a"/>
+  <text x="56" y="456" class="sec" fill="#165e5a">解法三：三次原地翻转（左右手翻转法 · 面试最优解）</text>
+  <rect x="478" y="438" width="262" height="24" rx="12" fill="#165e5a"/>
+  <text x="609" y="454" class="badge-white" text-anchor="middle">时间 O(n) · 空间 O(1) · 原地最优 ★</text>
+
+  <!-- 4 Compact Horizontal Stages -->
+  <!-- Stage 0 -->
+  <rect x="56" y="476" width="210" height="72" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="161" y="497" class="note" text-anchor="middle">原数组：A | B</text>
+  <text x="161" y="523" class="mono" fill="#203749" text-anchor="middle">[1,2,3,4 | 5,6,7]</text>
+  <text x="161" y="541" class="idx" text-anchor="middle">左手掌心 | 右手掌心</text>
+
+  <path d="M 270 512 L 304 512" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-teal)"/>
+  <text x="287" y="502" class="idx-teal" text-anchor="middle">① 翻左</text>
+
+  <!-- Stage 1 -->
+  <rect x="310" y="476" width="210" height="72" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="415" y="497" class="note" text-anchor="middle">左段翻转：Aᴿ | B</text>
+  <text x="415" y="523" class="mono" fill="#165e5a" text-anchor="middle">[4,3,2,1 | 5,6,7]</text>
+  <text x="415" y="541" class="idx" text-anchor="middle">左手手背 | 右手掌心</text>
+
+  <path d="M 524 512 L 558 512" stroke="#b45309" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <text x="541" y="502" class="idx-amber" text-anchor="middle">② 翻右</text>
+
+  <!-- Stage 2 -->
+  <rect x="564" y="476" width="210" height="72" rx="8" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="669" y="497" class="note" text-anchor="middle">右段翻转：Aᴿ | Bᴿ</text>
+  <text x="669" y="523" class="mono" fill="#b45309" text-anchor="middle">[4,3,2,1 | 7,6,5]</text>
+  <text x="669" y="541" class="idx" text-anchor="middle">左手手背 | 右手手背</text>
+
+  <path d="M 778 512 L 812 512" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-teal)"/>
+  <text x="795" y="502" class="idx-teal" text-anchor="middle">③ 翻全</text>
+
+  <!-- Stage 3 -->
+  <rect x="818" y="476" width="250" height="72" rx="8" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="943" y="497" class="mono" fill="#165e5a" text-anchor="middle">整体翻转：B | A（完成！）</text>
+  <text x="943" y="523" class="mono" fill="#165e5a" text-anchor="middle">[5,6,7 | 1,2,3,4]</text>
+  <text x="943" y="541" class="idx-teal" text-anchor="middle">右手掌心 | 左手掌心 · 总交换 ≤ n 次</text>
+
+  <!-- Footer -->
+  <text x="32" y="590" class="foot">演进逻辑：每次挪 1 步（重复做功） → 取模一步到位（花 O(n) 空间买时间） → 三次原地翻转（借对称性达成时间与空间的理论下界）。</text>
+</svg>

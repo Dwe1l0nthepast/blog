@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="656" viewBox="0 0 1120 656" role="img" aria-labelledby="title desc">
+  <title id="title">双面箭头纸带模型与双指针原地翻转解剖图</title>
+  <desc id="desc">上方对比先局部后整体与先整体后局部两种等价的三次翻转路线，并用双面箭头纸带展示负负得正的对称原理；下方展示 reverse 函数的双指针原地交换细节。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-t-rev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10 0L0 5L10 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a-rev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10 0L0 5L10 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b-rev" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M10 0L0 5L10 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-blue { font-weight: 700; font-size: 15.5px; fill: #1d4ed8; }
+    .strip-txt { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; font-weight: 700; }
+    .step-lbl { font-size: 12.5px; font-weight: 700; fill: #485e6c; }
+    .step-lbl-teal { font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .step-lbl-blue { font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 16px; font-weight: 700; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .idx-teal { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; font-weight: 700; fill: #165e5a; }
+    .idx-blue { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; font-weight: 700; fill: #1d4ed8; }
+    .idx-amber { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; font-weight: 700; fill: #b45309; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13.5px; fill: #485e6c; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="656" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">另一种直觉图示：「双面箭头纸带」等价路线 + 双指针原地交换细节</text>
+  <text x="32" y="68" class="sub">想象两张印有方向箭头的双面字条（实框 = 正面正序，虚框 = 背面逆序）：无论先分后合还是先合后分，结果完全等价</text>
+
+  <!-- ==================== TOP LEFT: ROUTE A ==================== -->
+  <rect x="32" y="92" width="516" height="318" rx="12" fill="#f2f7f7" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="50" y="120" class="sec">路线 A：先局部、后整体 —— (Aᴿ Bᴿ)ᴿ = B A</text>
+  <text x="50" y="140" class="note">对应「左右手各自先翻，再整体翻」（与本文 C 代码一致）</text>
+
+  <!-- A Step 0 -->
+  <text x="50" y="178" class="step-lbl">初始</text>
+  <rect x="108" y="156" width="234" height="34" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="225" y="178" class="strip-txt" fill="#165e5a" text-anchor="middle">1 → 2 → 3 → 4  (正面)</text>
+  <rect x="352" y="156" width="178" height="34" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="1.6"/>
+  <text x="441" y="178" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+
+  <!-- A Step 1 -->
+  <path d="M 225 190 L 225 208" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <text x="235" y="204" class="idx-teal">① 左条翻面</text>
+  <text x="50" y="234" class="step-lbl">① 翻左</text>
+  <rect x="108" y="212" width="234" height="34" rx="7" fill="#e8eff1" stroke="#476373" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="225" y="234" class="strip-txt" fill="#476373" text-anchor="middle">4 ← 3 ← 2 ← 1  (背面)</text>
+  <rect x="352" y="212" width="178" height="34" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="1.4" opacity="0.8"/>
+  <text x="441" y="234" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+
+  <!-- A Step 2 -->
+  <path d="M 441 246 L 441 264" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+  <text x="451" y="260" class="idx-amber">② 右条翻面</text>
+  <text x="50" y="290" class="step-lbl">② 翻右</text>
+  <rect x="108" y="268" width="234" height="34" rx="7" fill="#e8eff1" stroke="#476373" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.85"/>
+  <text x="225" y="290" class="strip-txt" fill="#476373" text-anchor="middle">4 ← 3 ← 2 ← 1  (背面)</text>
+  <rect x="352" y="268" width="178" height="34" rx="7" fill="#f5ece0" stroke="#92602b" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="441" y="290" class="strip-txt" fill="#92602b" text-anchor="middle">7 ← 6 ← 5 (背面)</text>
+
+  <!-- A Step 3 -->
+  <path d="M 319 302 L 319 324" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="330" y="319" class="idx-teal">③ 拼成一整条，整体翻 180°</text>
+  <text x="50" y="350" class="step-lbl-teal">③ 翻全</text>
+  <rect x="108" y="328" width="178" height="36" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="2"/>
+  <text x="197" y="351" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+  <rect x="296" y="328" width="234" height="36" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+  <text x="413" y="351" class="strip-txt" fill="#165e5a" text-anchor="middle">1 → 2 → 3 → 4  (正面)</text>
+
+  <text x="50" y="392" class="mono" fill="#165e5a">代码顺序：reverse(0,n-k-1) → reverse(n-k,n-1) → reverse(0,n-1)</text>
+
+  <!-- ==================== TOP RIGHT: ROUTE B ==================== -->
+  <rect x="572" y="92" width="516" height="318" rx="12" fill="#f2f7f7" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="590" y="120" class="sec-blue">路线 B：先整体、后局部 —— (AB)ᴿ = Bᴿ Aᴿ → B A</text>
+  <text x="590" y="140" class="note">另一种常见等价写法：先把两张纸条一起翻面换位，再各自翻正</text>
+
+  <!-- B Step 0 -->
+  <text x="590" y="178" class="step-lbl">初始</text>
+  <rect x="648" y="156" width="234" height="34" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="765" y="178" class="strip-txt" fill="#165e5a" text-anchor="middle">1 → 2 → 3 → 4  (正面)</text>
+  <rect x="892" y="156" width="178" height="34" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="1.6"/>
+  <text x="981" y="178" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+
+  <!-- B Step 1 -->
+  <path d="M 859 190 L 859 208" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+  <text x="869" y="204" class="idx-blue">① 整条先翻 180°（先换位）</text>
+  <text x="590" y="234" class="step-lbl-blue">① 翻全</text>
+  <rect x="648" y="212" width="178" height="34" rx="7" fill="#f5ece0" stroke="#92602b" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="737" y="234" class="strip-txt" fill="#92602b" text-anchor="middle">7 ← 6 ← 5 (背面)</text>
+  <rect x="836" y="212" width="234" height="34" rx="7" fill="#e8eff1" stroke="#476373" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="953" y="234" class="strip-txt" fill="#476373" text-anchor="middle">4 ← 3 ← 2 ← 1  (背面)</text>
+
+  <!-- B Step 2 -->
+  <path d="M 737 246 L 737 264" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+  <text x="747" y="260" class="idx-amber">② 前 k 个翻回正面</text>
+  <text x="590" y="290" class="step-lbl">② 翻前</text>
+  <rect x="648" y="268" width="178" height="34" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="1.6"/>
+  <text x="737" y="290" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+  <rect x="836" y="268" width="234" height="34" rx="7" fill="#e8eff1" stroke="#476373" stroke-width="1.4" stroke-dasharray="5 3" opacity="0.85"/>
+  <text x="953" y="290" class="strip-txt" fill="#476373" text-anchor="middle">4 ← 3 ← 2 ← 1  (背面)</text>
+
+  <!-- B Step 3 -->
+  <path d="M 953 302 L 953 324" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <text x="963" y="319" class="idx-teal">③ 后 n−k 个翻正</text>
+  <text x="590" y="350" class="step-lbl-teal">③ 翻后</text>
+  <rect x="648" y="328" width="178" height="36" rx="7" fill="#fbeddc" stroke="#b45309" stroke-width="2"/>
+  <text x="737" y="351" class="strip-txt" fill="#b45309" text-anchor="middle">5 → 6 → 7 (正面)</text>
+  <rect x="836" y="328" width="234" height="36" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+  <text x="953" y="351" class="strip-txt" fill="#165e5a" text-anchor="middle">1 → 2 → 3 → 4  (正面)</text>
+
+  <text x="590" y="392" class="mono" fill="#1d4ed8">代码顺序：reverse(0,n-1) → reverse(0,k-1) → reverse(k,n-1)</text>
+
+  <!-- ==================== BOTTOM: TWO-POINTER REVERSE ANATOMY ==================== -->
+  <rect x="32" y="428" width="1056" height="182" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="52" y="456" class="sec">底层执行解剖：reverse(nums, begin, end) 如何仅靠 1 个 tmp 完成原地翻转？</text>
+  <text x="52" y="476" class="note">以第 3 步整体翻转 reverse(nums, 0, 6) 为例：左右双指针从两端相向而行，两两对称交换，相遇即停</text>
+
+  <!-- Array with 3 concentric swap arcs -->
+  <g transform="translate(56,544)">
+    <!-- Arc 1: idx 0 <-> idx 6 (x=28 <-> x=448) -->
+    <path d="M 28 -2 C 28 -64, 448 -64, 448 -2" fill="none" stroke="#165e5a" stroke-width="2" marker-start="url(#arr-t-rev)" marker-end="url(#arr-t)"/>
+    <rect x="190" y="-62" width="96" height="18" rx="4" fill="#dff1ee"/>
+    <text x="238" y="-49" class="idx-teal" text-anchor="middle">第1对：4 ↔ 5</text>
+
+    <!-- Arc 2: idx 1 <-> idx 5 (x=98 <-> x=378) -->
+    <path d="M 98 -2 C 98 -42, 378 -42, 378 -2" fill="none" stroke="#2563eb" stroke-width="1.8" marker-start="url(#arr-b-rev)" marker-end="url(#arr-b)"/>
+    <rect x="190" y="-41" width="96" height="17" rx="4" fill="#eff6ff"/>
+    <text x="238" y="-29" class="idx-blue" text-anchor="middle">第2对：3 ↔ 6</text>
+
+    <!-- Arc 3: idx 2 <-> idx 4 (x=168 <-> x=308) -->
+    <path d="M 168 -2 C 168 -21, 308 -21, 308 -2" fill="none" stroke="#b45309" stroke-width="1.8" marker-start="url(#arr-a-rev)" marker-end="url(#arr-a)"/>
+    <rect x="190" y="-20" width="96" height="16" rx="4" fill="#fef6ea"/>
+    <text x="238" y="-8" class="idx-amber" text-anchor="middle">第3对：2 ↔ 7</text>
+
+    <!-- 7 cells (step = 70px, box width = 56px) -->
+    <rect x="0" y="0" width="56" height="38" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="28" y="25" class="cell" fill="#165e5a" text-anchor="middle">4→5</text>
+    <text x="28" y="54" class="idx" text-anchor="middle">begin=0</text>
+
+    <rect x="70" y="0" width="56" height="38" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+    <text x="98" y="25" class="cell" fill="#1d4ed8" text-anchor="middle">3→6</text>
+    <text x="98" y="54" class="idx" text-anchor="middle">[1]</text>
+
+    <rect x="140" y="0" width="56" height="38" rx="7" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="168" y="25" class="cell" fill="#b45309" text-anchor="middle">2→7</text>
+    <text x="168" y="54" class="idx" text-anchor="middle">[2]</text>
+
+    <rect x="210" y="0" width="56" height="38" rx="7" fill="#f2f7f7" stroke="#9eb3be" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="238" y="25" class="cell" fill="#485e6c" text-anchor="middle">1</text>
+    <text x="238" y="54" class="idx" text-anchor="middle">相遇停止</text>
+
+    <rect x="280" y="0" width="56" height="38" rx="7" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="308" y="25" class="cell" fill="#b45309" text-anchor="middle">7→2</text>
+    <text x="308" y="54" class="idx" text-anchor="middle">[4]</text>
+
+    <rect x="350" y="0" width="56" height="38" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+    <text x="378" y="25" class="cell" fill="#1d4ed8" text-anchor="middle">6→3</text>
+    <text x="378" y="54" class="idx" text-anchor="middle">[5]</text>
+
+    <rect x="420" y="0" width="56" height="38" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="448" y="25" class="cell" fill="#165e5a" text-anchor="middle">5→4</text>
+    <text x="448" y="54" class="idx" text-anchor="middle">end=6</text>
+  </g>
+
+  <!-- Right Analysis Box -->
+  <rect x="562" y="488" width="510" height="106" rx="10" fill="#f2f7f7" stroke="#9ec7c3"/>
+  <text x="580" y="512" class="mono" fill="#165e5a">while (begin &lt; end) { swap(nums[begin++], nums[end--]); }</text>
+  <text x="580" y="537" class="note">• 空间复杂度 O(1)：全程仅用 1 个 int tmp 临时变量，零额外数组</text>
+  <text x="580" y="559" class="note">• 时间复杂度 Θ(n)：局部合扫 n 元素 + 整体扫 n 元素，总交换 ≤ n</text>
+  <text x="580" y="581" class="note">• 边界自洽：k = 0 时 reverse(nums, n, n-1) 自动跳过，绝不越界</text>
+
+  <!-- Footer -->
+  <text x="32" y="638" class="foot">代数本质：反转运算满足 (XY)ᴿ = YᴿXᴿ 与 (Xᴿ)ᴿ = X，因此先局部再整体 (AᴿBᴿ)ᴿ 与先整体再局部 ((AB)ᴿ 的子段还原) 严格等价。</text>
+</svg>

@@ -1,0 +1,334 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="768" viewBox="0 0 1120 768" role="img" aria-labelledby="title desc">
+  <title id="title">左右手三次翻转法直觉图解</title>
+  <desc id="desc">用左手代表数组左半段 [1,2,3,4]，右手代表数组右半段 [5,6,7]，分四步演示左手原地翻转、右手原地翻转、最后双手并拢整体翻转 180 度，实现原地 O(1) 空间将右手换到左手位置并保持正序。</desc>
+  <defs>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+
+    <!-- Stylized 5-finger hand silhouette: Thumb on LEFT (represents Left Hand Palm OR Right Hand Back) -->
+    <path id="hand-shape"
+      d="M 11 33 C 9 30 5 24 3.5 21.5 C 2.3 19.6 3.2 17.4 5.2 17.2 C 7.2 17 9 19 11.5 22.5
+         L 12.5 23.5 L 12.5 9.5 C 12.5 7.2 14.3 5.8 16 5.8 C 17.7 5.8 19.2 7.2 19.2 9.5 L 19.2 19.5
+         L 19.8 19.5 L 19.8 5.2 C 19.8 2.9 21.6 1.5 23.3 1.5 C 25 1.5 26.5 2.9 26.5 5.2 L 26.5 19.5
+         L 27.1 19.5 L 27.1 6.8 C 27.1 4.6 28.8 3.3 30.5 3.3 C 32.2 3.3 33.6 4.6 33.6 6.8 L 33.6 20.8
+         L 34.2 20.8 L 34.2 11.8 C 34.2 9.8 35.7 8.5 37.3 8.5 C 38.9 8.5 40.2 9.8 40.2 11.8 L 40.2 28.5
+         C 40.2 35.8 35.4 42.5 27.2 42.5 L 21.8 42.5 C 16.5 42.5 13 38.8 11 33 Z"/>
+
+    <!-- Palm details (creases) -->
+    <g id="palm-lines" fill="none" stroke-linecap="round" stroke-width="1.35">
+      <path d="M 15.5 26.5 Q 24 24.5 34.5 27.5"/>
+      <path d="M 16.5 33.5 Q 23.5 30 30.5 35.5"/>
+      <path d="M 11.5 27.5 Q 16.5 30.5 17 37.5"/>
+    </g>
+
+    <!-- Back-of-hand details (knuckles + fingernails) -->
+    <g id="back-lines" fill="none" stroke-linecap="round" stroke-width="1.3">
+      <!-- Fingernails -->
+      <path d="M 14.3 9.2 Q 15.8 7.5 17.4 9.2"/>
+      <path d="M 21.6 5.2 Q 23.1 3.5 24.7 5.2"/>
+      <path d="M 28.8 6.8 Q 30.3 5.1 31.8 6.8"/>
+      <path d="M 35.7 11.8 Q 37.1 10.2 38.5 11.8"/>
+      <!-- Knuckle arcs -->
+      <path d="M 13.5 22 Q 16 20.6 18.5 22"/>
+      <path d="M 20.6 21.2 Q 23.1 19.8 25.6 21.2"/>
+      <path d="M 27.8 22 Q 30.3 20.6 32.8 22"/>
+      <path d="M 34.5 23.8 Q 36.8 22.5 39 23.8"/>
+      <!-- Tendons -->
+      <path d="M 19 27.5 L 21.5 37.5" stroke-dasharray="2 2"/>
+      <path d="M 25.5 27 L 26.2 37.5" stroke-dasharray="2 2"/>
+      <path d="M 31.5 28 L 30.2 37.5" stroke-dasharray="2 2"/>
+    </g>
+
+    <!-- Reusable 4 Hand States (each occupies 44x44 box) -->
+    <!-- 1. Left Hand Palm (Thumb on LEFT, Teal) -->
+    <g id="left-hand-palm">
+      <use href="#hand-shape" fill="#cceae5" stroke="#165e5a" stroke-width="1.8" stroke-linejoin="round"/>
+      <use href="#palm-lines" stroke="#165e5a" opacity="0.72"/>
+    </g>
+    <!-- 2. Left Hand Back (Mirrored horizontally -> Thumb on RIGHT, Muted Teal-Slate) -->
+    <g id="left-hand-back" transform="translate(44,0) scale(-1,1)">
+      <use href="#hand-shape" fill="#e6eef0" stroke="#476373" stroke-width="1.8" stroke-dasharray="3.5 2" stroke-linejoin="round"/>
+      <use href="#back-lines" stroke="#476373" opacity="0.78"/>
+    </g>
+    <!-- 3. Right Hand Palm (Mirrored horizontally -> Thumb on RIGHT, Amber) -->
+    <g id="right-hand-palm" transform="translate(44,0) scale(-1,1)">
+      <use href="#hand-shape" fill="#fde6c4" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
+      <use href="#palm-lines" stroke="#b45309" opacity="0.72"/>
+    </g>
+    <!-- 4. Right Hand Back (Thumb on LEFT, Muted Amber-Brown) -->
+    <g id="right-hand-back">
+      <use href="#hand-shape" fill="#f5ece0" stroke="#92602b" stroke-width="1.8" stroke-dasharray="3.5 2" stroke-linejoin="round"/>
+      <use href="#back-lines" stroke="#92602b" opacity="0.78"/>
+    </g>
+  </defs>
+
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .legend { font-size: 12.5px; font-weight: 700; fill: #334e5e; }
+    .step-badge { font-weight: 700; font-size: 12.5px; fill: #ffffff; }
+    .step-title { font-weight: 700; font-size: 15.5px; fill: #203749; }
+    .code { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .hand-tag { font-size: 12px; font-weight: 700; }
+    .cell-num { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 16px; font-weight: 700; }
+    .cell-idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 10.5px; fill: #647c8a; }
+    .dir-txt { font-size: 11.5px; font-weight: 700; }
+    .pill-txt { font-size: 12px; font-weight: 700; }
+    .pill-white { font-size: 12.5px; font-weight: 700; fill: #ffffff; }
+    .res-title { font-weight: 700; font-size: 13px; fill: #203749; }
+    .res-title-teal { font-weight: 700; font-size: 13px; fill: #165e5a; }
+    .res-arr { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; }
+    .note-teal { font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .foot { font-size: 13.5px; fill: #165e5a; font-weight: 700; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="768" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">「左右手三次翻转法」直觉图解（nums = [1, 2, 3, 4, 5, 6, 7], k = 3）</text>
+  <text x="32" y="68" class="sub">伸出双手并排在眼前：左手代表前 n−k 个数 A，右手代表后 k 个数 B；掌心朝自己 = 正序，手背朝自己 = 逆序</text>
+
+  <!-- Legend Bar -->
+  <rect x="32" y="84" width="1056" height="30" rx="8" fill="#f2f7f7" stroke="#d5e3e5"/>
+  <rect x="48" y="92" width="14" height="14" rx="3" fill="#cceae5" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="70" y="104" class="legend">左手 · 掌心朝你（正序 A）</text>
+  <rect x="278" y="92" width="14" height="14" rx="3" fill="#e6eef0" stroke="#476373" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="300" y="104" class="legend">左手 · 手背朝你（逆序 Aᴿ）</text>
+  <rect x="518" y="92" width="14" height="14" rx="3" fill="#fde6c4" stroke="#b45309" stroke-width="1.5"/>
+  <text x="540" y="104" class="legend">右手 · 掌心朝你（正序 B）</text>
+  <rect x="748" y="92" width="14" height="14" rx="3" fill="#f5ece0" stroke="#92602b" stroke-width="1.5" stroke-dasharray="3 2"/>
+  <text x="770" y="104" class="legend">右手 · 手背朝你（逆序 Bᴿ）</text>
+
+  <!-- ===================== ROW 0: INITIAL STATE ===================== -->
+  <rect x="32" y="124" width="1056" height="122" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <!-- Left Description -->
+  <rect x="48" y="140" width="66" height="22" rx="11" fill="#536c7c"/>
+  <text x="81" y="155" class="step-badge" text-anchor="middle">初始状态</text>
+  <text x="124" y="156" class="step-title">双手并排 · 掌心朝自己</text>
+  <text x="48" y="184" class="code">A = [0..3],  B = [4..6]</text>
+  <text x="48" y="206" class="note">大拇指分居最外侧</text>
+  <text x="48" y="226" class="note">目标：把右手搬到左手左边</text>
+
+  <!-- Center Hands Visualization (x=298..788) -->
+  <!-- Left Hand Block (A: 4 elems, x=306..552, w=246) -->
+  <rect x="306" y="136" width="246" height="98" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+  <use href="#left-hand-palm" x="316" y="160"/>
+  <text x="368" y="156" class="hand-tag" fill="#165e5a">左手 · 掌心（正序 →）</text>
+  <!-- 4 tiles -->
+  <g transform="translate(368,166)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="19" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">1</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[0]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="63" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">2</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[1]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="107" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">3</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[2]</text>
+    <rect x="132" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="151" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">4</text>
+    <text x="151" y="52" class="cell-idx" text-anchor="middle">[3]</text>
+  </g>
+  <!-- Divider -->
+  <line x1="564" y1="142" x2="564" y2="228" stroke="#9eb3be" stroke-width="2" stroke-dasharray="4 4"/>
+  <!-- Right Hand Block (B: 3 elems, x=576..778, w=202) -->
+  <rect x="576" y="136" width="202" height="98" rx="10" fill="#fef6ea" stroke="#b45309" stroke-width="1.8"/>
+  <text x="588" y="156" class="hand-tag" fill="#b45309">右手 · 掌心（正序 →）</text>
+  <!-- 3 tiles -->
+  <g transform="translate(588,166)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+    <text x="19" y="24" class="cell-num" fill="#b45309" text-anchor="middle">5</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[4]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+    <text x="63" y="24" class="cell-num" fill="#b45309" text-anchor="middle">6</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[5]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+    <text x="107" y="24" class="cell-num" fill="#b45309" text-anchor="middle">7</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[6]</text>
+  </g>
+  <use href="#right-hand-palm" x="724" y="160"/>
+
+  <!-- Right Column Summary -->
+  <rect x="802" y="140" width="268" height="90" rx="8" fill="#f6f9fa" stroke="#d5e3e5"/>
+  <text x="818" y="164" class="res-title">当前序列形态：A B</text>
+  <text x="818" y="190" class="res-arr" fill="#203749">[1, 2, 3, 4 | 5, 6, 7]</text>
+  <text x="818" y="214" class="note">两手皆正序，但左右位置未互换</text>
+
+  <!-- Transition Banner 0 -> 1 (Over Left Hand x=429) -->
+  <rect x="330" y="252" width="198" height="24" rx="12" fill="#dff1ee" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="429" y="268" class="pill-txt" fill="#165e5a" text-anchor="middle">↺ 第 1 翻：左手原地翻 180°</text>
+
+  <!-- ===================== ROW 1: FLIP LEFT HAND ===================== -->
+  <rect x="32" y="282" width="1056" height="122" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <rect x="48" y="298" width="66" height="22" rx="11" fill="#165e5a"/>
+  <text x="81" y="313" class="step-badge" text-anchor="middle">第 1 步</text>
+  <text x="124" y="314" class="step-title">翻转左半段（左手）</text>
+  <text x="48" y="342" class="code">reverse(nums, 0, n-k-1);</text>
+  <text x="48" y="364" class="note">左手掌心翻为手背（位置仍在左）</text>
+  <text x="48" y="384" class="note">左手大拇指转到内侧，顺序倒置</text>
+
+  <!-- Left Hand Flipped (Back) -->
+  <rect x="306" y="294" width="246" height="98" rx="10" fill="#edf2f4" stroke="#476373" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <text x="318" y="314" class="hand-tag" fill="#476373">左手 · 手背（← 逆序 Aᴿ）</text>
+  <g transform="translate(318,324)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="19" y="24" class="cell-num" fill="#476373" text-anchor="middle">4</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[0]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="63" y="24" class="cell-num" fill="#476373" text-anchor="middle">3</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[1]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="107" y="24" class="cell-num" fill="#476373" text-anchor="middle">2</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[2]</text>
+    <rect x="132" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="151" y="24" class="cell-num" fill="#476373" text-anchor="middle">1</text>
+    <text x="151" y="52" class="cell-idx" text-anchor="middle">[3]</text>
+  </g>
+  <use href="#left-hand-back" x="498" y="318"/>
+
+  <line x1="564" y1="300" x2="564" y2="386" stroke="#9eb3be" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- Right Hand Unchanged (Palm) -->
+  <rect x="576" y="294" width="202" height="98" rx="10" fill="#fef6ea" stroke="#b45309" stroke-width="1.6" opacity="0.88"/>
+  <text x="588" y="314" class="hand-tag" fill="#b45309">右手 · 保持掌心不变</text>
+  <g transform="translate(588,324)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
+    <text x="19" y="24" class="cell-num" fill="#b45309" text-anchor="middle">5</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[4]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
+    <text x="63" y="24" class="cell-num" fill="#b45309" text-anchor="middle">6</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[5]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
+    <text x="107" y="24" class="cell-num" fill="#b45309" text-anchor="middle">7</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[6]</text>
+  </g>
+  <use href="#right-hand-palm" x="724" y="318"/>
+
+  <rect x="802" y="298" width="268" height="90" rx="8" fill="#f6f9fa" stroke="#d5e3e5"/>
+  <text x="818" y="322" class="res-title">当前序列形态：Aᴿ B</text>
+  <text x="818" y="348" class="res-arr" fill="#165e5a">[4, 3, 2, 1 | 5, 6, 7]</text>
+  <text x="818" y="372" class="note">下标 [0..3] 已倒置，[4..6] 不动</text>
+
+  <!-- Transition Banner 1 -> 2 (Over Right Hand x=677) -->
+  <rect x="578" y="410" width="198" height="24" rx="12" fill="#fbeddc" stroke="#b45309" stroke-width="1.2"/>
+  <text x="677" y="426" class="pill-txt" fill="#b45309" text-anchor="middle">↺ 第 2 翻：右手原地翻 180°</text>
+
+  <!-- ===================== ROW 2: FLIP RIGHT HAND ===================== -->
+  <rect x="32" y="440" width="1056" height="122" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.5"/>
+  <rect x="48" y="456" width="66" height="22" rx="11" fill="#b45309"/>
+  <text x="81" y="471" class="step-badge" text-anchor="middle">第 2 步</text>
+  <text x="124" y="472" class="step-title">翻转右半段（右手）</text>
+  <text x="48" y="500" class="code">reverse(nums, n-k, n-1);</text>
+  <text x="48" y="522" class="note">右手掌心也翻为手背（位置仍在右）</text>
+  <text x="48" y="542" class="note">此时两只大拇指正好在中线相对！</text>
+
+  <!-- Left Hand (Still Back) -->
+  <rect x="306" y="452" width="246" height="98" rx="10" fill="#edf2f4" stroke="#476373" stroke-width="1.6" stroke-dasharray="5 3" opacity="0.9"/>
+  <text x="318" y="472" class="hand-tag" fill="#476373">左手 · 保持手背（← 逆序 Aᴿ）</text>
+  <g transform="translate(318,482)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="19" y="24" class="cell-num" fill="#476373" text-anchor="middle">4</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[0]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="63" y="24" class="cell-num" fill="#476373" text-anchor="middle">3</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[1]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="107" y="24" class="cell-num" fill="#476373" text-anchor="middle">2</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[2]</text>
+    <rect x="132" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#476373" stroke-width="1.4" stroke-dasharray="4 2"/>
+    <text x="151" y="24" class="cell-num" fill="#476373" text-anchor="middle">1</text>
+    <text x="151" y="52" class="cell-idx" text-anchor="middle">[3]</text>
+  </g>
+  <use href="#left-hand-back" x="498" y="476"/>
+
+  <line x1="564" y1="458" x2="564" y2="544" stroke="#9eb3be" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- Right Hand Flipped (Back) -->
+  <rect x="576" y="452" width="202" height="98" rx="10" fill="#f7efe5" stroke="#92602b" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <use href="#right-hand-back" x="584" y="476"/>
+  <text x="636" y="472" class="hand-tag" fill="#92602b">右手 · 手背（← 逆序 Bᴿ）</text>
+  <g transform="translate(636,482)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#92602b" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="19" y="24" class="cell-num" fill="#92602b" text-anchor="middle">7</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[4]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#92602b" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="63" y="24" class="cell-num" fill="#92602b" text-anchor="middle">6</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[5]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#92602b" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="107" y="24" class="cell-num" fill="#92602b" text-anchor="middle">5</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[6]</text>
+  </g>
+
+  <rect x="802" y="456" width="268" height="90" rx="8" fill="#f6f9fa" stroke="#d5e3e5"/>
+  <text x="818" y="480" class="res-title">当前序列形态：Aᴿ Bᴿ</text>
+  <text x="818" y="506" class="res-arr" fill="#b45309">[4, 3, 2, 1 | 7, 6, 5]</text>
+  <text x="818" y="530" class="note">双手皆为手背（蓄势完成，准备合翻）</text>
+
+  <!-- Transition Banner 2 -> 3 (Spanning Whole Array x=306..778, center=542) -->
+  <line x1="306" y1="581" x2="778" y2="581" stroke="#165e5a" stroke-width="2" stroke-dasharray="5 3"/>
+  <rect x="364" y="567" width="356" height="28" rx="14" fill="#165e5a"/>
+  <text x="542" y="585" class="pill-white" text-anchor="middle">⟳ 第 3 翻：双手并拢当作整体，水平翻转 180°！</text>
+
+  <!-- ===================== ROW 3: FLIP WHOLE ARRAY ===================== -->
+  <rect x="32" y="600" width="1056" height="124" rx="12" fill="#f2faf8" stroke="#165e5a" stroke-width="2"/>
+  <rect x="48" y="616" width="66" height="22" rx="11" fill="#0f766e"/>
+  <text x="81" y="631" class="step-badge" text-anchor="middle">第 3 步</text>
+  <text x="124" y="632" class="step-title">整体翻转 · 负负得正！</text>
+  <text x="48" y="660" class="code">reverse(nums, 0, n-1);</text>
+  <text x="48" y="682" class="note">① 左右手彻底互换位置</text>
+  <text x="48" y="702" class="note">② 手背重新翻回掌心，正序复原！</text>
+
+  <!-- Right Hand NOW ON LEFT (Palm restored! x=306..508, w=202) -->
+  <rect x="306" y="612" width="202" height="98" rx="10" fill="#fef6ea" stroke="#b45309" stroke-width="2"/>
+  <text x="318" y="632" class="hand-tag" fill="#b45309">右手到了左边 · 掌心 (正序 →)</text>
+  <g transform="translate(318,642)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
+    <text x="19" y="24" class="cell-num" fill="#b45309" text-anchor="middle">5</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[0]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
+    <text x="63" y="24" class="cell-num" fill="#b45309" text-anchor="middle">6</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[1]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
+    <text x="107" y="24" class="cell-num" fill="#b45309" text-anchor="middle">7</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[2]</text>
+  </g>
+  <use href="#right-hand-palm" x="454" y="636"/>
+
+  <!-- New Divider (after 3 elems, at x=520) -->
+  <line x1="520" y1="618" x2="520" y2="704" stroke="#165e5a" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- Left Hand NOW ON RIGHT (Palm restored! x=532..778, w=246) -->
+  <rect x="532" y="612" width="246" height="98" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="2"/>
+  <use href="#left-hand-palm" x="542" y="636"/>
+  <text x="594" y="632" class="hand-tag" fill="#165e5a">左手到了右边 · 掌心 (正序 →)</text>
+  <g transform="translate(594,642)">
+    <rect x="0" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="19" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">1</text>
+    <text x="19" y="52" class="cell-idx" text-anchor="middle">[3]</text>
+    <rect x="44" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="63" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">2</text>
+    <text x="63" y="52" class="cell-idx" text-anchor="middle">[4]</text>
+    <rect x="88" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="107" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">3</text>
+    <text x="107" y="52" class="cell-idx" text-anchor="middle">[5]</text>
+    <rect x="132" y="0" width="38" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="151" y="24" class="cell-num" fill="#165e5a" text-anchor="middle">4</text>
+    <text x="151" y="52" class="cell-idx" text-anchor="middle">[6]</text>
+  </g>
+
+  <rect x="802" y="616" width="268" height="90" rx="8" fill="#dff1ee" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="818" y="640" class="res-title-teal">最终形态：(Aᴿ Bᴿ)ᴿ = B A</text>
+  <text x="818" y="666" class="res-arr" fill="#165e5a">[5, 6, 7 | 1, 2, 3, 4]</text>
+  <text x="818" y="690" class="note-teal">时间 O(n) · 原地空间 O(1) · 达成目标！</text>
+
+  <!-- Footer -->
+  <text x="32" y="750" class="foot">记忆口诀：先各自翻手背（局部反转），再并拢翻回掌心（整体反转）—— 块位置颠倒 1 次完成换位，块内部翻转 2 次「负负得正」保持原序。</text>
+</svg>

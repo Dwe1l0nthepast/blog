@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="624" viewBox="0 0 1120 624" role="img" aria-labelledby="title desc">
+  <title id="title">一级指针 vs 二级指针：原理拆解与单链表全操作决策图</title>
+  <desc id="desc">上半部分展示二级指针如何通过传入 &amp;plist 跨栈帧修改外部头指针，以及修改任意类型 T 变量必传 T* 的万能法则；下半部分汇总单链表各操作应选二级指针还是一级指针，并介绍返回值更新与哨兵头节点两种免二级指针方案。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .sec-b { font-weight: 700; font-size: 16px; fill: #1d4ed8; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="624" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">为什么有时用二级指针、有时不用？底层机制与单链表决策图</text>
+  <text x="32" y="68" class="sub">万能法则：想在函数内部修改外部类型为 T 的变量，形参就必须多加一颗 *，传入 T*（即取地址 &amp;变量）</text>
+
+  <!-- ==================== TOP PANEL: DOUBLE POINTER MECHANISM ==================== -->
+  <rect x="32" y="88" width="1056" height="206" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="116" class="sec-t">1. 二级指针 SLTPushBack(&amp;plist, 1) 的本质：不再复印纸条，而是把「原盒子的位置」交给函数</text>
+
+  <!-- Box 1: test04().plist -->
+  <rect x="52" y="132" width="232" height="144" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <rect x="64" y="142" width="144" height="22" rx="11" fill="#165e5a"/>
+  <text x="136" y="157" class="badge-w" text-anchor="middle">test04() 栈帧 · 原件</text>
+  <text x="66" y="188" class="mono">变量名：plist</text>
+  <text x="66" y="210" class="mono-t">自身地址：0x0010</text>
+  <rect x="66" y="222" width="204" height="38" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+  <text x="168" y="246" class="mono-t" text-anchor="middle">值：NULL → 0x1000</text>
+
+  <!-- Arrow from pphead back to plist -->
+  <path d="M 426 204 L 290 204" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+  <text x="358" y="192" class="mono-t" text-anchor="middle">*pphead = newnode</text>
+  <text x="358" y="224" class="idx" text-anchor="middle">解引用 0x0010</text>
+  <text x="358" y="242" class="idx" text-anchor="middle">直接改写外部原盒子</text>
+
+  <!-- Box 2: SLTPushBack().pphead -->
+  <rect x="430" y="132" width="224" height="144" rx="10" fill="#f2f7f7" stroke="#9ec7c3" stroke-width="1.5"/>
+  <rect x="442" y="142" width="154" height="22" rx="11" fill="#0f766e"/>
+  <text x="519" y="157" class="badge-w" text-anchor="middle">SLTPushBack() 栈帧</text>
+  <text x="444" y="188" class="mono">形参：SLTNode** pphead</text>
+  <text x="444" y="210" class="idx">自身地址：0x0050</text>
+  <rect x="444" y="222" width="196" height="38" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="542" y="246" class="mono-t" text-anchor="middle">值：0x0010 (&amp;plist)</text>
+
+  <!-- Right Panel: Universal T -> T* Ladder -->
+  <rect x="676" y="132" width="392" height="144" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="692" y="156" class="head">万能「升维一颗星」对照表（根本没有特例！）</text>
+
+  <rect x="692" y="168" width="360" height="28" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="702" y="186" class="mono">改 int 变量</text>
+  <text x="822" y="186" class="mono-b">→ 传 int*</text>
+  <text x="928" y="186" class="idx">*pa = 99;</text>
+
+  <rect x="692" y="202" width="360" height="28" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="702" y="220" class="mono">改 SLTNode 成员</text>
+  <text x="822" y="220" class="mono-b">→ 传 SLTNode*</text>
+  <text x="938" y="220" class="idx">p-&gt;next = ...;</text>
+
+  <rect x="692" y="236" width="360" height="28" rx="5" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="702" y="254" class="mono-t">改 SLTNode* 指针</text>
+  <text x="822" y="254" class="mono-t">→ 传 SLTNode**</text>
+  <text x="942" y="254" class="mono-t">*pp = ...;</text>
+
+  <!-- ==================== BOTTOM 3 DECISION CARDS ==================== -->
+  <!-- Card 1: Double Pointer -->
+  <rect x="32" y="312" width="344" height="236" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <text x="50" y="340" class="sec-a">2A. 必须用二级指针 SLTNode**</text>
+  <text x="50" y="362" class="note">存在改变外部头指针 plist 指向的可能</text>
+  <line x1="50" y1="374" x2="358" y2="374" stroke="#f1e4d3" stroke-width="1.2"/>
+  <text x="50" y="398" class="mono-a">• SLTPushFront</text><text x="176" y="398" class="note">头插（每次必换新头）</text>
+  <text x="50" y="424" class="mono-a">• SLTPopFront</text><text x="176" y="424" class="note">头删（旧头释放换新头）</text>
+  <text x="50" y="450" class="mono-a">• SLTPushBack</text><text x="176" y="450" class="note">尾插（空链表须改 NULL）</text>
+  <text x="50" y="476" class="mono-a">• SLTPopBack</text><text x="176" y="476" class="note">尾删（仅剩 1 节点须置空）</text>
+  <text x="50" y="502" class="mono-a">• SLTInsert/Erase</text><text x="192" y="502" class="note">涉及头节点时改 plist</text>
+  <text x="50" y="528" class="mono-a">• SLTDestroy</text><text x="176" y="528" class="note">销毁后顺手把 plist 置空</text>
+
+  <!-- Card 2: Single Pointer -->
+  <rect x="392" y="312" width="332" height="236" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <text x="410" y="340" class="sec-b">2B. 只需一级指针 SLTNode*</text>
+  <text x="410" y="362" class="note">只读，或只改堆上节点内部，绝不动 plist</text>
+  <line x1="410" y1="374" x2="706" y2="374" stroke="#dbeafe" stroke-width="1.2"/>
+  <text x="410" y="398" class="mono-b">• SLTPrint</text><text x="530" y="398" class="note">遍历打印（只读不改）</text>
+  <text x="410" y="424" class="mono-b">• SLTFind</text><text x="530" y="424" class="note">查找目标节点（只读）</text>
+  <text x="410" y="450" class="mono-b">• SLTSize / Empty</text><text x="554" y="450" class="note">求长度与判空（只读）</text>
+  <text x="410" y="476" class="mono-b">• SLTInsertAfter</text><text x="554" y="476" class="note">仅改 pos-&gt;next 成员</text>
+  <text x="410" y="502" class="mono-b">• SLTEraseAfter</text><text x="554" y="502" class="note">仅改 pos-&gt;next 成员</text>
+  <text x="410" y="530" class="idx">注：后插/后删甚至无需传头指针，只传 pos 即可</text>
+
+  <!-- Card 3: Alternatives -->
+  <rect x="740" y="312" width="348" height="236" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="758" y="340" class="sec-t">2C. 不用二级指针的 2 种经典写法</text>
+  <text x="758" y="362" class="note">刷题与工程中绕开二级指针的常见架构</text>
+  <line x1="758" y1="374" x2="1070" y2="374" stroke="#d1e7e5" stroke-width="1.2"/>
+
+  <rect x="758" y="388" width="312" height="68" rx="8" fill="#f2f7f7" stroke="#9ec7c3"/>
+  <text x="772" y="410" class="head">方案 ①：返回值带回新头指针</text>
+  <text x="772" y="430" class="mono-t">plist = SLTPushBack(plist, 1);</text>
+  <text x="772" y="448" class="note">由调用方主动用返回值覆盖外部 plist</text>
+
+  <rect x="758" y="468" width="312" height="68" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="772" y="490" class="head">方案 ②：带哨兵位头节点（Dummy Head）</text>
+  <text x="772" y="510" class="mono-t">plist 永远指向哨兵节点，永不改变</text>
+  <text x="772" y="528" class="note">所有增删都退化为改堆节点的 next → 全用一级指针！</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="564" width="1056" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="591" class="foot">终极口诀：只问一句——“这个操作有没有可能改变外部 plist 的指向？” 可能 → 传二级指针 SLTNode**；绝不可能 → 一级指针 SLTNode*。</text>
+</svg>

@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660" role="img" aria-labelledby="title desc">
+  <title id="title">彻底分清局部复印件与堆上真实节点：盒子 vs 房子</title>
+  <desc id="desc">上半部分从 int 值传递类比到指针值传递，阐明形参 phead 是实参 plist 的局部复印件；下半部分对比空链表尾插失败（仅改局部盒子）与非空链表尾插生效（解引用改写堆上真实节点 next）的本质差异。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-r { font-weight: 700; font-size: 16px; fill: #b91c1c; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b91c1c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="660" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">彻底分清「局部复印件」与「堆上真实节点」：盒子 vs 房子</text>
+  <text x="32" y="68" class="sub">C 语言永远只有值传递：指针变量只是装门牌号的普通盒子，malloc 分配出来的节点才是堆上真实立着的房子</text>
+
+  <!-- ==================== TOP PANEL: COPY MENTAL MODEL ==================== -->
+  <rect x="32" y="88" width="1056" height="178" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="116" class="sec-t">1. 什么是「局部复印件」？（普通 int 与指针 SLTNode* 的传参规则完全一致）</text>
+
+  <!-- Left Half: int example -->
+  <rect x="50" y="130" width="490" height="122" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="66" y="150" class="head">普通 int 传参：change(a)</text>
+
+  <rect x="66" y="160" width="166" height="40" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.4"/>
+  <text x="149" y="185" class="mono" text-anchor="middle">a 原盒子 = 10</text>
+
+  <path d="M 236 180 L 296 180" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+  <text x="266" y="172" class="idx" text-anchor="middle">抄一份</text>
+
+  <rect x="302" y="160" width="222" height="40" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="413" y="185" class="mono-a" text-anchor="middle">b 复印盒子 = 10 → 99</text>
+
+  <text x="66" y="220" class="note">• b 是函数调用时新造的临时盒子，函数结束即销毁（局部）</text>
+  <text x="66" y="240" class="note">• b = 99 只涂改了复印件，原件 a 盒子纹丝不动，依然是 10</text>
+
+  <!-- Right Half: pointer example -->
+  <rect x="560" y="130" width="510" height="122" rx="10" fill="#f2f7f7" stroke="#9ec7c3" stroke-width="1.3"/>
+  <text x="576" y="150" class="head">指针 SLTNode* 传参：SLTPushBack_Wrong(plist, x)</text>
+
+  <rect x="576" y="160" width="186" height="40" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="669" y="185" class="mono-t" text-anchor="middle">plist 原盒子 = 门牌号</text>
+
+  <path d="M 766 180 L 826 180" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+  <text x="796" y="172" class="idx" text-anchor="middle">抄一份</text>
+
+  <rect x="832" y="160" width="222" height="40" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="943" y="185" class="mono-a" text-anchor="middle">phead 复印盒子 = 同门牌号</text>
+
+  <text x="576" y="220" class="note">• 指针也是普通盒子！只是里面装的不是 10，而是房子的门牌号</text>
+  <text x="576" y="240" class="note">• 改 phead 盒子自己不影响 plist；但顺着门牌号能走进同一栋房子</text>
+
+  <!-- ==================== BOTTOM LEFT: EMPTY LIST WRONG ==================== -->
+  <rect x="32" y="284" width="516" height="296" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <text x="50" y="312" class="sec-r">2A. 测试 1 · 空链表调错误版（只改了复印件盒子）</text>
+  <text x="50" y="334" class="mono-r">phead = newnode;  // 左边无 * 无 -&gt;，没进任何房子</text>
+
+  <!-- Stack sub-panel -->
+  <rect x="50" y="348" width="214" height="176" rx="8" fill="#fff5f5" stroke="#fecaca" stroke-width="1.3"/>
+  <rect x="62" y="358" width="136" height="22" rx="11" fill="#dc2626"/>
+  <text x="130" y="373" class="badge-w" text-anchor="middle">栈区 · 盒子（临时）</text>
+
+  <rect x="62" y="390" width="190" height="44" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="72" y="408" class="mono">plist (0x0010)</text>
+  <text x="72" y="426" class="mono-r">值：NULL（纹丝未动）</text>
+
+  <path d="M 157 436 L 157 464" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+  <text x="166" y="454" class="idx">拷贝 NULL</text>
+
+  <rect x="62" y="468" width="190" height="44" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="72" y="486" class="mono">phead (0x0050)</text>
+  <text x="72" y="504" class="mono-a">值：NULL → 0x1000</text>
+
+  <!-- Heap sub-panel -->
+  <rect x="294" y="348" width="236" height="176" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="306" y="358" width="166" height="22" rx="11" fill="#475569"/>
+  <text x="389" y="373" class="badge-w" text-anchor="middle">堆区 · malloc 真实房子</text>
+
+  <text x="310" y="402" class="mono-r">新节点 1（门牌 0x1000）</text>
+  <rect x="310" y="410" width="204" height="44" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <line x1="408" y1="410" x2="408" y2="454" stroke="#e2e8f0" stroke-width="1.4"/>
+  <text x="359" y="437" class="mono" text-anchor="middle">data: 1</text>
+  <text x="461" y="437" class="idx" text-anchor="middle">next: NULL</text>
+
+  <rect x="310" y="468" width="204" height="44" rx="6" fill="#fee2e2" stroke="#f87171" stroke-width="1.2"/>
+  <text x="412" y="487" class="mono-r" text-anchor="middle">函数结束 phead 销毁</text>
+  <text x="412" y="504" class="note" text-anchor="middle">0x1000 彻底失联 → 内存泄漏</text>
+
+  <!-- Arrow phead -> Node 1 -->
+  <path d="M 252 490 C 276 490, 276 432, 305 432" fill="none" stroke="#b45309" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+
+  <text x="50" y="546" class="note">• 空链表必须修改外部原盒子 plist（0x0010），但赋值只改了 0x0050</text>
+  <text x="50" y="566" class="mono-r">结果：plist 仍为 NULL，SLTPrint(plist) 输出 NULL，节点 1 丢失</text>
+
+  <!-- ==================== BOTTOM RIGHT: NON-EMPTY LIST WRONG ==================== -->
+  <rect x="572" y="284" width="516" height="296" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="590" y="312" class="sec-t">2B. 测试 2 · 非空链表调错误版（改了堆上真实房子）</text>
+  <text x="590" y="334" class="mono-t">ptail-&gt;next = newnode;  // 有 -&gt; 解引用，走进房子改内部！</text>
+
+  <!-- Stack sub-panel -->
+  <rect x="590" y="348" width="196" height="176" rx="8" fill="#f2f7f7" stroke="#9ec7c3" stroke-width="1.3"/>
+  <rect x="602" y="358" width="144" height="22" rx="11" fill="#165e5a"/>
+  <text x="674" y="373" class="badge-w" text-anchor="middle">栈区 · 两盒同门牌</text>
+
+  <rect x="602" y="390" width="172" height="44" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="612" y="408" class="mono">plist (0x0010)</text>
+  <text x="612" y="426" class="mono-t">值：0x2000</text>
+
+  <path d="M 688 436 L 688 464" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+  <text x="696" y="454" class="idx">拷贝 0x2000</text>
+
+  <rect x="602" y="468" width="172" height="44" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 2"/>
+  <text x="612" y="486" class="mono">phead/ptail</text>
+  <text x="612" y="504" class="mono-t">值：0x2000</text>
+
+  <!-- Heap sub-panel -->
+  <rect x="814" y="348" width="256" height="176" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <rect x="826" y="358" width="184" height="22" rx="11" fill="#0f766e"/>
+  <text x="918" y="373" class="badge-w" text-anchor="middle">堆区 · 真实房子（长期存在）</text>
+
+  <!-- Node 10 -->
+  <text x="828" y="398" class="mono-t">节点 10（门牌 0x2000）</text>
+  <rect x="828" y="404" width="228" height="42" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+  <line x1="922" y1="404" x2="922" y2="446" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="875" y="430" class="mono" text-anchor="middle">data: 10</text>
+  <rect x="923" y="405" width="132" height="40" rx="5" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+  <text x="989" y="430" class="mono-t" text-anchor="middle">next: 0x3000</text>
+
+  <!-- Arrow Node 10 -> Node 20 -->
+  <path d="M 989 446 L 989 472" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="998" y="464" class="idx">已接上</text>
+
+  <!-- Node 20 -->
+  <text x="828" y="472" class="mono">新节点 20（0x3000）</text>
+  <rect x="828" y="478" width="228" height="36" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.5"/>
+  <line x1="922" y1="478" x2="922" y2="514" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="875" y="501" class="mono" text-anchor="middle">data: 20</text>
+  <text x="989" y="501" class="idx" text-anchor="middle">next: NULL</text>
+
+  <!-- Arrows from BOTH plist and ptail to the SAME Node 10 -->
+  <path d="M 774 414 L 823 414" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <path d="M 774 490 C 798 490, 798 432, 823 432" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <text x="590" y="546" class="note">• plist 和 ptail 虽是两张纸条，却指向堆上同一栋真实房子 0x2000</text>
+  <text x="590" y="566" class="mono-t">结果：房子里 next 已永久改成 0x3000，plist 无需改变即可走到 20！</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="596" width="1056" height="46" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="52" y="624" class="foot">一眼识破铁律：等号 = 左边无 * 无 -&gt; 改局部盒子（外面无效）；有 -&gt; 走进堆上真实房子（生效）；有 * 摸到外部原盒子（生效）！</text>
+</svg>

@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="596" viewBox="0 0 1120 596" role="img" aria-labelledby="title desc">
+  <title id="title">顺序表插入删除搬移方向与接口复用重构对比</title>
+  <desc id="desc">上半部分对比 SLInsert 从后往前右移与 SLErase 从前往后左移的防覆盖原理；下半部分对比初版与规范版的接口委托方向及 static 内部封装。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#536c7c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .sec-b { font-weight: 700; font-size: 16px; fill: #1d4ed8; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="596" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">顺序表搬移方向铁律 &amp; 接口复用架构重构</text>
+  <text x="32" y="68" class="sub">上：插入向后腾位必须「从右往左」、删除向前补位必须「从左往右」；下：反转委托方向消除重复搬移代码</text>
+
+  <!-- ==================== TOP LEFT: INSERT SHIFT ==================== -->
+  <rect x="32" y="88" width="516" height="238" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="50" y="116" class="sec-t">1. SLInsert(ps, pos=1, x=99)：从后往前右移</text>
+  <text x="50" y="138" class="note">把 [pos..size-1] 整体右移 1 格腾出空位，最后写入 arr[pos] = 99 并 size++</text>
+
+  <g transform="translate(56,192)">
+    <!-- Curved right-shift arcs (reverse order: ① 40->4, ② 30->3, ③ 20->2) -->
+    <path d="M 310 -2 C 325 -32, 375 -32, 390 -2" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="350" y="-32" class="mono-t" text-anchor="middle">① 后移</text>
+
+    <path d="M 218 -2 C 233 -32, 283 -32, 298 -2" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="258" y="-32" class="mono-t" text-anchor="middle">② 后移</text>
+
+    <path d="M 126 -2 C 141 -32, 191 -32, 206 -2" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="166" y="-32" class="mono-t" text-anchor="middle">③ 后移</text>
+
+    <!-- 5 cells -->
+    <rect x="0" y="0" width="76" height="40" rx="7" fill="#f2f7f7" stroke="#9eb3be"/>
+    <text x="38" y="25" class="cell" text-anchor="middle">10</text>
+    <text x="38" y="56" class="idx" text-anchor="middle">[0] 不动</text>
+
+    <rect x="92" y="0" width="76" height="40" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="130" y="25" class="mono-t" text-anchor="middle">20 → 99</text>
+    <text x="130" y="56" class="mono-t" text-anchor="middle">pos=1 写入</text>
+
+    <rect x="184" y="0" width="76" height="40" rx="7" fill="#eef8f6" stroke="#165e5a"/>
+    <text x="222" y="25" class="cell" text-anchor="middle">30 → 20</text>
+    <text x="222" y="56" class="idx" text-anchor="middle">[2]</text>
+
+    <rect x="276" y="0" width="76" height="40" rx="7" fill="#eef8f6" stroke="#165e5a"/>
+    <text x="314" y="25" class="cell" text-anchor="middle">40 → 30</text>
+    <text x="314" y="56" class="idx" text-anchor="middle">[3]</text>
+
+    <rect x="368" y="0" width="76" height="40" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-dasharray="4 2"/>
+    <text x="406" y="25" class="mono-t" text-anchor="middle">空 → 40</text>
+    <text x="406" y="56" class="idx" text-anchor="middle">[4] 原 size</text>
+  </g>
+
+  <rect x="50" y="268" width="480" height="44" rx="8" fill="#fff5f5" stroke="#fecaca"/>
+  <text x="64" y="287" class="mono-r">合法区间：0 ≤ pos ≤ size（允许 pos == size 等价尾插）</text>
+  <text x="64" y="304" class="note">反例警示：若从前往后移，arr[2]=arr[1] 会直接把 30 覆写成 20！</text>
+
+  <!-- ==================== TOP RIGHT: ERASE SHIFT ==================== -->
+  <rect x="572" y="88" width="516" height="238" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <text x="590" y="116" class="sec-a">2. SLErase(ps, pos=1)：从前往后左移</text>
+  <text x="590" y="138" class="note">把 [pos+1..size-1] 依次左移 1 格覆盖目标，最后只需 size--（逻辑截断）</text>
+
+  <g transform="translate(596,192)">
+    <!-- Curved left-shift arcs (forward order: ① 30->1, ② 40->2) -->
+    <path d="M 218 -2 C 203 -32, 153 -32, 138 -2" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+    <text x="178" y="-32" class="mono-a" text-anchor="middle">① 前移覆盖</text>
+
+    <path d="M 310 -2 C 295 -32, 245 -32, 230 -2" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+    <text x="270" y="-32" class="mono-a" text-anchor="middle">② 前移补位</text>
+
+    <!-- 4 cells -->
+    <rect x="0" y="0" width="76" height="40" rx="7" fill="#f2f7f7" stroke="#9eb3be"/>
+    <text x="38" y="25" class="cell" text-anchor="middle">10</text>
+    <text x="38" y="56" class="idx" text-anchor="middle">[0] 不动</text>
+
+    <rect x="92" y="0" width="76" height="40" rx="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="130" y="25" class="mono-r" text-anchor="middle">20 → 30</text>
+    <text x="130" y="56" class="mono-r" text-anchor="middle">pos=1 覆盖</text>
+
+    <rect x="184" y="0" width="76" height="40" rx="7" fill="#fef6ea" stroke="#b45309"/>
+    <text x="222" y="25" class="cell" text-anchor="middle">30 → 40</text>
+    <text x="222" y="56" class="idx" text-anchor="middle">[2]</text>
+
+    <rect x="276" y="0" width="76" height="40" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 2"/>
+    <text x="314" y="25" class="idx" text-anchor="middle">(40 废弃)</text>
+    <text x="314" y="56" class="mono-a" text-anchor="middle">③ size--</text>
+
+    <!-- memmove callout -->
+    <rect x="368" y="2" width="106" height="36" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+    <text x="421" y="18" class="mono-b" text-anchor="middle">memmove</text>
+    <text x="421" y="33" class="idx" text-anchor="middle">天然处理重叠!</text>
+  </g>
+
+  <rect x="590" y="268" width="480" height="44" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="604" y="287" class="mono-a">合法区间：0 ≤ pos &lt; size（严格小于 size，空表禁止删除）</text>
+  <text x="604" y="304" class="note">规范版用 memmove 替代手写循环：既自动处理重叠方向，又享 SIMD 加速！</text>
+
+  <!-- ==================== BOTTOM PANEL: ARCHITECTURE REFACTOR ==================== -->
+  <rect x="32" y="344" width="1056" height="206" rx="12" fill="#f2f7f7" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="372" class="sec-b">3. 接口复用与封装重构：把「四套搬移逻辑」收敛成「两套核心引擎」</text>
+
+  <!-- Left: Initial Design -->
+  <rect x="50" y="388" width="484" height="146" rx="10" fill="#ffffff" stroke="#d5e3e5"/>
+  <rect x="64" y="398" width="150" height="22" rx="11" fill="#536c7c"/>
+  <text x="139" y="413" class="badge-w" text-anchor="middle">初版写法：逻辑分散</text>
+  <text x="64" y="442" class="mono">SLInsert  ──▶ 调 SLPushFront / SLPushBack</text>
+  <text x="64" y="463" class="note">• 问题 1：SLPushFront 与 SLInsert 各写了一遍右移循环（重复）</text>
+  <text x="64" y="484" class="note">• 问题 2：SLPopFront 与 SLErase 各写了一遍左移循环（重复）</text>
+  <text x="64" y="505" class="note">• 问题 3：SLCheckCapacity 暴露在 .h，外部可误调内部细节</text>
+  <text x="64" y="524" class="note">• 问题 4：SLFind 缺 const，SLPrint 写死 "%d" 与类型强耦合</text>
+
+  <!-- Center Arrow -->
+  <path d="M 542 461 L 578 461" stroke="#165e5a" stroke-width="2.6" marker-end="url(#arr-t)"/>
+
+  <!-- Right: Refined Design -->
+  <rect x="586" y="388" width="484" height="146" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+  <rect x="600" y="398" width="194" height="22" rx="11" fill="#165e5a"/>
+  <text x="697" y="413" class="badge-w" text-anchor="middle">规范进阶版：单一核心 + 封装</text>
+  <text x="600" y="442" class="mono-t">SLPushFront / SLPushBack ──▶ 一行委托 SLInsert</text>
+  <text x="600" y="463" class="mono-t">SLPopFront  / SLPopBack  ──▶ 一行委托 SLErase</text>
+  <text x="600" y="485" class="note">• static bool SLReserve() 隐藏在 .c 内部，返回 bool 不强杀进程</text>
+  <text x="600" y="505" class="note">• SLFind / SLPrint 统一加 const，用 memmove 与 SL_FMT 解耦</text>
+  <text x="600" y="524" class="note">• size / capacity 统一 size_t + 溢出防线，头文件零冗余 #include</text>
+
+  <!-- Footer -->
+  <text x="32" y="578" class="foot">数据结构复杂度画像：随机访问 O(1) · 尾插摊还 O(1) · 尾删 O(1) · 头插/头删/中插/中删/查找 O(n)。</text>
+</svg>

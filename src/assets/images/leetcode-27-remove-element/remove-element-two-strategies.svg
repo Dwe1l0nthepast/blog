@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="596" viewBox="0 0 1120 596" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 27 移除元素：同向快慢指针与相向头尾交换双策略对比</title>
+  <desc id="desc">上半部分展示同向快慢指针如何用左闭右开有效区 [0, slow) 原地保序移除目标值 val；下半部分展示利用题目允许打乱顺序的特性，使用相向双指针尾部补洞以最小化赋值次数。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b91c1c; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .cell-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .cell-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b91c1c; }
+    .cell-m { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #94a3b8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="596" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 27 移除元素：同向快慢指针（保序）vs 相向尾补（最少赋值）</text>
+  <text x="32" y="68" class="sub">两种均为时间 O(n)、空间 O(1) 原地最优解：前者保持原相对顺序，后者利用题目允许乱序将写操作压至极限</text>
+
+  <!-- ==================== TOP PANEL: STRATEGY A (SAME DIRECTION) ==================== -->
+  <rect x="32" y="90" width="1056" height="224" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="224" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">策略 A：同向快慢指针（保序覆写 · 有效区为左闭右开 [0, slow)）</text>
+  <rect x="572" y="100" width="222" height="22" rx="11" fill="#165e5a"/>
+  <text x="683" y="115" class="badge-w" text-anchor="middle">最通用模板 · 返回值直接是 slow</text>
+
+  <text x="56" y="144" class="note">以 nums = [3, 2, 2, 3], val = 3 为例：fast 逢非 3 就拷贝到 nums[slow++]，逢 3 直接跳过</text>
+
+  <!-- Trace A -->
+  <g transform="translate(56,162)">
+    <!-- Step 1 -->
+    <rect x="0" y="0" width="218" height="96" rx="8" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="109" y="20" class="mono" text-anchor="middle">fast=0：nums[0]=3 跳过</text>
+    <g transform="translate(14,34)">
+      <rect x="0" y="0" width="42" height="32" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/>
+      <text x="21" y="21" class="cell-r" text-anchor="middle">3</text>
+      <rect x="49" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="70" y="21" class="cell" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="119" y="21" class="cell" text-anchor="middle">2</text>
+      <rect x="147" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="168" y="21" class="cell" text-anchor="middle">3</text>
+    </g>
+    <text x="109" y="84" class="idx" text-anchor="middle">slow=0 不动，fast→1</text>
+
+    <path d="M 222 48 L 246 48" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+    <!-- Step 2 -->
+    <rect x="250" y="0" width="228" height="96" rx="8" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="364" y="20" class="mono-t" text-anchor="middle">fast=1：2!=3 → 写入 [0]</text>
+    <g transform="translate(269,34)">
+      <rect x="0" y="0" width="42" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="21" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="49" y="0" width="42" height="32" rx="5" fill="#fef6ea" stroke="#b45309" stroke-width="1.5"/>
+      <text x="70" y="21" class="cell" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="119" y="21" class="cell" text-anchor="middle">2</text>
+      <rect x="147" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="168" y="21" class="cell" text-anchor="middle">3</text>
+    </g>
+    <text x="364" y="84" class="idx" text-anchor="middle">nums[0]=2，slow→1，fast→2</text>
+
+    <path d="M 482 48 L 506 48" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+    <!-- Step 3 -->
+    <rect x="510" y="0" width="228" height="96" rx="8" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="624" y="20" class="mono-t" text-anchor="middle">fast=2：2!=3 → 写入 [1]</text>
+    <g transform="translate(529,34)">
+      <rect x="0" y="0" width="42" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6"/>
+      <text x="21" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="49" y="0" width="42" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="70" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="42" height="32" rx="5" fill="#fef6ea" stroke="#b45309" stroke-width="1.5"/>
+      <text x="119" y="21" class="cell" text-anchor="middle">2</text>
+      <rect x="147" y="0" width="42" height="32" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="168" y="21" class="cell" text-anchor="middle">3</text>
+    </g>
+    <text x="624" y="84" class="idx" text-anchor="middle">nums[1]=2，slow→2，fast→3</text>
+
+    <path d="M 742 48 L 766 48" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+    <!-- Step 4 -->
+    <rect x="770" y="0" width="242" height="96" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="891" y="20" class="mono-t" text-anchor="middle">结束：fast=3 跳过，返回 2</text>
+    <g transform="translate(796,34)">
+      <rect x="0" y="0" width="42" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="21" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="49" y="0" width="42" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="70" y="21" class="cell-t" text-anchor="middle">2</text>
+      <line x1="95" y1="-4" x2="95" y2="36" stroke="#165e5a" stroke-width="2" stroke-dasharray="3 2"/>
+      <rect x="100" y="0" width="42" height="32" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="121" y="21" class="cell-m" text-anchor="middle">2</text>
+      <rect x="149" y="0" width="42" height="32" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="170" y="21" class="cell-m" text-anchor="middle">3</text>
+    </g>
+    <text x="891" y="84" class="mono-t" text-anchor="middle">有效区 [0, 2)，长度 = slow</text>
+  </g>
+  <text x="56" y="294" class="note">小缺点：若待删元素极少且在开头（如 [3, 1, 2, 4, 5, 6] 删 3），同向指针不得不把后面 5 个保留元素全部往前覆写一遍。</text>
+
+  <!-- ==================== BOTTOM PANEL: STRATEGY B (TWO-END SWAP) ==================== -->
+  <rect x="32" y="330" width="1056" height="222" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="330" width="8" height="222" rx="4" fill="#b45309"/>
+  <text x="56" y="358" class="sec-a">策略 B：相向双指针（尾部元素直接补洞 · 仅在需要删除时才赋值！）</text>
+  <rect x="616" y="340" width="234" height="22" rx="11" fill="#b45309"/>
+  <text x="733" y="355" class="badge-w" text-anchor="middle">最少写入优化 · 利用允许乱序条件</text>
+
+  <text x="56" y="384" class="note">以 nums = [3, 1, 2, 4, 5, 6], val = 3 为例（采用左闭右开 [left, right)）：遇到洞就拿末尾元素填进来，right--</text>
+
+  <g transform="translate(56,430)">
+    <!-- Curved arc from last element 6 -> slot 0 -->
+    <path d="M 326 -2 C 326 -38, 28 -38, 28 -2" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+    <rect x="114" y="-36" width="128" height="18" rx="4" fill="#fef6ea"/>
+    <text x="178" y="-23" class="mono-a" text-anchor="middle">仅需 1 次尾部补洞！</text>
+
+    <!-- 6 cells -->
+    <rect x="0" y="0" width="56" height="38" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="28" y="25" class="mono-r" text-anchor="middle">3→6</text>
+    <text x="28" y="56" class="mono-a" text-anchor="middle">left=0</text>
+
+    <rect x="60" y="0" width="56" height="38" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="88" y="25" class="cell-t" text-anchor="middle">1</text>
+    <text x="88" y="56" class="idx" text-anchor="middle">不动</text>
+
+    <rect x="120" y="0" width="56" height="38" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="148" y="25" class="cell-t" text-anchor="middle">2</text>
+    <text x="148" y="56" class="idx" text-anchor="middle">不动</text>
+
+    <rect x="180" y="0" width="56" height="38" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="208" y="25" class="cell-t" text-anchor="middle">4</text>
+    <text x="208" y="56" class="idx" text-anchor="middle">不动</text>
+
+    <rect x="240" y="0" width="56" height="38" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="268" y="25" class="cell-t" text-anchor="middle">5</text>
+    <text x="268" y="56" class="idx" text-anchor="middle">不动</text>
+
+    <rect x="300" y="0" width="56" height="38" rx="6" fill="#fbeddc" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="328" y="25" class="mono-a" text-anchor="middle">6</text>
+    <text x="328" y="56" class="mono-a" text-anchor="middle">--right</text>
+
+    <!-- Right explanation box -->
+    <rect x="386" y="-26" width="626" height="106" rx="10" fill="#fefaf2" stroke="#ebd3b0"/>
+    <text x="404" y="-2" class="mono-a">while (left &lt; right) {</text>
+    <text x="420" y="20" class="mono">if (nums[left] == val) nums[left] = nums[--right];  // 注意 left 不自增！</text>
+    <text x="420" y="42" class="mono">else left++;</text>
+    <text x="404" y="64" class="mono-a">} return left;</text>
+    <text x="640" y="64" class="note">← 为什么补洞后 left 不能加 1？因为补进来的数可能也等于 val！</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="32" y="578" class="foot">对比速记：LC 26 必须保序且有序 → 用同向快慢指针（返回 slow+1）；LC 27 若不保序且待删少 → 相向尾补写次数更少。</text>
+</svg>

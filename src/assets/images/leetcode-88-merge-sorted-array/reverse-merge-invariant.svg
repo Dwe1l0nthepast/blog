@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="632" viewBox="0 0 1120 632" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 88 合并两个有序数组：逆向三指针原地归并与永不覆盖证明</title>
+  <desc id="desc">对比正向归并覆盖风险与逆向三指针原地从后往前填值的优势，逐步演示 nums1=[1,2,3,0,0,0] 与 nums2=[2,5,6] 的合并过程，并给出 idx 恒大于 pos1 的永不覆盖数学不变量证明。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .sec-r { font-weight: 700; font-size: 15.5px; fill: #b91c1c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b91c1c; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .cell-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .cell-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b45309; }
+    .cell-m { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #94a3b8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="632" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 88 合并两个有序数组：逆向三指针原地归并与永不覆盖证明</text>
+  <text x="32" y="68" class="sub">nums1 尾部恰好预留了 n 个空槽：从后往前每次挑「当前最大者」落入 idx，既省掉辅助数组，又绝不踩踏未读数据</text>
+
+  <!-- ==================== TOP: FORWARD VS BACKWARD ==================== -->
+  <rect x="32" y="88" width="516" height="114" rx="12" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="50" y="116" class="sec-r">❌ 正向合并（从左往右）：直接写 nums1 会覆盖未读元素</text>
+  <text x="50" y="142" class="note">nums1 = [4, 5, 6, 0, 0, 0]，nums2 = [1, 2, 3]：</text>
+  <text x="50" y="164" class="note">把 1 写入 nums1[0] 时直接把尚未比较的 4 覆写掉了！</text>
+  <text x="50" y="186" class="mono-r">被迫开辟 O(m+n) 辅助数组，无法达成原地 O(1) 空间。</text>
+
+  <rect x="572" y="88" width="516" height="114" rx="12" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="590" y="116" class="sec-t">✅ 逆向合并（从右往左）：借尾部空槽实现 O(1) 原地归并</text>
+  <text x="590" y="142" class="note">pos1 = m-1（nums1 有效尾），pos2 = n-1（nums2 尾），idx = m+n-1</text>
+  <text x="590" y="164" class="note">每次比较 nums1[pos1] 与 nums2[pos2]，把较大者填入 nums1[idx--]！</text>
+  <text x="590" y="186" class="mono-t">时间 O(m + n) · 空间 O(1) · 尾部空槽天然构成安全缓冲带。</text>
+
+  <!-- ==================== MIDDLE: STEP-BY-STEP VISUALIZATION ==================== -->
+  <rect x="32" y="218" width="1056" height="270" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="246" class="sec-t">2. 步进演示：nums1 = [1, 2, 3, 0, 0, 0] (m=3)  +  nums2 = [2, 5, 6] (n=3)</text>
+
+  <!-- Left: Initial State -->
+  <g transform="translate(50,264)">
+    <rect x="0" y="0" width="322" height="206" rx="10" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="16" y="24" class="mono">初始：挑 max(3, 6) = 6 → 填 [5]</text>
+    <text x="16" y="48" class="idx">nums1:</text>
+    <g transform="translate(16,66)">
+      <rect x="0" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a"/>
+      <text x="22" y="21" class="cell-t" text-anchor="middle">1</text>
+      <rect x="49" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a"/>
+      <text x="71" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+      <text x="120" y="21" class="cell-t" text-anchor="middle">3</text>
+      <text x="120" y="-6" class="mono-t" text-anchor="middle">pos1</text>
+      <rect x="147" y="0" width="44" height="32" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 2"/>
+      <text x="169" y="21" class="cell-m" text-anchor="middle">0</text>
+      <rect x="196" y="0" width="44" height="32" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 2"/>
+      <text x="218" y="21" class="cell-m" text-anchor="middle">0</text>
+      <rect x="245" y="0" width="44" height="32" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="267" y="21" class="mono-b" text-anchor="middle">0</text>
+      <text x="267" y="-6" class="mono-b" text-anchor="middle">idx=5</text>
+    </g>
+
+    <text x="16" y="128" class="idx">nums2:</text>
+    <g transform="translate(16,138)">
+      <rect x="0" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309"/>
+      <text x="22" y="21" class="cell-a" text-anchor="middle">2</text>
+      <rect x="49" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309"/>
+      <text x="71" y="21" class="cell-a" text-anchor="middle">5</text>
+      <rect x="98" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309" stroke-width="2"/>
+      <text x="120" y="21" class="cell-a" text-anchor="middle">6</text>
+      <text x="120" y="48" class="mono-a" text-anchor="middle">pos2=2</text>
+      <!-- Arrow 6 -> idx=5 -->
+      <path d="M 146 16 C 215 16, 267 0, 267 -34" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+    </g>
+
+    <!-- Arrow Col1 -> Col2 -->
+    <path d="M 326 103 L 346 103" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <!-- Middle: Mid-way State (after 6, 5 placed, now comparing 3 vs 2) -->
+    <rect x="350" y="0" width="322" height="206" rx="10" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="366" y="24" class="mono">第 3 步：6、5 落位，max(3, 2)=3 → [3]</text>
+    <text x="366" y="48" class="idx">nums1:</text>
+    <g transform="translate(366,66)">
+      <rect x="0" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a"/>
+      <text x="22" y="21" class="cell-t" text-anchor="middle">1</text>
+      <rect x="49" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a"/>
+      <text x="71" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+      <text x="120" y="21" class="cell-t" text-anchor="middle">3</text>
+      <text x="120" y="-6" class="mono-t" text-anchor="middle">pos1</text>
+      <rect x="147" y="0" width="44" height="32" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="169" y="21" class="mono-b" text-anchor="middle">0→3</text>
+      <text x="169" y="-6" class="mono-b" text-anchor="middle">idx=3</text>
+      <rect x="196" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309"/>
+      <text x="218" y="21" class="cell-a" text-anchor="middle">5</text>
+      <rect x="245" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309"/>
+      <text x="267" y="21" class="cell-a" text-anchor="middle">6</text>
+      <!-- Arrow pos1=2 -> idx=3 -->
+      <path d="M 120 34 C 120 56, 169 56, 169 36" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    </g>
+
+    <text x="366" y="128" class="idx">nums2:</text>
+    <g transform="translate(366,138)">
+      <rect x="0" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309" stroke-width="2"/>
+      <text x="22" y="21" class="cell-a" text-anchor="middle">2</text>
+      <text x="22" y="48" class="mono-a" text-anchor="middle">pos2=0</text>
+      <rect x="49" y="0" width="44" height="32" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="71" y="21" class="cell-m" text-anchor="middle">5</text>
+      <rect x="98" y="0" width="44" height="32" rx="5" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="120" y="21" class="cell-m" text-anchor="middle">6</text>
+      <text x="218" y="21" class="note" text-anchor="middle">idx 始终在 pos1 右侧!</text>
+    </g>
+
+    <!-- Arrow Col2 -> Col3 -->
+    <path d="M 676 103 L 696 103" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <!-- Right: Final State -->
+    <rect x="700" y="0" width="320" height="206" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="716" y="24" class="mono-t">结束：pos2 变 -1 即停，无需动 [0]!</text>
+    <text x="716" y="45" class="idx">nums1（已完全有序）:</text>
+    <g transform="translate(716,66)">
+      <rect x="0" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="22" y="21" class="cell-t" text-anchor="middle">1</text>
+      <text x="22" y="46" class="mono-t" text-anchor="middle">原地!</text>
+      <rect x="49" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="71" y="21" class="cell-t" text-anchor="middle">2</text>
+      <rect x="98" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309" stroke-width="1.8"/>
+      <text x="120" y="21" class="cell-a" text-anchor="middle">2</text>
+      <rect x="147" y="0" width="44" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="169" y="21" class="cell-t" text-anchor="middle">3</text>
+      <rect x="196" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309" stroke-width="1.8"/>
+      <text x="218" y="21" class="cell-a" text-anchor="middle">5</text>
+      <rect x="245" y="0" width="44" height="32" rx="5" fill="#fbeddc" stroke="#b45309" stroke-width="1.8"/>
+      <text x="267" y="21" class="cell-a" text-anchor="middle">6</text>
+    </g>
+    <rect x="716" y="120" width="288" height="74" rx="8" fill="#ffffff" stroke="#9ec7c3"/>
+    <text x="728" y="141" class="mono-t">两种收尾情形对比：</text>
+    <text x="728" y="161" class="note">• pos2 先用完 → nums1 剩余本就在原地</text>
+    <text x="728" y="180" class="note">• pos1 先用完 → 把 nums2 剩余拷进前段</text>
+  </g>
+
+  <!-- ==================== BOTTOM: MATHEMATICAL INVARIANT PROOF ==================== -->
+  <rect x="32" y="504" width="1056" height="84" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+  <text x="50" y="531" class="mono-b">3. 一行数学不变量证明「为什么写指针 idx 永远不会覆盖未读的 nums1[pos1]」：</text>
+  <text x="50" y="555" class="mono">每轮 idx 减 1 且 (pos1 或 pos2) 恰好有一个减 1 ⇒ 始终成立恒等式：idx == pos1 + pos2 + 1</text>
+  <text x="50" y="577" class="note">只要 nums2 还没合并完（pos2 ≥ 0），必有 idx ≥ pos1 + 1 &gt; pos1 —— 写指针永远严格跑在读指针右侧！</text>
+
+  <!-- Footer -->
+  <text x="32" y="614" class="foot">推论：当 pos2 降到 -1 时，idx == pos1，nums1[0..pos1] 已经待在最终正确位置，因此只需写 while (pos2 &gt;= 0) 即可收尾！</text>
+</svg>

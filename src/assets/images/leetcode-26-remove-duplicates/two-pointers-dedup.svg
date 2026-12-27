@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="588" viewBox="0 0 1120 588" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 26 删除有序数组中的重复项：快慢指针区间不变量图解</title>
+  <desc id="desc">以有序数组 [0,0,1,1,1,2,2,3] 为例，展示慢指针 slow 维护严格递增唯一元素区 [0..slow]、快指针 fast 探路跳重并写入新值，以及向允许最多保留 k 个重复项的通用模板推广。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-b { font-weight: 700; font-size: 16px; fill: #1d4ed8; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .cell-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .cell-m { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #94a3b8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="588" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 26：同向快慢指针原地去重（[0..slow] 闭区间不变量）</text>
+  <text x="32" y="68" class="sub">因为数组有序，相同元素必然相邻：slow 守住「去重结果区」的尾端，fast 向前探路发现新值就追加到 ++slow</text>
+
+  <!-- ==================== TOP: INVARIANT ZONES ==================== -->
+  <rect x="32" y="88" width="1056" height="122" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="115" class="sec-t">1. 三段式循环不变量（任意时刻数组都被 slow 与 fast 划成三段）</text>
+
+  <g transform="translate(50,130)">
+    <!-- Zone 1: [0..slow] -->
+    <rect x="0" y="0" width="330" height="62" rx="8" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="165" y="25" class="mono-t" text-anchor="middle">[0 .. slow]：已去重的唯一有效区</text>
+    <text x="165" y="48" class="note" text-anchor="middle">闭区间，长度恒为 slow + 1（严格递增）</text>
+
+    <!-- Zone 2: [slow+1..fast-1] -->
+    <rect x="342" y="0" width="336" height="62" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 3"/>
+    <text x="510" y="25" class="mono" text-anchor="middle">[slow+1 .. fast-1]：已跳过的重复垃圾区</text>
+    <text x="510" y="48" class="note" text-anchor="middle">随时可被后续新值覆盖，无需关心其内容</text>
+
+    <!-- Zone 3: [fast..n-1] -->
+    <rect x="690" y="0" width="330" height="62" rx="8" fill="#fef6ea" stroke="#b45309" stroke-width="1.6"/>
+    <text x="855" y="25" class="mono-a" text-anchor="middle">[fast .. n-1]：尚未扫描的待探测区</text>
+    <text x="855" y="48" class="note" text-anchor="middle">fast 每次 +1；遇到新值时搬到 ++slow</text>
+  </g>
+
+  <!-- ==================== MIDDLE: STEP-BY-STEP TRACE ==================== -->
+  <rect x="32" y="226" width="1056" height="218" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="50" y="254" class="sec-t">2. 关键步进追踪：nums = [0, 0, 1, 1, 1, 2, 2, 3]</text>
+
+  <!-- Step Row 1: fast=1 (dup, skip) & fast=2 (new, write) -->
+  <g transform="translate(50,276)">
+    <!-- Snapshot A: fast=2 finds new value 1 -->
+    <rect x="0" y="0" width="490" height="148" rx="10" fill="#f6fafa" stroke="#d5e3e5"/>
+    <text x="16" y="24" class="mono-t">场景 A：fast=1 时 0==0 直接跳过；fast=2 发现新值 1！</text>
+    <!-- 8 cells -->
+    <g transform="translate(16,58)">
+      <rect x="0" y="0" width="48" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="24" y="24" class="cell-t" text-anchor="middle">0</text>
+      <text x="24" y="-8" class="mono-t" text-anchor="middle">slow</text>
+
+      <rect x="56" y="0" width="48" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-dasharray="4 2"/>
+      <text x="80" y="24" class="cell-m" text-anchor="middle">0→1</text>
+      <text x="80" y="-8" class="mono-t" text-anchor="middle">++slow</text>
+
+      <rect x="112" y="0" width="48" height="36" rx="6" fill="#fbeddc" stroke="#b45309" stroke-width="1.8"/>
+      <text x="136" y="24" class="mono-a" text-anchor="middle">1</text>
+      <text x="136" y="-8" class="mono-a" text-anchor="middle">fast=2</text>
+
+      <!-- Arc: fast=2 -> slow=1 -->
+      <path d="M 136 38 C 136 62, 80 62, 80 40" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+      <rect x="168" y="0" width="48" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="192" y="24" class="cell" text-anchor="middle">1</text>
+      <rect x="224" y="0" width="48" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="248" y="24" class="cell" text-anchor="middle">1</text>
+      <rect x="280" y="0" width="48" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="304" y="24" class="cell" text-anchor="middle">2</text>
+      <rect x="336" y="0" width="48" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="360" y="24" class="cell" text-anchor="middle">2</text>
+      <rect x="392" y="0" width="48" height="36" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+      <text x="416" y="24" class="cell" text-anchor="middle">3</text>
+    </g>
+    <text x="16" y="136" class="note">nums[2]=1 != nums[0]=0 → 先 slow++ 到 [1]，再覆写 nums[1] = 1</text>
+
+    <!-- Arrow A -> B -->
+    <path d="M 496 74 L 524 74" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+    <!-- Snapshot B: Final result -->
+    <rect x="530" y="0" width="490" height="148" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="546" y="24" class="mono-t">最终结果：fast 扫完全部元素，返回 slow + 1 = 4</text>
+    <g transform="translate(546,58)">
+      <rect x="0" y="0" width="48" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="24" y="24" class="cell-t" text-anchor="middle">0</text>
+      <text x="24" y="54" class="idx" text-anchor="middle">[0]</text>
+      <rect x="56" y="0" width="48" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="80" y="24" class="cell-t" text-anchor="middle">1</text>
+      <text x="80" y="54" class="idx" text-anchor="middle">[1]</text>
+      <rect x="112" y="0" width="48" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+      <text x="136" y="24" class="cell-t" text-anchor="middle">2</text>
+      <text x="136" y="54" class="idx" text-anchor="middle">[2]</text>
+      <rect x="168" y="0" width="48" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="2.2"/>
+      <text x="192" y="24" class="cell-t" text-anchor="middle">3</text>
+      <text x="192" y="-8" class="mono-t" text-anchor="middle">slow=3</text>
+      <text x="192" y="54" class="idx" text-anchor="middle">[3]</text>
+
+      <!-- Divider -->
+      <line x1="224" y1="-6" x2="224" y2="46" stroke="#165e5a" stroke-width="2" stroke-dasharray="4 3"/>
+
+      <!-- Ignored tail -->
+      <rect x="232" y="0" width="48" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="256" y="24" class="cell-m" text-anchor="middle">1</text>
+      <rect x="288" y="0" width="48" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="312" y="24" class="cell-m" text-anchor="middle">2</text>
+      <rect x="344" y="0" width="48" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="368" y="24" class="cell-m" text-anchor="middle">2</text>
+      <rect x="400" y="0" width="48" height="36" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="4 2"/>
+      <text x="424" y="24" class="cell-m" text-anchor="middle">3</text>
+      <text x="340" y="54" class="idx" text-anchor="middle">后半段评测不关心</text>
+    </g>
+    <text x="546" y="136" class="note">有效区间 [0..3] 为闭区间，元素个数 = slow + 1 = 4（仅需 O(n) 时间 / O(1) 空间）</text>
+  </g>
+
+  <!-- ==================== BOTTOM: GENERALIZED KEEP-K TEMPLATE ==================== -->
+  <rect x="32" y="460" width="1056" height="86" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+  <text x="50" y="488" class="sec-b">3. 一行推广到「最多保留 k 个重复项」（k = 1 即本题 LC 26，k = 2 即中等题 LC 80）</text>
+  <text x="50" y="513" class="mono-b">int write = 0;  for (int x : nums) if (write &lt; k || nums[write - k] != x) nums[write++] = x;  return write;</text>
+  <text x="50" y="534" class="note">核心逻辑：有序数组中只要当前元素 x 与「前第 k 个已写入元素」不同，就保证写入后连续重复次数绝不超过 k！</text>
+
+  <!-- Footer -->
+  <text x="32" y="570" class="foot">关键区分：LC 26 用闭区间 [0..slow] 故返回 slow + 1；若改用左闭右开 [0..write)（如上方模板），则直接返回 write。</text>
+</svg>

@@ -13,10 +13,10 @@ tags:
 series:
   name: 数据结构与算法刷题
   order: 3
-description: 顺序表经典双指针三连之二！围绕 LeetCode 27（移除元素），完整保留初版代码并抓出一处隐蔽的「变量遮蔽」C++ 细节，图解对比「同向快慢指针（保序）」与「相向双指针尾部补洞（最少赋值）」两种 O(n) 原地解法，并厘清它与 LC 26 返回 slow vs slow+1 的区间差异。
+description: 顺序表经典双指针三连之二！围绕 LeetCode 27（移除元素），完整保留初版代码并给出范围 for 精简规范版，图解对比「同向快慢指针（保序）」与「相向双指针尾部补洞（最少赋值）」两种 O(n) 原地解法，并厘清它与 LC 26 返回 slow vs slow+1 的区间差异。
 ---
 
-这是「顺序表原地双指针三连」的第二题：**LeetCode 27. 移除元素（Remove Element）**。它与上一篇 [LeetCode 26. 删除有序数组中的重复项](/blog/posts/leetcode-26-remove-duplicates-from-sorted-array/) 堪称孪生兄弟，但藏着两个极好的学习点：一个是代码里容易忽视的 **变量遮蔽（Variable Shadowing）** 细节，另一个是如何利用题目条件把 **写操作次数压到理论下限**。
+这是「顺序表原地双指针三连」的第二题：**LeetCode 27. 移除元素（Remove Element）**。它与上一篇 [LeetCode 26. 删除有序数组中的重复项](/blog/posts/leetcode-26-remove-duplicates-from-sorted-array/) 堪称孪生兄弟，但藏着两个极好的学习点：一个是 **左闭右开 `[0, slow)` 与闭区间 `[0, slow]` 的返回值区别**，另一个是如何利用题目允许乱序的条件把 **写操作次数压到理论下限**。
 
 ---
 
@@ -60,7 +60,7 @@ description: 顺序表经典双指针三连之二！围绕 LeetCode 27（移除�
 class Solution {
 public:
     int removeElement(vector<int>& nums, int val) {
-        int low = 0, fast = 0;
+        int low = 0;
         for (int fast = 0; fast < nums.size(); ++fast) {
             if (nums[fast] != val) {
                 nums[low] = nums[fast];
@@ -72,7 +72,7 @@ public:
 };
 ```
 
-### 2. 进阶规范版（修复变量遮蔽 + 精简循环）
+### 2. 进阶规范版（范围 `for` 精简写法）
 
 ```cpp
 class Solution {
@@ -88,23 +88,6 @@ public:
     }
 };
 ```
-
-> [!WARNING]
-> **代码体检：抓出初版里一处容易被编译器静默放过的「变量遮蔽（Variable Shadowing）」！**
->
-> 仔细看初版第 4 行和第 5 行：
->
-> ```cpp
-> int low = 0, fast = 0;                    // 外层 fast（全程从未被使用！）
-> for (int fast = 0; fast < nums.size(); ++fast) { // 内层重新声明了同名 fast，遮蔽了外层！
-> ```
->
-> 在 C++ 里这是合法语法所以直接 AC 了，但开启 `-Wshadow -Wunused-variable` 时编译器会立即报两条告警。在复杂业务代码里，变量遮蔽经常导致「以为改了外层变量，实际改的是内层局部副本」的恶性 Bug！
->
-> **规范版改动汇总**：
->
-> 1. 删掉冗余的外层 `fast`，并用范围 `for (int x : nums)` 替代下标循环，彻底杜绝遮蔽与 `int` / `size_t` 混比；
-> 2. 指针命名统一为 `slow`（与 LC 26 保持风格一致，语义更准确；初版拼成了 `low`）。
 
 ---
 

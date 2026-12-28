@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="608" viewBox="0 0 1120 608" role="img" aria-labelledby="title desc">
+  <title id="title">单线程异步回调的两种经典实现：操作系统信号与 epoll 事件循环</title>
+  <desc id="desc">左侧展示基于 SIGALRM 信号的硬打断式单线程异步回调流程及异步信号安全限制；右侧展示基于 Linux epoll 与非阻塞文件描述符的事件循环三步闭环，并标出擅长 I/O 密集型而惧怕 CPU 密集型的边界。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="608" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">单线程如何实现异步回调？核心秘密：把“等待”外包给内核与硬件</text>
+  <text x="32" y="68" class="sub">等网络包到达或等 2 秒定时器，真正干活的是网卡与硬件时钟，CPU 无需干等——单线程只需等内核就绪通知再执行回调</text>
+
+  <!-- ==================== LEFT PANEL: SIGNAL ==================== -->
+  <rect x="32" y="88" width="490" height="444" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <text x="50" y="116" class="sec-a">方式一：操作系统信号（Signal）——“硬打断”式异步</text>
+  <text x="50" y="138" class="note">全程仅 1 个线程，由内核在定时到达时强行暂停主流程并跳转执行回调</text>
+
+  <!-- User thread box -->
+  <rect x="50" y="152" width="246" height="278" rx="10" fill="#fffaf0" stroke="#dfc19a" stroke-width="1.3"/>
+  <rect x="62" y="162" width="132" height="22" rx="11" fill="#b45309"/>
+  <text x="128" y="177" class="badge-w" text-anchor="middle">用户态 · 唯一主线程</text>
+
+  <rect x="62" y="194" width="222" height="36" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.3"/>
+  <text x="173" y="216" class="mono" text-anchor="middle">1. signal(SIGALRM, on_timeout)</text>
+
+  <path d="M 173 230 L 173 246" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+
+  <rect x="62" y="250" width="222" height="36" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.3"/>
+  <text x="173" y="272" class="mono-a" text-anchor="middle">2. alarm(2) 设定时后立刻返回</text>
+
+  <path d="M 173 286 L 173 302" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+
+  <rect x="62" y="306" width="222" height="44" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+  <text x="173" y="325" class="mono-b" text-anchor="middle">3. while (!finished)</text>
+  <text x="173" y="342" class="idx" text-anchor="middle">主线程不阻塞，继续跑业务</text>
+
+  <path d="M 173 350 L 173 368" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3 2" marker-end="url(#arr-r)"/>
+
+  <rect x="62" y="372" width="222" height="46" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="173" y="391" class="mono-r" text-anchor="middle">4. 被打断执行 on_timeout()</text>
+  <text x="173" y="408" class="idx" text-anchor="middle">write() 输出 + finished = 1</text>
+
+  <!-- Kernel side box -->
+  <rect x="326" y="152" width="178" height="278" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="338" y="162" width="128" height="22" rx="11" fill="#475569"/>
+  <text x="402" y="177" class="badge-w" text-anchor="middle">操作系统内核与硬件</text>
+
+  <rect x="338" y="246" width="154" height="58" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <text x="415" y="269" class="head" text-anchor="middle">硬件时钟倒计时</text>
+  <text x="415" y="290" class="idx" text-anchor="middle">内核托管 2 秒等待</text>
+
+  <rect x="338" y="366" width="154" height="52" rx="8" fill="#fff5f5" stroke="#dc2626" stroke-width="1.4"/>
+  <text x="415" y="388" class="mono-r" text-anchor="middle">2 秒整点到达！</text>
+  <text x="415" y="407" class="note" text-anchor="middle">投递 SIGALRM 信号</text>
+
+  <!-- Arrows between user and kernel -->
+  <path d="M 284 268 L 333 268" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+  <path d="M 415 304 L 415 361" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-r)"/>
+  <path d="M 338 394 L 289 394" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-r)"/>
+
+  <!-- Bottom note for Signal -->
+  <rect x="50" y="444" width="454" height="74" rx="8" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.3"/>
+  <text x="64" y="466" class="mono-r">工程局限与避坑细节：</text>
+  <text x="64" y="486" class="note">• 标志位须声明为 volatile sig_atomic_t 防止编译器优化和撕裂读</text>
+  <text x="64" y="506" class="note">• 回调受“异步信号安全”限制，禁调 printf/malloc，且难管海量连接</text>
+
+  <!-- ==================== RIGHT PANEL: EPOLL EVENT LOOP ==================== -->
+  <rect x="542" y="88" width="546" height="444" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <text x="560" y="116" class="sec-t">方式二：事件循环 + I/O 多路复用（Event Loop + epoll）</text>
+  <text x="560" y="138" class="note">Redis / Nginx / Node.js 支撑单线程高并发的核心架构</text>
+
+  <!-- Step 1 -->
+  <rect x="568" y="154" width="260" height="74" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="582" y="176" class="mono-t">① 登记非阻塞 fd 与回调映射</text>
+  <text x="582" y="196" class="note">设 O_NONBLOCK，把 (fd → callback)</text>
+  <text x="582" y="214" class="note">存入用户态映射表，并 epoll_ctl 托管</text>
+
+  <!-- Step 2 -->
+  <rect x="568" y="248" width="260" height="74" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="582" y="270" class="mono-b">② while(1) 统一等待就绪</text>
+  <text x="582" y="290" class="note">调用 epoll_wait() 问内核：托管的</text>
+  <text x="582" y="308" class="note">10,000 个连接里，哪些来数据了？</text>
+
+  <!-- Step 3 -->
+  <rect x="568" y="342" width="260" height="78" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+  <text x="582" y="364" class="mono-t">③ 依次查表分发回调</text>
+  <text x="582" y="384" class="note">遍历就绪事件列表，查映射表逐一执行</text>
+  <text x="582" y="402" class="note">cb(fd) 处理数据，完毕后回到第 ② 步</text>
+
+  <!-- Vertical connectors on user loop -->
+  <path d="M 698 228 L 698 244" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <path d="M 698 322 L 698 338" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+  <!-- Loop back arrow -->
+  <path d="M 568 381 L 554 381 L 554 285 L 563 285" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <!-- Kernel epoll box on far right -->
+  <rect x="862" y="154" width="208" height="266" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <rect x="876" y="164" width="166" height="22" rx="11" fill="#0f766e"/>
+  <text x="959" y="179" class="badge-w" text-anchor="middle">Linux 内核 · epoll 实例</text>
+
+  <rect x="876" y="198" width="180" height="62" rx="6" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.3"/>
+  <text x="966" y="219" class="head" text-anchor="middle">红黑树监听集合</text>
+  <text x="966" y="239" class="idx" text-anchor="middle">托管 fd1, fd2 ... fd10000</text>
+  <text x="966" y="253" class="idx" text-anchor="middle">(网卡/内核负责盯数据)</text>
+
+  <path d="M 966 260 L 966 286" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <text x="974" y="278" class="idx">数据到达</text>
+
+  <rect x="876" y="290" width="180" height="58" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="966" y="313" class="mono-t" text-anchor="middle">rdlist 就绪链表</text>
+  <text x="966" y="333" class="idx" text-anchor="middle">仅收集真正就绪的 fd</text>
+
+  <rect x="876" y="362" width="180" height="46" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="966" y="381" class="note" text-anchor="middle">等待期间线程休眠</text>
+  <text x="966" y="399" class="mono-t" text-anchor="middle">几乎不耗 CPU！</text>
+
+  <!-- Arrows between user epoll steps and kernel -->
+  <path d="M 828 190 L 871 218" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <path d="M 828 282 L 871 306" fill="none" stroke="#1d4ed8" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <path d="M 876 326 L 833 366" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <!-- Bottom boundary card for Event Loop -->
+  <rect x="560" y="444" width="510" height="74" rx="8" fill="#f2f7f7" stroke="#9ec7c3" stroke-width="1.3"/>
+  <text x="574" y="466" class="mono-t">面试必考边界：单线程异步最擅长什么、最怕什么？</text>
+  <text x="574" y="486" class="mono-t">✓ 擅长 I/O 密集型：</text><text x="698" y="486" class="note">省去线程切换与加锁开销，单线程稳扛数万并发连接</text>
+  <text x="574" y="506" class="mono-r">✗ 最怕 CPU 密集型：</text><text x="698" y="506" class="mono-r">单个回调卡住 5 秒会阻塞整个循环 → 需丢给线程池</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="548" width="1056" height="44" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="575" class="foot">餐厅类比：单线程事件循环就像 1 名顶级服务员——点单丢给后厨（内核），不断巡场，哪桌铃响（事件就绪）就去端哪桌菜（执行回调）。</text>
+</svg>

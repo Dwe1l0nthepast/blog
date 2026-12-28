@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="696" viewBox="0 0 1120 696" role="img" aria-labelledby="title desc">
+  <title id="title">POSIX 五大 Linux I/O 模型两阶段全景对比图</title>
+  <desc id="desc">重绘《UNIX 网络编程》经典的五大 I/O 模型两阶段对比图，清晰划分第一阶段（等待数据，决定阻塞与非阻塞）和第二阶段（内核拷贝到用户空间，决定同步与异步），并点破 epoll 与 O_NONBLOCK 两个高频面试陷阱。</desc>
+  <defs>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15px; fill: #165e5a; }
+    .sec-r { font-weight: 700; font-size: 15px; fill: #b91c1c; }
+    .sec-a { font-weight: 700; font-size: 14.5px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b91c1c; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #1d4ed8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.2px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="696" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">Linux 五大 I/O 模型全景图：看懂“两个阶段”，秒懂 POSIX 划界</text>
+  <text x="32" y="68" class="sub">一次网络读操作拆成两阶段：第一阶段（等数据）决定「阻塞 vs 非阻塞」，第二阶段（内核拷贝到用户态）决定「同步 vs 异步」</text>
+
+  <!-- ==================== MAIN DIAGRAM PANEL ==================== -->
+  <rect x="32" y="88" width="1056" height="476" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+
+  <!-- Horizontal stage divider -->
+  <rect x="46" y="160" width="872" height="170" rx="8" fill="#f8fafc"/>
+  <rect x="46" y="338" width="872" height="122" rx="8" fill="#fff5f5" fill-opacity="0.55"/>
+  <line x1="46" y1="334" x2="1068" y2="334" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 4"/>
+
+  <!-- Column 1: Blocking I/O (x=54..216) -->
+  <rect x="54" y="102" width="160" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="134" y="123" class="head" text-anchor="middle">1. 阻塞 I/O</text>
+  <text x="134" y="142" class="mono" text-anchor="middle">默认 read / recvfrom</text>
+
+  <rect x="70" y="170" width="128" height="24" rx="5" fill="#ffffff" stroke="#64748b"/>
+  <text x="134" y="186" class="idx" text-anchor="middle">发起 recvfrom</text>
+  <rect x="70" y="200" width="128" height="122" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+  <text x="134" y="256" class="mono-a" text-anchor="middle">进程挂起阻塞</text>
+  <text x="134" y="276" class="idx" text-anchor="middle">死等网卡收包</text>
+
+  <rect x="70" y="346" width="128" height="74" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="134" y="378" class="mono-r" text-anchor="middle">阻塞拷贝数据</text>
+  <text x="134" y="398" class="idx" text-anchor="middle">内核 → 用户 buf</text>
+  <text x="134" y="446" class="mono" text-anchor="middle">POSIX: 同步阻塞</text>
+
+  <!-- Column 2: Non-blocking I/O (x=226..388) -->
+  <rect x="226" y="102" width="160" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="306" y="123" class="head" text-anchor="middle">2. 非阻塞 I/O</text>
+  <text x="306" y="142" class="mono" text-anchor="middle">O_NONBLOCK 轮询</text>
+
+  <rect x="242" y="170" width="128" height="24" rx="5" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="306" y="186" class="mono-b" text-anchor="middle">检查 → EAGAIN</text>
+  <rect x="242" y="202" width="128" height="24" rx="5" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="306" y="218" class="mono-b" text-anchor="middle">检查 → EAGAIN</text>
+  <rect x="242" y="234" width="128" height="24" rx="5" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="306" y="250" class="mono-b" text-anchor="middle">检查 → EAGAIN</text>
+  <rect x="242" y="266" width="128" height="24" rx="5" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="306" y="282" class="mono-b" text-anchor="middle">检查 → EAGAIN</text>
+  <rect x="242" y="298" width="128" height="24" rx="5" fill="#d1fae5" stroke="#059669"/>
+  <text x="306" y="314" class="mono-t" text-anchor="middle">检查 → 数据就绪</text>
+
+  <rect x="242" y="346" width="128" height="74" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="306" y="378" class="mono-r" text-anchor="middle">阻塞拷贝数据</text>
+  <text x="306" y="398" class="idx" text-anchor="middle">内核 → 用户 buf</text>
+  <text x="306" y="446" class="mono" text-anchor="middle">POSIX: 同步非阻塞</text>
+
+  <!-- Column 3: I/O Multiplexing (x=398..560) -->
+  <rect x="398" y="102" width="160" height="48" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.7"/>
+  <text x="478" y="123" class="sec-t" text-anchor="middle">3. I/O 多路复用</text>
+  <text x="478" y="142" class="mono-t" text-anchor="middle">select / poll / epoll</text>
+
+  <rect x="414" y="170" width="128" height="114" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+  <text x="478" y="208" class="mono-a" text-anchor="middle">阻塞在 epoll_wait</text>
+  <text x="478" y="230" class="idx" text-anchor="middle">同时盯成千上万</text>
+  <text x="478" y="248" class="idx" text-anchor="middle">个连接的文件描述符</text>
+  <rect x="414" y="292" width="128" height="30" rx="5" fill="#d1fae5" stroke="#059669"/>
+  <text x="478" y="311" class="mono-t" text-anchor="middle">返回就绪 fd 列表</text>
+
+  <rect x="414" y="346" width="128" height="74" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="478" y="378" class="mono-r" text-anchor="middle">用户态调 read()</text>
+  <text x="478" y="398" class="mono-r" text-anchor="middle">同步阻塞拷贝！</text>
+  <text x="478" y="446" class="mono-r" text-anchor="middle">POSIX: 同步阻塞</text>
+
+  <!-- Column 4: Signal-Driven I/O (x=570..732) -->
+  <rect x="570" y="102" width="160" height="48" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="650" y="123" class="head" text-anchor="middle">4. 信号驱动 I/O</text>
+  <text x="650" y="142" class="mono" text-anchor="middle">注册 SIGIO 回调</text>
+
+  <rect x="586" y="170" width="128" height="34" rx="6" fill="#eff6ff" stroke="#1d4ed8"/>
+  <text x="650" y="191" class="mono-b" text-anchor="middle">注册 SIGIO 立刻返</text>
+  <path d="M 650 204 L 650 286" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+  <rect x="596" y="234" width="108" height="22" rx="4" fill="#f8fafc"/>
+  <text x="650" y="249" class="idx" text-anchor="middle">不阻塞，先干别的</text>
+  <rect x="586" y="290" width="128" height="32" rx="6" fill="#d1fae5" stroke="#059669"/>
+  <text x="650" y="310" class="mono-t" text-anchor="middle">内核发 SIGIO 通知</text>
+
+  <rect x="586" y="346" width="128" height="74" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="650" y="378" class="mono-r" text-anchor="middle">回调里调 read()</text>
+  <text x="650" y="398" class="idx" text-anchor="middle">仍需阻塞拷贝</text>
+  <text x="650" y="446" class="mono" text-anchor="middle">POSIX: 同步非阻塞</text>
+
+  <!-- Column 5: Async I/O (x=748..912) -->
+  <rect x="748" y="102" width="164" height="48" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>
+  <text x="830" y="123" class="sec-t" text-anchor="middle">5. 异步 I/O (AIO)</text>
+  <text x="830" y="142" class="mono-t" text-anchor="middle">aio_read / io_uring</text>
+
+  <rect x="764" y="170" width="132" height="34" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+  <text x="830" y="191" class="mono-t" text-anchor="middle">提交请求立刻返回</text>
+
+  <rect x="764" y="212" width="132" height="168" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="830" y="256" class="mono-t" text-anchor="middle">内核全程托管</text>
+  <text x="830" y="280" class="note" text-anchor="middle">① 等网卡收包</text>
+  <text x="830" y="302" class="note" text-anchor="middle">② 直接把数据</text>
+  <text x="830" y="322" class="note" text-anchor="middle">塞进用户 buf[]</text>
+  <text x="830" y="352" class="idx" text-anchor="middle">(全程不阻塞用户)</text>
+
+  <rect x="764" y="388" width="132" height="32" rx="6" fill="#165e5a"/>
+  <text x="830" y="408" class="badge-w" text-anchor="middle">两阶段完事再通知</text>
+  <text x="830" y="446" class="mono-t" text-anchor="middle">POSIX: 异步非阻塞</text>
+
+  <!-- Right Side Stage Annotations -->
+  <rect x="932" y="166" width="138" height="158" rx="8" fill="#fffaf0" stroke="#dfc19a" stroke-width="1.4"/>
+  <rect x="944" y="176" width="114" height="22" rx="11" fill="#b45309"/>
+  <text x="1001" y="191" class="badge-w" text-anchor="middle">第一阶段：等数据</text>
+  <text x="1001" y="220" class="note" text-anchor="middle">等网卡收到包</text>
+  <text x="1001" y="238" class="note" text-anchor="middle">写入内核缓冲区</text>
+  <line x1="946" y1="254" x2="1056" y2="254" stroke="#f1e4d3"/>
+  <text x="1001" y="278" class="mono-a" text-anchor="middle">决定划分：</text>
+  <text x="1001" y="298" class="mono-a" text-anchor="middle">阻塞 vs 非阻塞</text>
+
+  <rect x="932" y="344" width="138" height="114" rx="8" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.4"/>
+  <rect x="944" y="354" width="114" height="22" rx="11" fill="#dc2626"/>
+  <text x="1001" y="369" class="badge-w" text-anchor="middle">第二阶段：拷数据</text>
+  <text x="1001" y="396" class="note" text-anchor="middle">内核 → 用户内存</text>
+  <line x1="946" y1="408" x2="1056" y2="408" stroke="#fecaca"/>
+  <text x="1001" y="428" class="mono-r" text-anchor="middle">决定划分：</text>
+  <text x="1001" y="446" class="mono-r" text-anchor="middle">同步 vs 异步</text>
+
+  <!-- Bottom Brackets: POSIX Sync vs POSIX Async -->
+  <path d="M 56 472 L 56 484 L 730 484 L 730 472" fill="none" stroke="#dc2626" stroke-width="2"/>
+  <rect x="112" y="492" width="562" height="58" rx="8" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.3"/>
+  <text x="393" y="514" class="sec-r" text-anchor="middle">POSIX 同步 I/O（前 4 种全归此类！）</text>
+  <text x="393" y="536" class="note" text-anchor="middle">第一阶段花样不同，但第二阶段都必须由用户进程亲自调用 read/recvfrom 阻塞完成数据拷贝</text>
+
+  <path d="M 750 472 L 750 484 L 912 484 L 912 472" fill="none" stroke="#059669" stroke-width="2"/>
+  <rect x="748" y="492" width="164" height="58" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="830" y="514" class="sec-t" text-anchor="middle">POSIX 异步 I/O</text>
+  <text x="830" y="536" class="note" text-anchor="middle">内核包办全部两阶段</text>
+
+  <!-- ==================== BOTTOM TWO TRAP CARDS ==================== -->
+  <rect x="32" y="578" width="518" height="102" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="48" y="602" class="sec-t">面试陷阱 ①：epoll 是异步 I/O 吗？</text>
+  <text x="48" y="624" class="note">• OS（POSIX）层面：不是！它属同步 I/O，read 拷贝仍由用户态同步完成。</text>
+  <text x="48" y="644" class="note">• 业务架构层面：用 epoll + 回调封装 Reactor 事件循环，让上层代码非阻塞运行。</text>
+  <text x="48" y="664" class="mono-t">→ 面试把“内核 POSIX 定义”与“上层异步回调架构”拆开答，直接满分！</text>
+
+  <rect x="570" y="578" width="518" height="102" rx="10" fill="#fffaf0" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="586" y="602" class="sec-a">面试陷阱 ②：轮询浪费 CPU，为什么工程还要设 O_NONBLOCK？</text>
+  <text x="586" y="624" class="note">• 真实项目绝不会拿单线程死循环去盲目轮询 O_NONBLOCK。</text>
+  <text x="586" y="644" class="note">• 它的真正使命是配合 epoll（尤其 ET 边缘触发），循环 read 彻底读空缓冲区：</text>
+  <text x="586" y="664" class="mono-a">→ 只有非阻塞，读空最后一次才立刻返回 EAGAIN 退出，绝不卡死整个事件循环！</text>
+</svg>

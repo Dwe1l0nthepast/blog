@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="652" viewBox="0 0 1120 652" role="img" aria-labelledby="title desc">
+  <title id="title">彻底分清同步回调与异步回调及线程模型四象限</title>
+  <desc id="desc">上半部分通过时间轴对比同步回调（外层函数返回前执行）与异步回调（外层函数返回后触发）；下半部分展示单线程/多线程与同步/异步组合的 2x2 四象限，打破多线程等价于异步回调的误区。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15px; fill: #b45309; }
+    .sec-b { font-weight: 700; font-size: 15px; fill: #1d4ed8; }
+    .sec-r { font-weight: 700; font-size: 15px; fill: #b91c1c; }
+    .head { font-weight: 700; font-size: 14px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #1d4ed8; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b91c1c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="652" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">彻底分清「同步回调 vs 异步回调」与「线程模型 × 调用时机」四象限</text>
+  <text x="32" y="68" class="sub">唯一黄金判定标准：回调函数 B 是在外层函数 A 返回之前执行（同步），还是返回之后由底层触发（异步）</text>
+
+  <!-- ==================== TOP PANEL: TIMELINE COMPARISON ==================== -->
+  <rect x="32" y="88" width="1056" height="242" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="116" class="sec-t">1. 执行时间轴对照：假设主流程相邻两行代码依次是 A(回调B); 与 C();</text>
+
+  <!-- Left: Synchronous Callback -->
+  <rect x="50" y="130" width="500" height="184" rx="10" fill="#fffaf0" stroke="#dfc19a" stroke-width="1.4"/>
+  <rect x="64" y="140" width="166" height="22" rx="11" fill="#b45309"/>
+  <text x="147" y="155" class="badge-w" text-anchor="middle">同步回调：干完再回来</text>
+  <text x="242" y="156" class="idx">严格按代码从上到下，原地阻塞等待</text>
+
+  <!-- Sync Timeline Boxes -->
+  <rect x="64" y="174" width="84" height="36" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.4"/>
+  <text x="106" y="197" class="mono" text-anchor="middle">进入 A(B)</text>
+
+  <path d="M 150 192 L 166 192" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <rect x="170" y="174" width="136" height="36" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+  <text x="238" y="197" class="mono-a" text-anchor="middle">A 内部执行 回调B</text>
+
+  <path d="M 308 192 L 324 192" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <rect x="328" y="174" width="78" height="36" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.4"/>
+  <text x="367" y="197" class="mono" text-anchor="middle">退出 A</text>
+
+  <path d="M 408 192 L 424 192" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-m)"/>
+
+  <rect x="428" y="174" width="106" height="36" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+  <text x="481" y="197" class="mono-b" text-anchor="middle">执行 C()</text>
+
+  <!-- Bracket showing A wraps B -->
+  <path d="M 64 218 L 64 226 L 406 226 L 406 218" fill="none" stroke="#b45309" stroke-width="1.4"/>
+  <text x="235" y="242" class="idx" text-anchor="middle">A 的调用栈生命周期完全覆盖 回调B（栈变量安全，无需 malloc）</text>
+
+  <text x="64" y="274" class="note">• 奶茶店类比：点单“少冰半糖”后原地死等，做好拿到才离开去干 C()</text>
+  <text x="64" y="296" class="note">• 核心目的：抽离通用骨架中的可变策略（如 qsort 比较规则、逐行解析）</text>
+
+  <!-- Right: Asynchronous Callback -->
+  <rect x="570" y="130" width="500" height="184" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <rect x="584" y="140" width="184" height="22" rx="11" fill="#165e5a"/>
+  <text x="676" y="155" class="badge-w" text-anchor="middle">异步回调：先回来，干完再叫</text>
+  <text x="778" y="156" class="idx">外层立刻返回，主流程非阻塞</text>
+
+  <!-- Async Lane 1: Main Thread -->
+  <text x="584" y="188" class="idx">主流程</text>
+  <rect x="630" y="168" width="108" height="30" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="684" y="187" class="mono-t" text-anchor="middle">A(B) 登记任务</text>
+
+  <path d="M 740 183 L 758 183" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+  <rect x="762" y="168" width="82" height="30" rx="6" fill="#ffffff" stroke="#203749" stroke-width="1.4"/>
+  <text x="803" y="187" class="mono" text-anchor="middle">立刻返回</text>
+
+  <path d="M 846 183 L 864 183" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+  <rect x="868" y="168" width="186" height="30" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+  <text x="961" y="187" class="mono-b" text-anchor="middle">主流程立刻执行 C() ...</text>
+
+  <!-- Arrow down from A to background -->
+  <path d="M 684 198 L 684 228 L 716 228" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arr-m)"/>
+
+  <!-- Async Lane 2: Background / Kernel / Event Loop -->
+  <text x="584" y="233" class="idx">底层托管</text>
+  <rect x="720" y="213" width="186" height="30" rx="6" fill="#ffffff" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="813" y="232" class="note" text-anchor="middle">子线程 / 内核等待耗时完成</text>
+
+  <path d="M 908 228 L 934 228" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+  <rect x="938" y="213" width="116" height="30" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.6"/>
+  <text x="996" y="232" class="mono-t" text-anchor="middle">反向触发 回调B</text>
+
+  <text x="584" y="274" class="note">• 餐厅类比：点完菜留手机号直接去逛街（执行 C()），菜好再电话叫取餐</text>
+  <text x="584" y="296" class="note">• 内存警示：回调触发时 A 的栈帧早已销毁，上下文需堆分配或 weak_ptr 保活</text>
+
+  <!-- ==================== BOTTOM PANEL: 2x2 MATRIX ==================== -->
+  <rect x="32" y="346" width="1056" height="234" rx="12" fill="#ffffff" stroke="#c2d5d7" stroke-width="1.6"/>
+  <text x="50" y="374" class="sec-t">2. 解绑高频误区：多线程 ≠ 异步回调 ——「线程模型 × 调用时机」四象限</text>
+
+  <!-- Card 1: Single Thread + Sync -->
+  <rect x="50" y="388" width="500" height="84" rx="8" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.5"/>
+  <text x="66" y="410" class="sec-b">① 单线程 + 同步回调</text>
+  <text x="66" y="432" class="note">特征：外层函数在当前线程直接跑完所有回调才返回，顺序严格确定。</text>
+  <text x="66" y="454" class="mono-b">典型：C 标准库 qsort、容器遍历 for_each、配置文件逐行解析</text>
+
+  <!-- Card 2: Single Thread + Async -->
+  <rect x="570" y="388" width="500" height="84" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="586" y="410" class="sec-t">② 单线程 + 异步回调</text>
+  <rect x="760" y="395" width="114" height="20" rx="10" fill="#165e5a"/>
+  <text x="817" y="409" class="badge-w" text-anchor="middle">面试反直觉 ①</text>
+  <text x="586" y="432" class="note">特征：把“等待”外包给 OS 内核或硬件，外层立刻返回，就绪后本线程执行回调。</text>
+  <text x="586" y="454" class="mono-t">典型：Linux epoll 事件循环、signal/alarm、Redis、UI 按钮点击</text>
+
+  <!-- Card 3: Multi Thread + Sync -->
+  <rect x="50" y="484" width="500" height="84" rx="8" fill="#fff5f5" stroke="#fca5a5" stroke-width="1.6"/>
+  <text x="66" y="506" class="sec-r">③ 多线程 + 同步回调</text>
+  <rect x="240" y="491" width="114" height="20" rx="10" fill="#dc2626"/>
+  <text x="297" y="505" class="badge-w" text-anchor="middle">面试反直觉 ②</text>
+  <text x="66" y="528" class="note">特征：内部起多线程并发执行回调提速，但外层 pthread_join 等全完才返回。</text>
+  <text x="66" y="550" class="mono-r">典型：parallel_map 并行数组处理、多线程并行归并排序（只为加速）</text>
+
+  <!-- Card 4: Multi Thread + Async -->
+  <rect x="570" y="484" width="500" height="84" rx="8" fill="#fffaf0" stroke="#dfc19a" stroke-width="1.5"/>
+  <text x="586" y="506" class="sec-a">④ 多线程 + 异步回调</text>
+  <text x="586" y="528" class="note">特征：耗时任务交给后台线程或线程池，主线程立刻返回，子线程完成后回调。</text>
+  <text x="586" y="550" class="mono-a">典型：pthread_create 异步网络拉取、线程池异步任务回调</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="594" width="1056" height="44" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.5"/>
+  <text x="52" y="621" class="foot">一句话拎清三者：多线程解决“多任务同时推进”，异步解决“调用方先不死等”，回调解决“做完了怎么通知你”！（硬件中断与 Webhook 同理）</text>
+</svg>

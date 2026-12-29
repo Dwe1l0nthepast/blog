@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">虚拟地址空间中的操作系统内核：高半区共享映射、特权级门禁与 32 位 4 GB 空间切分</title>
+  <desc id="desc">左侧展示多个进程的虚拟地址空间如何将高半区共享映射到物理内存里同一份操作系统内核，并通过页表 U/S 标志位和 Ring 0/3 特权级强制隔离；右侧对比 32 位 Linux 默认低 3 GB 用户与高 1 GB 内核（含 896 MB 直接映射与 128 MB 高端内存窗口）以及 32 位 Windows 默认 2G/2G 切分。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22px; fill: #203749; }
+    .sub { font-size: 13.5px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-a { font-weight: 700; font-size: 14.5px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.6px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.4px; fill: #485e6c; }
+    .badge-w { font-size: 11.2px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">虚拟地址空间里住着操作系统？——高半区共享映射、特权门禁与 32 位 4 GB 切分</text>
+  <text x="32" y="64" class="sub">所有进程的高地址区共享映射同一份物理内核（免去系统调用切页表开销），靠硬件 U/S 标志位把用户态挡在门外</text>
+
+  <!-- ==================== LEFT PANEL: KERNEL SHARING & PROTECTION ==================== -->
+  <rect x="30" y="88" width="586" height="432" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="30" y="88" width="586" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="110" width="586" height="12" fill="#0369a1"/>
+  <text x="323" y="110" class="badge-w" text-anchor="middle" style="font-size:13px;">① 高半区共享内核：物理内存永远只有 1 份操作系统</text>
+
+  <!-- Process A box -->
+  <rect x="46" y="140" width="160" height="244" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="126" y="160" class="mono" text-anchor="middle">进程 A 虚拟空间</text>
+  <rect x="56" y="170" width="140" height="96" rx="7" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="126" y="192" class="mono" text-anchor="middle" style="fill:#0369a1;">高半区：内核空间</text>
+  <text x="126" y="212" class="small" text-anchor="middle">OS 内核代码与数据</text>
+  <rect x="66" y="224" width="120" height="20" rx="10" fill="#be123c"/>
+  <text x="126" y="238" class="badge-w" text-anchor="middle" style="font-size:10.5px;">U/S=0 仅 Ring 0</text>
+  <text x="126" y="259" class="small" text-anchor="middle" style="fill:#be123c;font-size:10.4px;">用户态直访 → SIGSEGV</text>
+
+  <rect x="56" y="276" width="140" height="96" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="126" y="300" class="mono" text-anchor="middle" style="fill:#165e5a;">低半区：用户空间</text>
+  <text x="126" y="320" class="small" text-anchor="middle">进程 A 代码 / 堆 / 栈</text>
+  <rect x="66" y="334" width="120" height="20" rx="10" fill="#165e5a"/>
+  <text x="126" y="348" class="badge-w" text-anchor="middle" style="font-size:10.5px;">U/S=1 Ring 3 可访</text>
+
+  <!-- Physical RAM center -->
+  <rect x="242" y="140" width="162" height="244" rx="9" fill="#f8fafc" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="323" y="160" class="mono" text-anchor="middle">真实物理内存 (RAM)</text>
+
+  <rect x="252" y="172" width="142" height="74" rx="7" fill="#1e293b"/>
+  <text x="323" y="196" class="badge-w" text-anchor="middle" style="fill:#93c5fd;font-size:12px;">唯一一份 OS 内核</text>
+  <text x="323" y="216" class="small" text-anchor="middle" style="fill:#e2e8f0;">所有进程高半区页表</text>
+  <text x="323" y="233" class="small" text-anchor="middle" style="fill:#fde68a;font-weight:700;">共同映射到此处！</text>
+
+  <rect x="252" y="258" width="142" height="52" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="323" y="280" class="mono" text-anchor="middle" style="fill:#165e5a;">进程 A 私有页框</text>
+  <text x="323" y="298" class="small" text-anchor="middle">仅进程 A 页表可见</text>
+
+  <rect x="252" y="320" width="142" height="52" rx="7" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.3"/>
+  <text x="323" y="342" class="mono" text-anchor="middle" style="fill:#6d28d9;">进程 B 私有页框</text>
+  <text x="323" y="360" class="small" text-anchor="middle">仅进程 B 页表可见</text>
+
+  <!-- Process B box -->
+  <rect x="440" y="140" width="160" height="244" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="520" y="160" class="mono" text-anchor="middle">进程 B 虚拟空间</text>
+  <rect x="450" y="170" width="140" height="96" rx="7" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="520" y="192" class="mono" text-anchor="middle" style="fill:#0369a1;">高半区：内核空间</text>
+  <text x="520" y="212" class="small" text-anchor="middle">OS 内核代码与数据</text>
+  <rect x="460" y="224" width="120" height="20" rx="10" fill="#be123c"/>
+  <text x="520" y="238" class="badge-w" text-anchor="middle" style="font-size:10.5px;">U/S=0 仅 Ring 0</text>
+  <text x="520" y="259" class="small" text-anchor="middle" style="fill:#be123c;font-size:10.4px;">用户态直访 → SIGSEGV</text>
+
+  <rect x="450" y="276" width="140" height="96" rx="7" fill="#faf5ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="520" y="300" class="mono" text-anchor="middle" style="fill:#6d28d9;">低半区：用户空间</text>
+  <text x="520" y="320" class="small" text-anchor="middle">进程 B 代码 / 堆 / 栈</text>
+  <rect x="460" y="334" width="120" height="20" rx="10" fill="#6d28d9"/>
+  <text x="520" y="348" class="badge-w" text-anchor="middle" style="font-size:10.5px;">U/S=1 Ring 3 可访</text>
+
+  <!-- Arrows -->
+  <path d="M 196 208 L 248 208" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <path d="M 450 208 L 398 208" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <path d="M 196 314 L 248 286" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <path d="M 450 326 L 398 344" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+
+  <!-- Why + KPTI bottom note -->
+  <rect x="46" y="398" width="554" height="106" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="60" y="420" class="mono" style="fill:#0369a1;">为什么不把内核放进单独的地址空间？</text>
+  <text x="60" y="441" class="small">• <tspan font-weight="700" fill="#203749">极速系统调用：</tspan>syscall / 中断切入 Ring 0 时无需切换 CR3 页表，避免 TLB 大面积冲刷；</text>
+  <text x="60" y="461" class="small">• <tspan font-weight="700" fill="#203749">零障碍传参：</tspan>内核能直接访问当前进程低半区传进来的用户指针（如 read/write 缓冲区）；</text>
+  <text x="60" y="481" class="small">• <tspan font-weight="700" fill="#be123c">Meltdown 补丁（KPTI）：</tspan>受乱序执行漏洞影响的 CPU 会用影子页表在用户态隐藏完整内核。</text>
+
+  <!-- ==================== RIGHT PANEL: 32-BIT 4GB SPLIT ==================== -->
+  <rect x="638" y="88" width="452" height="432" rx="12" fill="#ffffff" stroke="#ebd3b0" stroke-width="1.6"/>
+  <rect x="638" y="88" width="452" height="34" rx="12" fill="#b45309"/>
+  <rect x="638" y="110" width="452" height="12" fill="#b45309"/>
+  <text x="864" y="110" class="badge-w" text-anchor="middle" style="font-size:13px;">② 32 位 4 GB 经典切分：Linux 3G/1G vs Windows 2G/2G</text>
+
+  <!-- 32-bit Linux Column -->
+  <text x="748" y="146" class="mono" text-anchor="middle" style="fill:#0369a1;">32 位 Linux（默认 3G / 1G）</text>
+  <!-- High 1GB -->
+  <rect x="660" y="158" width="176" height="92" rx="7" fill="#dbeafe" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="748" y="177" class="mono" text-anchor="middle" style="fill:#0369a1;">内核空间（高 1 GB）</text>
+  <text x="748" y="194" class="small" text-anchor="middle">0xC0000000 ~ 0xFFFFFFFF</text>
+  <rect x="670" y="202" width="156" height="19" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="0.9"/>
+  <text x="748" y="215" class="small" text-anchor="middle" style="fill:#b45309;font-size:10.3px;font-weight:700;">128 MB 动态窗 (vmalloc/HIGHMEM)</text>
+  <rect x="670" y="225" width="156" height="19" rx="4" fill="#eff6ff" stroke="#0369a1" stroke-width="0.9"/>
+  <text x="748" y="238" class="small" text-anchor="middle" style="fill:#0369a1;font-size:10.3px;font-weight:700;">896 MB 物理内存直接线性映射</text>
+
+  <!-- Low 3GB -->
+  <rect x="660" y="254" width="176" height="154" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="748" y="316" class="mono" text-anchor="middle" style="fill:#165e5a;">用户空间（低 3 GB）</text>
+  <text x="748" y="338" class="small" text-anchor="middle">0x00000000 ~ 0xBFFFFFFF</text>
+  <text x="748" y="362" class="small" text-anchor="middle">代码 / 数据 / 堆 / mmap / 栈</text>
+
+  <!-- 32-bit Windows Column -->
+  <text x="976" y="146" class="mono" text-anchor="middle" style="fill:#6d28d9;">32 位 Windows（默认 2G / 2G）</text>
+  <!-- High 2GB -->
+  <rect x="888" y="158" width="176" height="122" rx="7" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="976" y="206" class="mono" text-anchor="middle" style="fill:#6d28d9;">内核空间（高 2 GB）</text>
+  <text x="976" y="228" class="small" text-anchor="middle">0x80000000 ~ 0xFFFFFFFF</text>
+  <text x="976" y="252" class="small" text-anchor="middle">默认平分 4 GB 地址空间</text>
+
+  <!-- Low 2GB -->
+  <rect x="888" y="284" width="176" height="124" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="976" y="332" class="mono" text-anchor="middle" style="fill:#165e5a;">用户空间（低 2 GB）</text>
+  <text x="976" y="354" class="small" text-anchor="middle">0x00000000 ~ 0x7FFFFFFF</text>
+  <text x="976" y="378" class="small" text-anchor="middle">可配 /3GB 开关改为 3G/1G</text>
+
+  <!-- 64-bit evolution box -->
+  <rect x="660" y="422" width="404" height="82" rx="9" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.3"/>
+  <text x="674" y="444" class="mono" style="fill:#b45309;">32 位高 1 GB 的「高端内存」往事与 64 位解放：</text>
+  <text x="674" y="465" class="small">当内存涨到 4 GB 时，32 位 Linux 内核只能把前 896 MB 直接映射，</text>
+  <text x="674" y="484" class="small">超出部分须靠 128 MB 窗口来回倒腾；64 位高 128 TB 彻底终结了它！</text>
+
+  <!-- Footer -->
+  <rect x="30" y="538" width="1060" height="44" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="565" class="foot" text-anchor="middle">一句话类比：每个进程都是「双层建筑」——楼下是私有房间（用户空间），楼上是全楼共享且刷 Ring 0 门禁卡的物业总控室（操作系统内核）</text>
+</svg>

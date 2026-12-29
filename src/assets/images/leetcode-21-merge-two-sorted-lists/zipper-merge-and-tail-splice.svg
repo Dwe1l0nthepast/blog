@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="632" viewBox="0 0 1120 632" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 21 合并两个有序链表：虚拟头节点拉拉链归并与 O(1) 整段尾接</title>
+  <desc id="desc">上半部分演示以栈上虚拟头节点 dummy 为起点，cur 尾指针按较小值交替穿针引线合并 list1=[1,2,4] 与 list2=[1,3,4]，并在其中一条链表耗尽时用一句 cur-&gt;next = list1 ? list1 : list2 以 O(1) 整段挂接剩余节点；下半部分横向对比链表正向归并（LC 21）与数组逆向归并（LC 88）的底层差异。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #ffffff; }
+    .val-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="632" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 21 合并两个有序链表：虚拟头节点「拉拉链」与 O(1) 整段尾接</text>
+  <text x="32" y="68" class="sub">栈上哨兵 dummy 消除首节点特判，cur 尾指针按较小值穿针引线，剩下一条未耗尽的子链一步 O(1) 整条挂接！</text>
+
+  <!-- ==================== TOP PANEL: ZIPPER MERGE + TAIL SPLICE ==================== -->
+  <rect x="32" y="90" width="1056" height="270" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="270" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. 正向双指针「拉拉链」归并全景（示例：list1 = [1, 2, 4]，list2 = [1, 3, 4]）</text>
+
+  <!-- Input two lists on left -->
+  <rect x="56" y="138" width="322" height="196" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="72" y="162" class="head">待合并的两条有序链表（原地复用原节点）</text>
+
+  <!-- list1 row -->
+  <g transform="translate(74,186)">
+    <text x="0" y="21" class="mono-t">list1</text>
+    <circle cx="72" cy="16" r="17" fill="#165e5a"/>
+    <text x="72" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 89 16 L 122 16" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <circle cx="144" cy="16" r="17" fill="#165e5a"/>
+    <text x="144" y="21" class="val-w" text-anchor="middle">2</text>
+    <path d="M 161 16 L 194 16" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <circle cx="216" cy="16" r="17" fill="#165e5a"/>
+    <text x="216" y="21" class="val-w" text-anchor="middle">4</text>
+    <path d="M 233 16 L 260 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <text x="276" y="20" class="idx" text-anchor="middle">null</text>
+  </g>
+
+  <!-- list2 row -->
+  <g transform="translate(74,244)">
+    <text x="0" y="21" class="mono-b">list2</text>
+    <circle cx="72" cy="16" r="17" fill="#2563eb"/>
+    <text x="72" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 89 16 L 122 16" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-b)"/>
+    <circle cx="144" cy="16" r="17" fill="#2563eb"/>
+    <text x="144" y="21" class="val-w" text-anchor="middle">3</text>
+    <path d="M 161 16 L 194 16" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-b)"/>
+    <circle cx="216" cy="16" r="17" fill="#2563eb"/>
+    <text x="216" y="21" class="val-w" text-anchor="middle">4</text>
+    <path d="M 233 16 L 260 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <text x="276" y="20" class="idx" text-anchor="middle">null</text>
+  </g>
+  <text x="72" y="314" class="note">规则：每轮比较两队头，把较小节点接到 cur-&gt;next</text>
+
+  <!-- Big arrow to merged result -->
+  <path d="M 384 236 L 414 236" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+
+  <!-- Merged chain on right -->
+  <rect x="420" y="138" width="648" height="196" rx="10" fill="#f4faf9" stroke="#9ec7c3"/>
+  <rect x="434" y="148" width="234" height="22" rx="11" fill="#165e5a"/>
+  <text x="551" y="163" class="badge-w" text-anchor="middle">拉拉链归并（while 循环 5 轮）</text>
+  <rect x="854" y="148" width="200" height="22" rx="11" fill="#b45309"/>
+  <text x="954" y="163" class="badge-w" text-anchor="middle">O(1) 整段尾接（无需循环！）</text>
+
+  <g transform="translate(436,216)">
+    <!-- dummy node -->
+    <rect x="0" y="0" width="62" height="34" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8" stroke-dasharray="4 2"/>
+    <text x="31" y="21" class="mono-t" text-anchor="middle">dummy</text>
+    <text x="31" y="52" class="idx" text-anchor="middle">栈上哨兵</text>
+
+    <path d="M 62 17 L 86 17" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+    <!-- 1 (from list1) -->
+    <circle cx="106" cy="17" r="17" fill="#165e5a"/>
+    <text x="106" y="22" class="val-w" text-anchor="middle">1</text>
+    <text x="106" y="52" class="mono-t" text-anchor="middle">① l1</text>
+    <path d="M 123 17 L 147 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- 1 (from list2) -->
+    <circle cx="167" cy="17" r="17" fill="#2563eb"/>
+    <text x="167" y="22" class="val-w" text-anchor="middle">1</text>
+    <text x="167" y="52" class="mono-b" text-anchor="middle">② l2</text>
+    <path d="M 184 17 L 208 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- 2 (from list1) -->
+    <circle cx="228" cy="17" r="17" fill="#165e5a"/>
+    <text x="228" y="22" class="val-w" text-anchor="middle">2</text>
+    <text x="228" y="52" class="mono-t" text-anchor="middle">③ l1</text>
+    <path d="M 245 17 L 269 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- 3 (from list2) -->
+    <circle cx="289" cy="17" r="17" fill="#2563eb"/>
+    <text x="289" y="22" class="val-w" text-anchor="middle">3</text>
+    <text x="289" y="52" class="mono-b" text-anchor="middle">④ l2</text>
+    <path d="M 306 17 L 330 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- 4 (from list1 - cur stops here when list1 becomes null!) -->
+    <circle cx="350" cy="17" r="17" fill="#165e5a" stroke="#0f4c49" stroke-width="2"/>
+    <text x="350" y="22" class="val-w" text-anchor="middle">4</text>
+    <text x="350" y="52" class="mono-t" text-anchor="middle">⑤ cur 落点</text>
+
+    <!-- Dashed highlight box for O(1) tail splice -->
+    <rect x="424" y="-12" width="186" height="78" rx="8" fill="#fef6ea" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 3"/>
+
+    <!-- O(1) splice arrow -->
+    <path d="M 367 17 L 436 17" stroke="#b45309" stroke-width="2.4" marker-end="url(#arr-a)"/>
+    <text x="401" y="7" class="mono-a" text-anchor="middle">O(1)</text>
+
+    <!-- 4 (remaining list2 tail!) -->
+    <circle cx="460" cy="17" r="17" fill="#2563eb"/>
+    <text x="460" y="22" class="val-w" text-anchor="middle">4</text>
+    <path d="M 477 17 L 505 17" stroke="#2563eb" stroke-width="1.6" marker-end="url(#arr-b)"/>
+    <text x="530" y="21" class="idx" text-anchor="middle">... null</text>
+    <text x="517" y="54" class="mono-a" text-anchor="middle">cur-&gt;next = l1 ? l1 : l2</text>
+  </g>
+  <text x="436" y="316" class="mono-t">最终返回 dummy.next（即第 ① 个节点 [1]）；栈上 dummy 自动销毁，零内存泄漏！</text>
+
+  <!-- ==================== BOTTOM PANEL: LC 21 VS LC 88 ==================== -->
+  <rect x="32" y="376" width="1056" height="188" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="376" width="8" height="188" rx="4" fill="#b45309"/>
+  <text x="56" y="404" class="sec-a">2. 跨题联动：为什么数组归并（LC 88）必须倒着填，而链表归并（LC 21）可以直接正着拉？</text>
+
+  <!-- Left: LC 88 Array -->
+  <rect x="56" y="422" width="496" height="124" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <text x="74" y="446" class="head">数组归并：LeetCode 88（连续内存）</text>
+  <text x="74" y="472" class="note">• 方向：<tspan class="mono-a">必须从后往前填</tspan>（正向写会踩踏 nums1 尚未读取的元素）</text>
+  <text x="74" y="496" class="note">• 收尾：剩余元素必须用 <tspan class="mono-a">while (pos2 &gt;= 0)</tspan> 逐个拷贝搬运</text>
+  <text x="74" y="520" class="note">• 空间：借 nums1 尾部预留空槽达成原地 O(1)</text>
+
+  <!-- Right: LC 21 Linked List -->
+  <rect x="570" y="422" width="496" height="124" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="588" y="446" class="head">链表归并：LeetCode 21（指针串联）</text>
+  <text x="588" y="472" class="note">• 方向：<tspan class="mono-t">直接从前往后拉</tspan>（只改 next 指针，绝不会覆盖未读节点）</text>
+  <text x="588" y="496" class="note">• 收尾：剩余整条链本就有序，一句 <tspan class="mono-t">cur-&gt;next = ...</tspan> 一步 O(1) 接完</text>
+  <text x="588" y="520" class="note">• 空间：栈上哨兵 dummy + 原地复用节点，严格 O(1) 空间</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="578" width="1056" height="40" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="603" class="foot">细节升级：判断写成 list1-&gt;val &lt;= list2-&gt;val（优先取 list1）可保证「稳定归并」；栈上 ListNode dummy(0) 彻底杜绝 new 节点泄漏！</text>
+</svg>

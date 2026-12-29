@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="632" viewBox="0 0 1120 632" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 876 链表的中间结点：快慢双指针奇偶步进与上下中点对照</title>
+  <desc id="desc">上半部分以奇数链表 [1,2,3,4,5] 和偶数链表 [1,2,3,4,5,6] 步进演示快慢指针（slow 走 1 步、fast 走 2 步）如何分别停在 fast-&gt;next == nullptr 与 fast == nullptr 并精准定位中间结点；下半部分对比下中点（LC 876 原题）与上中点（归并排序/回文链表常用）的写法差异。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #ffffff; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="632" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 876 链表的中间结点：快慢双指针奇偶追踪与上下中点变体</text>
+  <text x="32" y="68" class="sub">核心物理直觉：慢指针 slow 每次走 1 步、快指针 fast 每次走 2 步——fast 跑到终点时，slow 恰好停在中点！</text>
+
+  <!-- ==================== TOP PANEL: ODD & EVEN TRACE ==================== -->
+  <rect x="32" y="90" width="1056" height="260" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="260" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. 为什么循环条件必须同时写 while (fast &amp;&amp; fast-&gt;next)？—— 奇偶终态大不同</text>
+
+  <!-- Left: Odd Length n = 5 -->
+  <rect x="56" y="136" width="492" height="196" rx="10" fill="#f4faf9" stroke="#9ec7c3"/>
+  <rect x="70" y="146" width="176" height="22" rx="11" fill="#165e5a"/>
+  <text x="158" y="161" class="badge-w" text-anchor="middle">奇数长度 n = 5：[1..5]</text>
+  <text x="258" y="161" class="mono-t">停在 fast-&gt;next == nullptr</text>
+
+  <!-- Nodes 1..5 -->
+  <g transform="translate(78,220)">
+    <!-- fast 2-step jumps above -->
+    <path d="M 22 -2 C 42 -30, 142 -30, 162 -2" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <path d="M 168 -2 C 188 -30, 288 -30, 308 -2" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <text x="166" y="-28" class="mono-a" text-anchor="middle">fast：+2 → +2（共走 2 轮）</text>
+
+    <!-- Node 1 -->
+    <circle cx="22" cy="18" r="18" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+    <text x="22" y="23" class="val" text-anchor="middle">1</text>
+    <path d="M 40 18 L 72 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- Node 2 -->
+    <circle cx="94" cy="18" r="18" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+    <text x="94" y="23" class="val" text-anchor="middle">2</text>
+    <path d="M 112 18 L 144 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- Node 3 (Middle!) -->
+    <circle cx="166" cy="18" r="19" fill="#165e5a" stroke="#0f4c49" stroke-width="2"/>
+    <text x="166" y="23" class="val-w" text-anchor="middle">3</text>
+    <path d="M 185 18 L 216 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- Node 4 -->
+    <circle cx="238" cy="18" r="18" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+    <text x="238" y="23" class="val" text-anchor="middle">4</text>
+    <path d="M 256 18 L 288 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <!-- Node 5 (fast stops here) -->
+    <circle cx="310" cy="18" r="18" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+    <text x="310" y="23" class="val" text-anchor="middle">5</text>
+    <path d="M 328 18 L 358 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <rect x="362" y="4" width="58" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="391" y="22" class="idx" text-anchor="middle">nullptr</text>
+
+    <!-- slow 1-step jumps below -->
+    <path d="M 22 40 C 38 56, 78 56, 92 40" fill="none" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <path d="M 96 40 C 112 56, 150 56, 164 40" fill="none" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+
+    <text x="166" y="66" class="mono-t" text-anchor="middle">▲ slow 停在 [3]</text>
+    <text x="310" y="66" class="mono-a" text-anchor="middle">▲ fast 停在尾节点</text>
+    <text x="210" y="92" class="note" text-anchor="middle">fast-&gt;next 为空触发退出 → 返回唯一中点 3</text>
+  </g>
+
+  <!-- Right: Even Length n = 6 -->
+  <rect x="564" y="136" width="504" height="196" rx="10" fill="#fefaf2" stroke="#ebd3b0"/>
+  <rect x="578" y="146" width="176" height="22" rx="11" fill="#b45309"/>
+  <text x="666" y="161" class="badge-w" text-anchor="middle">偶数长度 n = 6：[1..6]</text>
+  <text x="766" y="161" class="mono-a">停在 fast == nullptr</text>
+
+  <!-- Nodes 1..6 -->
+  <g transform="translate(580,220)">
+    <!-- fast 2-step jumps above: 1->3->5->nullptr -->
+    <path d="M 20 -2 C 38 -28, 122 -28, 140 -2" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <path d="M 144 -2 C 162 -28, 246 -28, 264 -2" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <path d="M 268 -2 C 292 -28, 386 -28, 412 -2" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <text x="220" y="-28" class="mono-a" text-anchor="middle">fast：+2 → +2 → +2（冲出链尾！）</text>
+
+    <!-- 1 -->
+    <circle cx="20" cy="18" r="16" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+    <text x="20" y="23" class="val" text-anchor="middle">1</text>
+    <path d="M 36 18 L 62 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- 2 -->
+    <circle cx="82" cy="18" r="16" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+    <text x="82" y="23" class="val" text-anchor="middle">2</text>
+    <path d="M 98 18 L 124 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- 3 (first middle) -->
+    <circle cx="144" cy="18" r="16" fill="#f1f5f9" stroke="#647c8a" stroke-width="1.6" stroke-dasharray="3 2"/>
+    <text x="144" y="23" class="val" text-anchor="middle">3</text>
+    <path d="M 160 18 L 186 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- 4 (second middle - target!) -->
+    <circle cx="206" cy="18" r="18" fill="#165e5a" stroke="#0f4c49" stroke-width="2"/>
+    <text x="206" y="23" class="val-w" text-anchor="middle">4</text>
+    <path d="M 224 18 L 248 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- 5 -->
+    <circle cx="268" cy="18" r="16" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+    <text x="268" y="23" class="val" text-anchor="middle">5</text>
+    <path d="M 284 18 L 310 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- 6 -->
+    <circle cx="330" cy="18" r="16" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+    <text x="330" y="23" class="val" text-anchor="middle">6</text>
+    <path d="M 346 18 L 376 18" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+
+    <!-- nullptr (fast stops here!) -->
+    <rect x="380" y="4" width="66" height="28" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+    <text x="413" y="22" class="mono-a" text-anchor="middle">nullptr</text>
+
+    <text x="206" y="62" class="mono-t" text-anchor="middle">▲ slow 停在 [4]</text>
+    <text x="413" y="62" class="mono-a" text-anchor="middle">▲ fast 越界为空</text>
+    <text x="228" y="92" class="note" text-anchor="middle">fast == nullptr 触发退出 → 返回第 2 个中点（下中点）4</text>
+  </g>
+
+  <!-- ==================== BOTTOM PANEL: LOWER MID VS UPPER MID ==================== -->
+  <rect x="32" y="366" width="1056" height="198" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="366" width="8" height="198" rx="4" fill="#b45309"/>
+  <text x="56" y="394" class="sec-a">2. 面试高频追问：偶数链表想要「上中点（第 1 个中点）」还是「下中点（第 2 个中点）」？</text>
+
+  <!-- Card A: Lower Mid (LC 876) -->
+  <rect x="56" y="412" width="496" height="134" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="70" y="422" width="232" height="22" rx="11" fill="#165e5a"/>
+  <text x="186" y="437" class="badge-w" text-anchor="middle">下中点（LC 876 本题 · 返回第 2 个）</text>
+  <text x="316" y="437" class="mono-t">[1,2,3,4] → 返回 3</text>
+  <text x="72" y="470" class="mono">ListNode *slow = head, *fast = head;</text>
+  <text x="72" y="492" class="mono-t" style="font-size:11px">while (fast &amp;&amp; fast-&gt;next) { slow = slow-&gt;next; fast = fast-&gt;next-&gt;next; }</text>
+  <text x="72" y="518" class="note">• 初始同步起跑，天然兼容空链表（无需额外 if (!head) 特判）</text>
+  <text x="72" y="536" class="note">• 适用场景：LC 876 原题、需要直接拿后半段起点的场景</text>
+
+  <!-- Card B: Upper Mid (Merge Sort / Palindrome) -->
+  <rect x="568" y="412" width="498" height="134" rx="10" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <rect x="582" y="422" width="244" height="22" rx="11" fill="#b45309"/>
+  <text x="704" y="437" class="badge-w" text-anchor="middle">上中点（归并/回文常用 · 返回第 1 个）</text>
+  <text x="840" y="437" class="mono-a">[1,2,3,4] → 返回 2</text>
+  <text x="584" y="470" class="mono">if (!head) return nullptr;</text>
+  <text x="584" y="492" class="mono-a">ListNode *slow = head, *fast = head-&gt;next; // 让 fast 抢跑 1 步！</text>
+  <text x="584" y="518" class="note">• 循环条件照旧写 while (fast &amp;&amp; fast-&gt;next)，代码几乎零改动</text>
+  <text x="584" y="536" class="note">• 适用场景：LC 148 链表归并排序（方便直接 slow-&gt;next = nullptr 断链）</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="578" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="603" class="foot">一句话口诀：要下中点，fast 和 slow 同起跑；要上中点，让 fast 先抢跑一步（head-&gt;next）——循环条件永远是 while (fast &amp;&amp; fast-&gt;next)！</text>
+</svg>

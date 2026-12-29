@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="642" viewBox="0 0 1120 642" role="img" aria-labelledby="title desc">
+  <title id="title">链表分割（牛客 CM11 / LeetCode 86）：双虚拟头节点分流与成环死循环陷阱</title>
+  <desc id="desc">上半部分以 [1, 4, 3, 2, 5, 2], x = 3 为例演示如何用 smallDummy 和 largeDummy 两个虚拟头节点将原链表保序拆分成小于 x 和大于等于 x 两条子链，再首尾拼接并封口；下半部分重点图解忘记写 largeTail-&gt;next = nullptr 时节点 5 的旧指针如何回指节点 2 酿成死循环，以及三种极端空边界的天然免疫证明。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-r { font-weight: 700; font-size: 16px; fill: #b91c1c; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #ffffff; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="642" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">链表分割（牛客 CM11 / LC 86）：双虚拟头节点分流与成环陷阱</text>
+  <text x="32" y="68" class="sub">核心套路「一分二，再合一」：按 val &lt; x 拆进两条带哨兵的子链保序尾插，最后对接两链并务必切断大链尾指针防成环！</text>
+
+  <!-- ==================== TOP PANEL: DUAL DUMMY PARTITION ==================== -->
+  <rect x="32" y="90" width="1056" height="278" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="278" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. 双虚拟头节点「双轨分流 + 尾接封口」（示例：head = [1, 4, 3, 2, 5, 2], x = 3）</text>
+
+  <!-- Original list pill bar -->
+  <rect x="56" y="134" width="444" height="64" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="72" y="154" class="idx">原链表（青色 &lt; 3，橙色 ≥ 3，注意原链中 5 的 next 指向末尾的 2！）</text>
+  <g transform="translate(72,164)">
+    <circle cx="16" cy="14" r="13" fill="#165e5a"/><text x="16" y="19" class="val-w" style="font-size:13px" text-anchor="middle">1</text>
+    <path d="M 29 14 L 54 14" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-s)"/>
+    <circle cx="70" cy="14" r="13" fill="#b45309"/><text x="70" y="19" class="val-w" style="font-size:13px" text-anchor="middle">4</text>
+    <path d="M 83 14 L 108 14" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-s)"/>
+    <circle cx="124" cy="14" r="13" fill="#b45309"/><text x="124" y="19" class="val-w" style="font-size:13px" text-anchor="middle">3</text>
+    <path d="M 137 14 L 162 14" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-s)"/>
+    <circle cx="178" cy="14" r="13" fill="#165e5a"/><text x="178" y="19" class="val-w" style="font-size:13px" text-anchor="middle">2</text>
+    <path d="M 191 14 L 216 14" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-s)"/>
+    <circle cx="232" cy="14" r="13" fill="#b45309" stroke="#dc2626" stroke-width="1.8"/><text x="232" y="19" class="val-w" style="font-size:13px" text-anchor="middle">5</text>
+    <path d="M 245 14 L 270 14" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+    <circle cx="286" cy="14" r="13" fill="#165e5a" stroke="#dc2626" stroke-width="1.8"/><text x="286" y="19" class="val-w" style="font-size:13px" text-anchor="middle">2</text>
+    <path d="M 299 14 L 324 14" stroke="#475569" stroke-width="1.4" marker-end="url(#arr-s)"/>
+    <text x="344" y="18" class="idx" text-anchor="middle">null</text>
+  </g>
+
+  <!-- Step 2: Two parallel tracks -->
+  <rect x="56" y="210" width="444" height="142" rx="10" fill="#f4faf9" stroke="#9ec7c3"/>
+  <text x="72" y="232" class="mono-t">① 遍历原链，按 val &lt; 3 分别保序尾插进两条子链：</text>
+
+  <!-- Small track -->
+  <g transform="translate(72,248)">
+    <rect x="0" y="0" width="84" height="30" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="42" y="19" class="mono-t" text-anchor="middle">smallDummy</text>
+    <path d="M 84 15 L 114 15" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <circle cx="132" cy="15" r="15" fill="#165e5a"/><text x="132" y="20" class="val-w" text-anchor="middle">1</text>
+    <path d="M 147 15 L 177 15" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <circle cx="195" cy="15" r="15" fill="#165e5a"/><text x="195" y="20" class="val-w" text-anchor="middle">2</text>
+    <path d="M 210 15 L 240 15" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <circle cx="258" cy="15" r="15" fill="#165e5a" stroke="#0f4c49" stroke-width="2"/><text x="258" y="20" class="val-w" text-anchor="middle">2</text>
+    <text x="342" y="19" class="mono-t" text-anchor="middle">← smallTail</text>
+  </g>
+
+  <!-- Large track -->
+  <g transform="translate(72,302)">
+    <rect x="0" y="0" width="84" height="30" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="42" y="19" class="mono-a" text-anchor="middle">largeDummy</text>
+    <path d="M 84 15 L 114 15" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <circle cx="132" cy="15" r="15" fill="#b45309"/><text x="132" y="20" class="val-w" text-anchor="middle">4</text>
+    <path d="M 147 15 L 177 15" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <circle cx="195" cy="15" r="15" fill="#b45309"/><text x="195" y="20" class="val-w" text-anchor="middle">3</text>
+    <path d="M 210 15 L 240 15" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <circle cx="258" cy="15" r="15" fill="#b45309" stroke="#dc2626" stroke-width="2"/><text x="258" y="20" class="val-w" text-anchor="middle">5</text>
+    <text x="342" y="19" class="mono-a" text-anchor="middle">← largeTail</text>
+  </g>
+
+  <!-- Arrow from Left to Right Result -->
+  <path d="M 504 244 L 534 244" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+
+  <!-- Right: Spliced final chain -->
+  <rect x="538" y="134" width="530" height="218" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="554" y="146" width="234" height="22" rx="11" fill="#165e5a"/>
+  <text x="671" y="161" class="badge-w" text-anchor="middle">② 拼接两链 + 封死大链尾节点</text>
+
+  <text x="554" y="192" class="mono-t">smallTail-&gt;next = largeDummy.next;  // 2 接上 4</text>
+  <text x="554" y="212" class="mono-r">largeTail-&gt;next = nullptr;          // 5 必须断尾！</text>
+
+  <g transform="translate(556,256)">
+    <!-- 1 -->
+    <circle cx="16" cy="16" r="16" fill="#165e5a"/><text x="16" y="21" class="val-w" text-anchor="middle">1</text>
+    <text x="16" y="48" class="mono-t" text-anchor="middle">返回头</text>
+    <path d="M 32 16 L 56 16" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <!-- 2 -->
+    <circle cx="74" cy="16" r="16" fill="#165e5a"/><text x="74" y="21" class="val-w" text-anchor="middle">2</text>
+    <path d="M 90 16 L 114 16" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <!-- 2 (smallTail) -->
+    <circle cx="132" cy="16" r="16" fill="#165e5a"/><text x="132" y="21" class="val-w" text-anchor="middle">2</text>
+    <text x="132" y="48" class="idx" text-anchor="middle">smallTail</text>
+
+    <!-- Splice link -->
+    <path d="M 148 16 L 194 16" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+    <text x="171" y="6" class="mono-t" text-anchor="middle">拼接</text>
+
+    <!-- 4 -->
+    <circle cx="212" cy="16" r="16" fill="#b45309"/><text x="212" y="21" class="val-w" text-anchor="middle">4</text>
+    <path d="M 228 16 L 252 16" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <!-- 3 -->
+    <circle cx="270" cy="16" r="16" fill="#b45309"/><text x="270" y="21" class="val-w" text-anchor="middle">3</text>
+    <path d="M 286 16 L 310 16" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <!-- 5 (largeTail) -->
+    <circle cx="328" cy="16" r="16" fill="#b45309"/><text x="328" y="21" class="val-w" text-anchor="middle">5</text>
+    <text x="328" y="48" class="idx" text-anchor="middle">largeTail</text>
+
+    <!-- Null seal link -->
+    <path d="M 344 16 L 392 16" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arr-r)"/>
+    <text x="368" y="6" class="mono-r" text-anchor="middle">封口</text>
+    <rect x="396" y="2" width="66" height="28" rx="6" fill="#ffffff" stroke="#dc2626" stroke-width="1.6"/>
+    <text x="429" y="20" class="mono-r" text-anchor="middle">nullptr</text>
+  </g>
+  <text x="554" y="336" class="note">最终返回 smallDummy.next → [1, 2, 2, 4, 3, 5]（左右相对顺序完全保持！）</text>
+
+  <!-- ==================== BOTTOM PANEL: CYCLE TRAP + EDGE CASES ==================== -->
+  <rect x="32" y="384" width="1056" height="190" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="32" y="384" width="8" height="190" rx="4" fill="#dc2626"/>
+  <text x="56" y="412" class="sec-r">2. 头号致命陷阱：为什么漏写 largeTail-&gt;next = nullptr 会瞬间「成环死循环」？</text>
+
+  <!-- Left: Cycle visualization -->
+  <rect x="56" y="428" width="540" height="130" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="72" y="450" class="mono-r">❌ 若忘记置空 largeTail-&gt;next，节点 [5] 仍保留原链指向第 2 个 [2] 的旧指针：</text>
+
+  <g transform="translate(80,470)">
+    <circle cx="16" cy="16" r="15" fill="#165e5a"/><text x="16" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 31 16 L 56 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <circle cx="72" cy="16" r="15" fill="#165e5a"/><text x="72" y="21" class="val-w" text-anchor="middle">2</text>
+    <path d="M 87 16 L 112 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <circle cx="128" cy="16" r="15" fill="#165e5a" stroke="#dc2626" stroke-width="2"/><text x="128" y="21" class="val-w" text-anchor="middle">2</text>
+    <path d="M 143 16 L 178 16" stroke="#dc2626" stroke-width="2" marker-end="url(#arr-r)"/>
+    <circle cx="194" cy="16" r="15" fill="#b45309" stroke="#dc2626" stroke-width="1.6"/><text x="194" y="21" class="val-w" text-anchor="middle">4</text>
+    <path d="M 209 16 L 234 16" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+    <circle cx="250" cy="16" r="15" fill="#b45309" stroke="#dc2626" stroke-width="1.6"/><text x="250" y="21" class="val-w" text-anchor="middle">3</text>
+    <path d="M 265 16 L 290 16" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+    <circle cx="306" cy="16" r="15" fill="#b45309" stroke="#dc2626" stroke-width="2.2"/><text x="306" y="21" class="val-w" text-anchor="middle">5</text>
+
+    <!-- Deadly back-edge 5 -> 2 -->
+    <path d="M 306 32 C 306 66, 128 66, 128 34" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#arr-r)"/>
+    <rect x="148" y="48" width="144" height="18" rx="4" fill="#fee2e2" stroke="#fca5a5"/>
+    <text x="220" y="61" class="mono-r" text-anchor="middle">旧指针回指 → 死循环!</text>
+
+    <text x="412" y="14" class="mono-r" text-anchor="middle">环：2→4→3→5→2…</text>
+    <text x="412" y="34" class="note" text-anchor="middle">评测机遍历输出时</text>
+    <text x="412" y="52" class="mono-r" text-anchor="middle">直接 TLE / MLE！</text>
+  </g>
+
+  <!-- Right: 3 Extreme Boundaries -->
+  <rect x="614" y="428" width="454" height="130" rx="10" fill="#f2f9f8" stroke="#9ec7c3"/>
+  <text x="630" y="450" class="head">双哨兵如何无分支通吃 3 种极端空边界？</text>
+  <text x="630" y="476" class="note">① <tspan class="mono-t">空链表 pHead == null</tspan>：smallDummy.next = null → 返回 null ✅</text>
+  <text x="630" y="502" class="note">② <tspan class="mono-t">全部节点 &lt; x</tspan>：largeDummy.next 为 null，smallTail 顺手封尾 ✅</text>
+  <text x="630" y="528" class="note">③ <tspan class="mono-t">全部节点 ≥ x</tspan>：smallTail 就是 smallDummy，直接接上大链头 ✅</text>
+  <text x="630" y="549" class="idx">注：相比无哨兵四指针写法，彻底省掉所有空链 if/else 特判！</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="588" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="613" class="foot">跨题呼应：LC 21 是「二合一」拉拉链，本题是「一分二再合一」双轨分流——两者同样用栈上虚拟头节点，实现 O(n) 时间与 O(1) 原地空间！</text>
+</svg>

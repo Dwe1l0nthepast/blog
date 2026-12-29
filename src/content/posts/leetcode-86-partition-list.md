@@ -12,7 +12,9 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
-  order: 8
+  group: 链表
+  groupOrder: 2
+  order: 4
 description: 哨兵尾插法双子星之二！围绕牛客 CM11「链表分割」（对应 LeetCode 86 分隔链表），保留初版双哨兵 AC 代码并升级为栈上双哨兵零泄漏规范版，深入图解「一分二再合一」保序分流机制，重点拆解漏写 largeTail->next = nullptr 引发的成环死循环陷阱、三种空边界零特判证明以及相比无哨兵四指针写法的巨大优势。
 ---
 

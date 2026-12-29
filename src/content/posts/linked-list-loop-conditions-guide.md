@@ -12,7 +12,9 @@ tags:
   - C++
 series:
   name: 数据结构与算法刷题
-  order: 10
+  group: 链表
+  groupOrder: 2
+  order: 7
 description: 写链表题总在 while (cur)、while (cur->next) 与 while (cur && cur->next) 之间犹豫踩坑？本文彻底抛弃死记硬背，提出「先写循环体、按最远解引用层级反推条件」的防崩溃铁律，并从退出落位语义、10 道高频链表题全谱系（涵盖 LC 203/876/21/86/234/206/19/24/141/160）、0/1/2 极小用例验算法与栈上哨兵降维原则四个维度系统拆解。
 ---
 

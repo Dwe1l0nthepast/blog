@@ -12,6 +12,8 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
+  group: 数组
+  groupOrder: 1
   order: 4
 description: 顺序表经典双指针三连压轴题！围绕 LeetCode 88（合并两个有序数组），剖析为何正向归并会踩踏未读数据而逆向三指针能达成 O(m+n) 时间、O(1) 原地空间，用一行数学不变量严格证明 idx 永不覆盖 pos1，并对比保留初版双 while 写法与规范单 while 精简版。
 ---

@@ -12,6 +12,8 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
+  group: 数组
+  groupOrder: 1
   order: 3
 description: 顺序表经典双指针三连之二！围绕 LeetCode 27（移除元素），完整保留初版代码并给出范围 for 精简规范版，图解对比「同向快慢指针（保序）」与「相向双指针尾部补洞（最少赋值）」两种 O(n) 原地解法，并厘清它与 LC 26 返回 slow vs slow+1 的区间差异。
 ---

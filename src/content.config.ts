@@ -27,6 +27,8 @@ const posts = defineCollection({
           z.object({
             name: z.string(),
             order: z.number().default(1),
+            group: z.string().optional(),
+            groupOrder: z.number().optional(),
           }),
         ])
         .optional(),

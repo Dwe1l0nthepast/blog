@@ -49,6 +49,15 @@ const baseUrl = import.meta.env.BASE_URL.replace(/\/+$/, "");
                 <h2 class="text-foreground group-hover:text-accent mt-2 text-lg font-bold transition-colors">
                   {series.name}
                 </h2>
+                {series.groups.length > 0 && (
+                  <div class="mt-2.5 flex flex-wrap gap-1.5">
+                    {series.groups.map(group => (
+                      <span class="border-border/60 bg-background/80 text-muted-foreground rounded border px-2 py-0.5 text-[11px]">
+                        {group.name} · {group.count}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div class="text-muted-foreground mt-3 flex items-center justify-between text-xs">
                   <span>
                     最近更新:{" "}

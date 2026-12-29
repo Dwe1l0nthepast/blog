@@ -49,7 +49,7 @@ dist/                   ← 构建产物（git 已跟踪）
 | `featured` | boolean | ❌ | 是否为精选文章 |
 | `draft` | boolean | ❌ | 设为 `true` 则不发布 |
 | `tags` | string[] | ❌ | 标签数组，默认 `["others"]` |
-| `series` | string \| { name: string, order?: number } | ❌ | 所属专栏系列，如 `name: 计算机底层与设计哲学` |
+| `series` | string \| { name: string, order?: number, group?: string, groupOrder?: number } | ❌ | 所属专栏系列（支持可选二级分组 `group` 与分组排序 `groupOrder`，如 `数组`、`链表`、`树`、`排序`） |
 | `ogImage` | string \| image | ❌ | 自定义 OG 图片 |
 | `canonicalURL` | string | ❌ | 规范链接 |
 | `hideEditPost` | boolean | ❌ | 隐藏「编辑此文」按钮 |

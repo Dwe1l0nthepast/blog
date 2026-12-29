@@ -12,7 +12,9 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
-  order: 11
+  group: 链表
+  groupOrder: 2
+  order: 5
 description: 单链表面试出镜率第一的母题！围绕 LeetCode 206（反转链表），保留初版三指针迭代 AC 代码并从「原地倒转箭头」与「单链表头插法」双重视角拆解四步曲，用解引用反推法验证循环与返回值边界，同时深入图解递归解法的 head->next->next = head 回溯本质与漏断尾酿成双向死环的经典陷阱。
 ---
 

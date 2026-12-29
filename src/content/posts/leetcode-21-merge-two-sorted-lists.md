@@ -12,7 +12,9 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
-  order: 7
+  group: 链表
+  groupOrder: 2
+  order: 3
 description: 数组归并 LC 88 的链表姊妹题！围绕 LeetCode 21（合并两个有序链表），保留初版 AC 代码并给出栈上哨兵 + 稳定归并（<=）的工程规范版，图解「拉拉链」正向归并与链表独有的 O(1) 整段尾接优势，同时补充递归写法对照与跨题底层剖析。
 ---
 

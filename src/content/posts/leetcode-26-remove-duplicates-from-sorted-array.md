@@ -12,6 +12,8 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
+  group: 数组
+  groupOrder: 1
   order: 2
 description: 顺序表经典双指针三连之一！围绕 LeetCode 26（删除有序数组中的重复项），图解同向快慢指针的三段式循环不变量 [0..slow]，完整保留初版 AC 代码并给出防御性规范重构，进一步一行推广到「最多保留 k 个重复项」（LeetCode 80）的通用去重模板。
 ---

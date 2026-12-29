@@ -12,7 +12,9 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
-  order: 6
+  group: 链表
+  groupOrder: 2
+  order: 2
 description: 链表快慢指针经典入门题！围绕 LeetCode 876（链表的中间结点），保留初版 AC 代码并从奇偶长度终态严格推导为什么循环条件必须写 while (fast && fast->next)，进一步梳理面试必考变体——偶数链表求「下中点（LC 876）」与「上中点（LC 148 归并排序 / LC 234 回文链表）」的一行切换模板。
 ---
 

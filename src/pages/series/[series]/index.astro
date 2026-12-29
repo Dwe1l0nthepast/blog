@@ -6,7 +6,11 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import Card from "@/components/Card.astro";
-import { getUniqueSeries, getPostsBySeries } from "@/utils/getSeries";
+import {
+  getUniqueSeries,
+  getPostsBySeries,
+  getGroupedPostsBySeries,
+} from "@/utils/getSeries";
 import config from "@/config";
 
 export async function getStaticPaths() {
@@ -15,17 +19,20 @@ export async function getStaticPaths() {
 
   return seriesList.map(series => {
     const seriesPosts = getPostsBySeries(posts, series.name);
+    const seriesGroups = getGroupedPostsBySeries(posts, series.name);
     return {
       params: { series: series.slug },
       props: {
         seriesName: series.name,
         posts: seriesPosts,
+        groups: seriesGroups,
       },
     };
   });
 }
 
-const { seriesName, posts } = Astro.props;
+const { seriesName, posts, groups } = Astro.props;
+const hasGroups = groups.length > 0;
 ---
 
 <Layout title={`专栏：${seriesName} | ${config.site.title}`}>
@@ -35,12 +42,153 @@ const { seriesName, posts } = Astro.props;
 
   <Main
     pageTitle={`专栏：${seriesName}`}
-    pageDesc={`收录于《${seriesName}》专题的系列文章（共 ${posts.length} 篇）。`}
+    pageDesc={hasGroups
+      ? `收录于《${seriesName}》专题的系列文章（共 ${groups.length} 个子专题 · ${posts.length} 篇）。`
+      : `收录于《${seriesName}》专题的系列文章（共 ${posts.length} 篇）。`}
   >
-    <ul>
-      {posts.map(post => <Card {...post} />)}
-    </ul>
+    {
+      hasGroups ? (
+        <div data-series-filter-root>
+          <div
+            class="border-border/60 mb-8 flex flex-wrap items-center gap-2 border-b pb-4"
+            role="tablist"
+            aria-label="专栏子专题筛选"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-group-filter="all"
+              class="series-filter-btn border-accent bg-accent text-accent-foreground cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium transition-colors"
+            >
+              全部 ({posts.length})
+            </button>
+            {groups.map(group => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-group-filter={group.slug}
+                class="series-filter-btn border-border/70 bg-background text-foreground/80 hover:border-accent hover:text-accent cursor-pointer rounded-full border px-3.5 py-1 text-xs font-medium transition-colors"
+              >
+                {group.name} ({group.count})
+              </button>
+            ))}
+          </div>
+
+          <div class="space-y-10">
+            {groups.map(group => (
+              <section
+                id={`group-${group.slug}`}
+                data-series-group={group.slug}
+                class="scroll-mt-20"
+              >
+                <div class="border-border/60 mb-3 flex items-baseline justify-between border-b pb-2">
+                  <h2 class="text-foreground flex items-center gap-2 text-lg font-bold">
+                    <span
+                      class="bg-accent inline-block h-4 w-1 rounded-full"
+                      aria-hidden="true"
+                    />
+                    <span>{group.name}</span>
+                  </h2>
+                  <span class="text-muted-foreground font-mono text-xs">
+                    共 {group.count} 篇
+                  </span>
+                </div>
+                <ul>
+                  {group.posts.map(post => (
+                    <Card {...post} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <ul>
+          {posts.map(post => (
+            <Card {...post} />
+          ))}
+        </ul>
+      )
+    }
   </Main>
 
   <Footer />
 </Layout>
+
+<script>
+  const ACTIVE_CLASSES = [
+    "border-accent",
+    "bg-accent",
+    "text-accent-foreground",
+  ];
+  const INACTIVE_CLASSES = [
+    "border-border/70",
+    "bg-background",
+    "text-foreground/80",
+    "hover:border-accent",
+    "hover:text-accent",
+  ];
+
+  function initSeriesGroupFilter() {
+    const root = document.querySelector<HTMLElement>(
+      "[data-series-filter-root]"
+    );
+    if (!root || root.dataset.bound === "1") return;
+    root.dataset.bound = "1";
+
+    const buttons = Array.from(
+      root.querySelectorAll<HTMLButtonElement>("[data-group-filter]")
+    );
+    const sections = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-series-group]")
+    );
+
+    const applyFilter = (target: string, updateHash: boolean) => {
+      const validTarget =
+        target === "all" ||
+        sections.some(sec => sec.dataset.seriesGroup === target)
+          ? target
+          : "all";
+
+      for (const btn of buttons) {
+        const isActive = btn.dataset.groupFilter === validTarget;
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.classList.toggle(ACTIVE_CLASSES[0], isActive);
+        btn.classList.toggle(ACTIVE_CLASSES[1], isActive);
+        btn.classList.toggle(ACTIVE_CLASSES[2], isActive);
+        for (const cls of INACTIVE_CLASSES) {
+          btn.classList.toggle(cls, !isActive);
+        }
+      }
+
+      for (const sec of sections) {
+        sec.hidden =
+          validTarget !== "all" && sec.dataset.seriesGroup !== validTarget;
+      }
+
+      if (updateHash) {
+        const nextUrl =
+          validTarget === "all"
+            ? `${window.location.pathname}${window.location.search}`
+            : `${window.location.pathname}${window.location.search}#group-${encodeURIComponent(validTarget)}`;
+        window.history.replaceState(null, "", nextUrl);
+      }
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener("click", () => {
+        applyFilter(btn.dataset.groupFilter ?? "all", true);
+      });
+    }
+
+    const rawHash = window.location.hash.replace(/^#/, "");
+    if (rawHash.startsWith("group-")) {
+      const slugFromHash = decodeURIComponent(rawHash.slice("group-".length));
+      applyFilter(slugFromHash, false);
+    }
+  }
+
+  document.addEventListener("astro:page-load", initSeriesGroupFilter);
+</script>

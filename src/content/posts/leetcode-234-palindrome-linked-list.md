@@ -12,7 +12,9 @@ tags:
   - LeetCode
 series:
   name: 数据结构与算法刷题
-  order: 9
+  group: 链表
+  groupOrder: 2
+  order: 6
 description: 单链表综合实战名题！围绕牛客 OR36「链表的回文结构」（对应 LeetCode 234 回文链表），保留初版 O(n) 时间 O(1) 空间三板斧 AC 代码，深入图解不额外断链时反转后半段形成的「Y 字形拓扑」，讲透为什么比对阶段必须写 while (p2 != nullptr) 而绝不能写 while (p1 != nullptr)，并给出模块化抽取与返回前无损恢复原链表的面试满分规范版。
 ---
 

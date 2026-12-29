@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title desc">
+  <title id="title">一段 C# 代码如何变成机器码：.NET 两阶段编译与 CLR 运行时全景</title>
+  <desc id="desc">展示遵循 CLI、CTS、CLS 规范的 C#、F#、VB.NET 源码如何经由 Roslyn 编译器生成包含 IL 中间语言与 Metadata 元数据的程序集 Assembly，再分别通过默认 RyuJIT 即时编译路径或 Native AOT 提前编译路径生成本地机器码，并由 CLR 运行时底座（分代 GC、BCL 基类库、类型安全验证与 P/Invoke 互操作）提供支撑。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 23px; fill: #203749; }
+    .sub { font-size: 14px; fill: #485e6c; }
+    .sec { font-weight: 700; font-size: 15px; fill: #203749; }
+    .sec-p { font-weight: 700; font-size: 14.5px; fill: #6d28d9; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-a { font-weight: 700; font-size: 14.5px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="630" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">一段 C# 代码如何跑起来？.NET 两阶段编译与 CLR 运行时全景</text>
+  <text x="32" y="65" class="sub">先编译为平台无关的「IL + Metadata 程序集」，再按需走 RyuJIT 即时编译或 Native AOT 提前编译生成原生机器码</text>
+
+  <!-- ==================== STAGE 1: SOURCE + ROSLYN + ASSEMBLY ==================== -->
+  <rect x="32" y="88" width="1056" height="148" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="32" y="88" width="8" height="148" rx="4" fill="#6d28d9"/>
+  <text x="54" y="114" class="sec-p">第一阶段：编译期（开发机 / CI 构建阶段）</text>
+  <text x="348" y="114" class="small">遵循 CLI (ECMA-335) 标准 · 共享 CTS 通用类型系统与 CLS 跨语言规范</text>
+
+  <!-- Source Languages -->
+  <rect x="54" y="130" width="206" height="88" rx="10" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.4"/>
+  <text x="157" y="152" class="mono" text-anchor="middle">高级语言源码</text>
+  <rect x="68" y="164" width="66" height="24" rx="6" fill="#6d28d9"/>
+  <text x="101" y="180" class="badge-w" text-anchor="middle">C# ★</text>
+  <rect x="140" y="164" width="46" height="24" rx="6" fill="#7c3aed" opacity="0.75"/>
+  <text x="163" y="180" class="badge-w" text-anchor="middle">F#</text>
+  <rect x="192" y="164" width="56" height="24" rx="6" fill="#7c3aed" opacity="0.55"/>
+  <text x="220" y="180" class="badge-w" text-anchor="middle">VB.NET</text>
+  <text x="157" y="206" class="small" text-anchor="middle">.cs / .fs / .vb + .csproj</text>
+
+  <path d="M 260 174 L 298 174" stroke="#6d28d9" stroke-width="2.2" marker-end="url(#arr-p)"/>
+
+  <!-- Roslyn Compiler -->
+  <rect x="304" y="130" width="290" height="88" rx="10" fill="#eff6ff" stroke="#0369a1" stroke-width="1.5"/>
+  <rect x="318" y="140" width="144" height="22" rx="11" fill="#0369a1"/>
+  <text x="390" y="155" class="badge-w" text-anchor="middle">Roslyn 编译器平台</text>
+  <text x="470" y="155" class="small">开源 · C# 自举编写</text>
+  <text x="318" y="182" class="small">• 词法/语法树 (AST) + 语义分析全开放 API</text>
+  <text x="318" y="202" class="small">• 驱动 IDE 智能补全、Analyzers 与源生成器</text>
+
+  <path d="M 594 174 L 632 174" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+
+  <!-- Assembly Artifact -->
+  <rect x="638" y="130" width="430" height="88" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <rect x="652" y="140" width="218" height="22" rx="11" fill="#165e5a"/>
+  <text x="761" y="155" class="badge-w" text-anchor="middle">Assembly 程序集 (.dll / .exe)</text>
+  <text x="880" y="155" class="small">一次编译 · 平台无关</text>
+
+  <rect x="652" y="170" width="194" height="38" rx="7" fill="#ffffff" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="749" y="187" class="mono" text-anchor="middle">IL / CIL 中间语言</text>
+  <text x="749" y="202" class="small" text-anchor="middle">基于栈的虚拟字节码指令</text>
+
+  <rect x="858" y="170" width="196" height="38" rx="7" fill="#ffffff" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="956" y="187" class="mono" text-anchor="middle">Metadata 元数据</text>
+  <text x="956" y="202" class="small" text-anchor="middle">类/方法自描述（无需 .h 文件）</text>
+
+  <!-- Split Arrows down to Stage 2 -->
+  <path d="M 760 218 L 760 246 L 340 246 L 340 264" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <path d="M 940 218 L 940 246 L 860 246 L 860 264" fill="none" stroke="#b45309" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+
+  <!-- ==================== STAGE 2 LEFT: JIT / CORECLR ==================== -->
+  <rect x="32" y="270" width="606" height="174" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.6"/>
+  <rect x="32" y="270" width="8" height="174" rx="4" fill="#165e5a"/>
+  <rect x="54" y="284" width="160" height="24" rx="12" fill="#165e5a"/>
+  <text x="134" y="300" class="badge-w" text-anchor="middle">路径 A：默认 JIT 模式</text>
+  <text x="226" y="301" class="sec-t">CoreCLR 运行时动态编译（绝大多数场景默认）</text>
+
+  <rect x="54" y="320" width="144" height="72" rx="9" fill="#eef8f6" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="126" y="344" class="mono" text-anchor="middle">① 类加载与验证</text>
+  <text x="126" y="364" class="small" text-anchor="middle">读取 Metadata</text>
+  <text x="126" y="381" class="small" text-anchor="middle">构建方法表与类型安全</text>
+
+  <path d="M 198 356 L 222 356" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <rect x="228" y="320" width="212" height="72" rx="9" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="334" y="342" class="mono" text-anchor="middle">② RyuJIT 即时编译器</text>
+  <text x="334" y="362" class="small" text-anchor="middle">分层编译 (Tiered Compilation)</text>
+  <text x="334" y="380" class="small" text-anchor="middle">+ 动态 PGO 热点深度优化</text>
+
+  <path d="M 440 356 L 464 356" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+  <rect x="470" y="320" width="150" height="72" rx="9" fill="#1e293b"/>
+  <text x="545" y="346" class="badge-w" text-anchor="middle" style="font-size:13px;">③ 原生机器码</text>
+  <text x="545" y="366" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#cbd5e1;">x64 / ARM64</text>
+  <text x="545" y="382" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#94a3b8;">缓存复用·越跑越快</text>
+
+  <text x="54" y="424" class="small">特点：完整支持动态反射与动态加载；运行时针对实际硬件指令集 (AVX/NEON) 与热点路径持续优化，峰值吞吐极强。</text>
+
+  <!-- ==================== STAGE 2 RIGHT: NATIVE AOT ==================== -->
+  <rect x="656" y="270" width="432" height="174" rx="12" fill="#ffffff" stroke="#ebd3b0" stroke-width="1.6"/>
+  <rect x="656" y="270" width="8" height="174" rx="4" fill="#b45309"/>
+  <rect x="678" y="284" width="174" height="24" rx="12" fill="#b45309"/>
+  <text x="765" y="300" class="badge-w" text-anchor="middle">路径 B：Native AOT 模式</text>
+  <text x="862" y="301" class="sec-a">发布期提前编译（可选）</text>
+
+  <rect x="678" y="320" width="172" height="72" rx="9" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <text x="764" y="342" class="mono" text-anchor="middle">ILC 静态编译器</text>
+  <text x="764" y="362" class="small" text-anchor="middle">发布时直接裁剪未用代码</text>
+  <text x="764" y="380" class="small" text-anchor="middle">一步编成目标平台二进制</text>
+
+  <path d="M 850 356 L 876 356" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <rect x="882" y="320" width="188" height="72" rx="9" fill="#1e293b"/>
+  <text x="976" y="346" class="badge-w" text-anchor="middle" style="font-size:13px;">独立原生可执行文件</text>
+  <text x="976" y="366" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#fde68a;">无需安装 .NET Runtime</text>
+  <text x="976" y="382" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#cbd5e1;">毫秒冷启动 · 极低内存</text>
+
+  <text x="678" y="424" class="small">特点：适合云原生微服务、CLI、容器冷启动；限制动态反射。</text>
+
+  <!-- ==================== STAGE 3: CLR SERVICES & BCL BASE ==================== -->
+  <rect x="32" y="464" width="1056" height="142" rx="12" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="52" y="492" class="sec">运行时常驻支撑底座：CLR 核心服务 + BCL 基类库（托管代码的「安全屋」与「弹药库」）</text>
+
+  <rect x="52" y="508" width="244" height="80" rx="9" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="174" y="530" class="mono" text-anchor="middle">分代 GC（垃圾回收器）</text>
+  <text x="174" y="550" class="small" text-anchor="middle">Gen 0 / 1 / 2 + 大对象堆 LOH</text>
+  <text x="174" y="568" class="small" text-anchor="middle">自动管理托管堆 + IDisposable</text>
+
+  <rect x="310" y="508" width="244" height="80" rx="9" fill="#ffffff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="432" y="530" class="mono" text-anchor="middle">BCL 基类库 (System.*)</text>
+  <text x="432" y="550" class="small" text-anchor="middle">集合、I/O、HTTP/Socket、正则</text>
+  <text x="432" y="568" class="small" text-anchor="middle">并发 Task、JSON、加密开箱即用</text>
+
+  <rect x="568" y="508" width="244" height="80" rx="9" fill="#ffffff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="690" y="530" class="mono" text-anchor="middle">线程调度与异步状态机</text>
+  <text x="690" y="550" class="small" text-anchor="middle">高吞吐 ThreadPool 线程池</text>
+  <text x="690" y="568" class="small" text-anchor="middle">支撑 async/await 非阻塞 I/O</text>
+
+  <rect x="826" y="508" width="244" height="80" rx="9" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
+  <text x="948" y="530" class="mono" text-anchor="middle">底层逃生舱与原生互操作</text>
+  <text x="948" y="550" class="small" text-anchor="middle">P/Invoke 直调 C/C++ 动态库</text>
+  <text x="948" y="568" class="small" text-anchor="middle">unsafe 指针 / Span&lt;T&gt; / SIMD</text>
+</svg>

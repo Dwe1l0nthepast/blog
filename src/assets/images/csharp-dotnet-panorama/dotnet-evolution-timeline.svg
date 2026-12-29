@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="590" viewBox="0 0 1120 590" role="img" aria-labelledby="title desc">
+  <title id="title">C# 与 .NET 二十五年演进脉络：从分裂、桥梁到跨平台大一统</title>
+  <desc id="desc">展示 .NET Framework（2002-2019 Windows 独占）、Mono/Xamarin（社区跨平台探索）与 .NET Core（2016-2019 开源跨平台重写）如何通过 .NET Standard 契约过渡，并在 2020 年跳过版本 4 正式合流为统一的现代 .NET 5 至 .NET 11（含 LTS 与 STS 支持节奏）。</desc>
+  <defs>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 23px; fill: #203749; }
+    .sub { font-size: 14px; fill: #485e6c; }
+    .era { font-weight: 700; font-size: 13px; fill: #485e6c; }
+    .sec-a { font-weight: 700; font-size: 14.5px; fill: #b45309; }
+    .sec-p { font-weight: 700; font-size: 14.5px; fill: #6d28d9; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-b { font-weight: 700; font-size: 15.5px; fill: #0369a1; }
+    .node { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .node-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #0369a1; }
+    .node-p { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #6d28d9; }
+    .small { font-size: 11.5px; fill: #526875; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="590" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">C# 与 .NET 二十五年演进脉络：从分裂、桥梁到跨平台大一统</text>
+  <text x="32" y="65" class="sub">为什么版本从 .NET Framework 4.8 和 .NET Core 3.1 直接跳到 .NET 5？一张图看懂三条主线的合流与 LTS/STS 节奏</text>
+
+  <!-- Era column backgrounds -->
+  <rect x="32" y="88" width="388" height="422" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.3"/>
+  <rect x="434" y="88" width="234" height="422" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <rect x="682" y="88" width="406" height="422" rx="12" fill="#f5f8ff" stroke="#93c5fd" stroke-width="1.8"/>
+
+  <!-- Era Headers -->
+  <rect x="48" y="102" width="128" height="24" rx="12" fill="#b45309"/>
+  <text x="112" y="118" class="badge-w" text-anchor="middle">2002 — 2015</text>
+  <text x="188" y="119" class="era">Windows 独占与社区探路期</text>
+
+  <rect x="450" y="102" width="116" height="24" rx="12" fill="#165e5a"/>
+  <text x="508" y="118" class="badge-w" text-anchor="middle">2016 — 2019</text>
+  <text x="576" y="119" class="era">重写与过渡</text>
+
+  <rect x="698" y="102" width="118" height="24" rx="12" fill="#0369a1"/>
+  <text x="757" y="118" class="badge-w" text-anchor="middle">2020 — 至今</text>
+  <text x="828" y="119" class="sec-b">大一统现代 .NET</text>
+
+  <!-- ==================== TRACK 1: .NET FRAMEWORK ==================== -->
+  <rect x="48" y="142" width="588" height="106" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <text x="64" y="165" class="sec-a">路线 ① .NET Framework（仅限 Windows · 深度绑定系统）</text>
+
+  <rect x="64" y="178" width="112" height="54" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  <text x="120" y="198" class="node" text-anchor="middle">Framework 1.0</text>
+  <text x="120" y="218" class="small" text-anchor="middle">2002 · C# 1.0</text>
+
+  <path d="M 176 205 L 194 205" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <rect x="198" y="178" width="116" height="54" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  <text x="256" y="198" class="node" text-anchor="middle">2.0 / 3.5</text>
+  <text x="256" y="218" class="small" text-anchor="middle">泛型 · LINQ</text>
+
+  <path d="M 314 205 L 332 205" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <rect x="336" y="178" width="116" height="54" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  <text x="394" y="198" class="node" text-anchor="middle">4.0 / 4.5</text>
+  <text x="394" y="218" class="small" text-anchor="middle">async / await</text>
+
+  <path d="M 452 205 L 470 205" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+  <rect x="474" y="178" width="146" height="54" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="547" y="198" class="node" text-anchor="middle">4.8 / 4.8.1 (终点)</text>
+  <text x="547" y="218" class="small" text-anchor="middle">仅安全维护·不再迭代</text>
+
+  <!-- ==================== TRACK 2: MONO / XAMARIN ==================== -->
+  <rect x="48" y="264" width="356" height="96" rx="10" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.4"/>
+  <text x="64" y="287" class="sec-p">路线 ② Mono / Xamarin（开源跨平台火种）</text>
+
+  <rect x="64" y="300" width="144" height="46" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="1.3"/>
+  <text x="136" y="319" class="node" text-anchor="middle">Mono (2004 起)</text>
+  <text x="136" y="336" class="small" text-anchor="middle">Linux · Unity 底座</text>
+
+  <path d="M 208 323 L 228 323" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arr-p)"/>
+
+  <rect x="232" y="300" width="156" height="46" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="1.3"/>
+  <text x="310" y="319" class="node" text-anchor="middle">Xamarin (2011)</text>
+  <text x="310" y="336" class="small" text-anchor="middle">iOS / Android 移动端</text>
+
+  <!-- ==================== BRIDGE: .NET STANDARD ==================== -->
+  <rect x="448" y="264" width="204" height="96" rx="10" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <rect x="464" y="276" width="118" height="22" rx="11" fill="#0369a1"/>
+  <text x="523" y="291" class="badge-w" text-anchor="middle">.NET Standard</text>
+  <text x="464" y="318" class="small">1.0 ~ 2.1（API 规范契约）</text>
+  <text x="464" y="336" class="small">并非运行时，用于抹平三方</text>
+  <text x="464" y="352" class="small">类库接口差异的过渡桥梁</text>
+
+  <!-- ==================== TRACK 3: .NET CORE ==================== -->
+  <rect x="48" y="376" width="604" height="114" rx="10" fill="#eef8f6" stroke="#99d5cd" stroke-width="1.5"/>
+  <text x="64" y="400" class="sec-t">路线 ③ .NET Core（开源 · 跨 Windows / Linux / macOS · 云原生高性能重写）</text>
+
+  <rect x="64" y="414" width="166" height="60" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="147" y="435" class="node" text-anchor="middle">2014 开源 · Roslyn</text>
+  <text x="147" y="456" class="small" text-anchor="middle">微软拥抱开源与 Linux</text>
+
+  <path d="M 230 444 L 254 444" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+  <rect x="258" y="414" width="176" height="60" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="346" y="435" class="node" text-anchor="middle">.NET Core 1.0 → 2.1</text>
+  <text x="346" y="456" class="small" text-anchor="middle">2016–2018 · 跨平台落地</text>
+
+  <path d="M 434 444 L 458 444" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+
+  <rect x="462" y="414" width="174" height="60" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="549" y="435" class="node" text-anchor="middle">.NET Core 3.1 (LTS)</text>
+  <text x="549" y="456" class="small" text-anchor="middle">2019 · C# 8 · 成熟定型</text>
+
+  <!-- Convergence arrows into Unified .NET -->
+  <path d="M 404 323 C 426 323, 660 220, 696 184" fill="none" stroke="#6d28d9" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arr-p)"/>
+  <path d="M 636 444 C 668 444, 668 184, 696 184" fill="none" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+
+  <!-- ==================== RIGHT PANEL: UNIFIED MODERN .NET ==================== -->
+  <!-- .NET 5 -->
+  <rect x="700" y="142" width="370" height="58" rx="9" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+  <rect x="712" y="154" width="66" height="22" rx="11" fill="#0369a1"/>
+  <text x="745" y="169" class="badge-w" text-anchor="middle">.NET 5</text>
+  <text x="790" y="169" class="node-b">2020.11 · C# 9 · 正式大一统</text>
+  <text x="714" y="191" class="small">刻意跳过 4 避开 Framework 4.x，合并 Core 与 Mono 生态</text>
+
+  <!-- .NET 6 / 7 -->
+  <rect x="700" y="210" width="370" height="52" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="712" y="224" width="96" height="22" rx="11" fill="#64748b"/>
+  <text x="760" y="239" class="badge-w" text-anchor="middle">.NET 6 / 7</text>
+  <text x="820" y="232" class="node">2021–2022 · C# 10 / 11</text>
+  <text x="820" y="250" class="small">确立每年 11 月发布节奏 · Native AOT 起步</text>
+
+  <!-- .NET 8 / 9 -->
+  <rect x="700" y="272" width="370" height="58" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="712" y="286" width="96" height="22" rx="11" fill="#64748b"/>
+  <text x="760" y="301" class="badge-w" text-anchor="middle">.NET 8 / 9</text>
+  <text x="820" y="294" class="node">2023–2024 · C# 12 / 13</text>
+  <text x="820" y="314" class="small">均已于 2026.11.10 结束支持（.NET 9 起 STS 延至 24 月）</text>
+
+  <!-- .NET 10 LTS -->
+  <rect x="700" y="340" width="370" height="72" rx="10" fill="#f3e8ff" stroke="#6d28d9" stroke-width="2"/>
+  <rect x="712" y="352" width="114" height="24" rx="12" fill="#6d28d9"/>
+  <text x="769" y="368" class="badge-w" text-anchor="middle">.NET 10 · LTS ★</text>
+  <text x="838" y="369" class="node-p">2025.11.11 · 默认 C# 14</text>
+  <text x="714" y="396" class="small">当前生产与学习首选长期支持版（3 年支持至 2028.11.14）</text>
+
+  <!-- .NET 11 STS -->
+  <rect x="700" y="422" width="370" height="72" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+  <rect x="712" y="434" width="114" height="24" rx="12" fill="#165e5a"/>
+  <text x="769" y="450" class="badge-w" text-anchor="middle">.NET 11 · STS</text>
+  <text x="838" y="451" class="node">2026.11.10 · 默认 C# 15</text>
+  <text x="714" y="478" class="small">最新标准支持版（2 年支持至 2028.11.14，与 10 同日止维）</text>
+
+  <!-- Footer Banner -->
+  <rect x="32" y="526" width="1056" height="44" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="553" class="foot" text-anchor="middle">核心记忆：偶数版本 = LTS（3 年长期支持，求稳首选）  |  奇数版本 = STS（2 年标准支持，尝鲜新特性）  |  .NET Framework 为历史遗产</text>
+</svg>

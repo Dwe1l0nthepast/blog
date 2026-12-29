@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">.NET 现代应用框架生态全景：同一底座，六大工程战场</title>
+  <desc id="desc">以分层架构展示统一 .NET 平台底座（C# 语言、CoreCLR/Native AOT 运行时、BCL 基类库、NuGet 与工具链）之上生长出的六大主流应用领域：Web 后端与云原生（ASP.NET Core、SignalR、.NET Aspire）、Web 前端（Blazor）、桌面客户端（WPF、WinForms、WinUI 3、Avalonia）、跨平台移动（.NET MAUI）、数据访问（EF Core、Dapper、ADO.NET）以及游戏/AI/工业上位机（Unity、Godot、ML.NET、Semantic Kernel）。</desc>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 23px; fill: #203749; }
+    .sub { font-size: 14px; fill: #485e6c; }
+    .card-t { font-weight: 700; font-size: 15px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .pill-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .base-t { font-weight: 700; font-size: 15px; fill: #ffffff; }
+    .base-s { font-size: 12px; fill: #e2e8f0; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">.NET 现代应用框架生态全景：一套语言底座，覆盖六大工程战场</text>
+  <text x="32" y="65" class="sub">先认清「应用框架」与「.NET 底座」的分层关系：学完 C# 语言与 BCL，再按目标方向挑一个上层框架深挖</text>
+
+  <!-- ==================== ROW 1 (3 CARDS) ==================== -->
+  <!-- Card 1: Web Backend -->
+  <rect x="32" y="88" width="340" height="162" rx="12" fill="#ffffff" stroke="#0369a1" stroke-width="1.6"/>
+  <rect x="32" y="88" width="340" height="36" rx="12" fill="#0369a1"/>
+  <rect x="32" y="112" width="340" height="12" fill="#0369a1"/>
+  <text x="50" y="111" class="base-t">1. Web 后端与云原生微服务</text>
+  <text x="50" y="148" class="mono">ASP.NET Core  ·  Kestrel</text>
+  <text x="50" y="168" class="small">• Minimal API / Web API / MVC / Razor Pages</text>
+  <text x="50" y="188" class="small">• SignalR（实时 WebSocket 推送）· gRPC</text>
+  <text x="50" y="208" class="small">• .NET Aspire（分布式云原生编排与可观测性）</text>
+  <text x="50" y="232" class="small" style="fill:#0369a1;font-weight:700;">★ 跨平台高性能，后端绝对主力</text>
+
+  <!-- Card 2: Web Frontend -->
+  <rect x="390" y="88" width="340" height="162" rx="12" fill="#ffffff" stroke="#6d28d9" stroke-width="1.6"/>
+  <rect x="390" y="88" width="340" height="36" rx="12" fill="#6d28d9"/>
+  <rect x="390" y="112" width="340" height="12" fill="#6d28d9"/>
+  <text x="408" y="111" class="base-t">2. Web 前端（全栈 C# 开发）</text>
+  <text x="408" y="148" class="mono">Blazor  ·  Razor Components</text>
+  <text x="408" y="168" class="small">• 用 C# + HTML/CSS 写交互式前端组件</text>
+  <text x="408" y="188" class="small">• Blazor Server（服务端渲染 + SignalR 同步）</text>
+  <text x="408" y="208" class="small">• Blazor WebAssembly（浏览器原生跑 .NET）</text>
+  <text x="408" y="232" class="small" style="fill:#6d28d9;font-weight:700;">★ 前后端共用模型与校验代码</text>
+
+  <!-- Card 3: Desktop GUI -->
+  <rect x="748" y="88" width="340" height="162" rx="12" fill="#ffffff" stroke="#165e5a" stroke-width="1.6"/>
+  <rect x="748" y="88" width="340" height="36" rx="12" fill="#165e5a"/>
+  <rect x="748" y="112" width="340" height="12" fill="#165e5a"/>
+  <text x="766" y="111" class="base-t">3. 桌面客户端（GUI）</text>
+  <text x="766" y="148" class="mono">WPF · WinForms · WinUI 3 · Avalonia</text>
+  <text x="766" y="168" class="small">• WinForms：拖拽极快，工控/工具海量存量</text>
+  <text x="766" y="188" class="small">• WPF / WinUI 3：XAML + MVVM 现代 Windows</text>
+  <text x="766" y="208" class="small">• Avalonia UI：社区明星，跨 Win/Linux/macOS</text>
+  <text x="766" y="232" class="small" style="fill:#165e5a;font-weight:700;">★ Windows 桌面体验王者，Avalonia 补齐 Linux</text>
+
+  <!-- ==================== ROW 2 (3 CARDS) ==================== -->
+  <!-- Card 4: Cross-Platform Mobile -->
+  <rect x="32" y="268" width="340" height="152" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <rect x="32" y="268" width="340" height="36" rx="12" fill="#0f766e"/>
+  <rect x="32" y="292" width="340" height="12" fill="#0f766e"/>
+  <text x="50" y="291" class="base-t">4. 跨平台移动与多端应用</text>
+  <text x="50" y="328" class="mono">.NET MAUI（Xamarin 继任者）</text>
+  <text x="50" y="348" class="small">• Multi-platform App UI（C# + XAML）</text>
+  <text x="50" y="368" class="small">• 一套代码构建 Android / iOS / macOS / Windows</text>
+  <text x="50" y="388" class="small">• 支持 Blazor Hybrid 混合嵌入 Web 界面</text>
+  <text x="50" y="408" class="small" style="fill:#0f766e;font-weight:700;">★ 微软官方移动端与多端统一方案</text>
+
+  <!-- Card 5: Data & ORM -->
+  <rect x="390" y="268" width="340" height="152" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="1.6"/>
+  <rect x="390" y="268" width="340" height="36" rx="12" fill="#b45309"/>
+  <rect x="390" y="292" width="340" height="12" fill="#b45309"/>
+  <text x="408" y="291" class="base-t">5. 数据访问与 ORM 生态</text>
+  <text x="408" y="328" class="mono">EF Core  ·  Dapper  ·  ADO.NET</text>
+  <text x="408" y="348" class="small">• EF Core：官方全功能 ORM，强类型 LINQ 查询</text>
+  <text x="408" y="368" class="small">• Dapper：轻量微 ORM，手写 SQL 极致性能</text>
+  <text x="408" y="388" class="small">• ADO.NET：底层数据库连接协议抽象（类 JDBC）</text>
+  <text x="408" y="408" class="small" style="fill:#b45309;font-weight:700;">★ 强类型 LINQ 写法体验极佳</text>
+
+  <!-- Card 6: Game / AI / Industrial -->
+  <rect x="748" y="268" width="340" height="152" rx="12" fill="#ffffff" stroke="#be123c" stroke-width="1.6"/>
+  <rect x="748" y="268" width="340" height="36" rx="12" fill="#be123c"/>
+  <rect x="748" y="292" width="340" height="12" fill="#be123c"/>
+  <text x="766" y="291" class="base-t">6. 游戏引擎、工业控制与 AI</text>
+  <text x="766" y="328" class="mono">Unity · Godot · 上位机 · ML.NET</text>
+  <text x="766" y="348" class="small">• Unity / Godot：手游与独立游戏脚本绝对主力</text>
+  <text x="766" y="368" class="small">• 工业上位机：PLC / 串口 / Modbus / 机器视觉</text>
+  <text x="766" y="388" class="small">• AI：ML.NET · Semantic Kernel / Extensions.AI</text>
+  <text x="766" y="408" class="small" style="fill:#be123c;font-weight:700;">★ 国内游戏与工业自动化需求旺盛</text>
+
+  <!-- ==================== UNIFIED FOUNDATION LAYER ==================== -->
+  <rect x="32" y="440" width="1056" height="72" rx="12" fill="#203749"/>
+  <text x="560" y="467" class="base-t" text-anchor="middle">统一 .NET 平台底座（一次学习，横向通吃以上全部方向）</text>
+  <text x="560" y="492" class="base-s" text-anchor="middle">C# 14 / 15 语言   ·   CLR / CoreCLR / Native AOT 运行时   ·   BCL 基类库 (System.*)   ·   Roslyn 编译器   ·   NuGet 包管理   ·   dotnet CLI / MSBuild</text>
+
+  <!-- ==================== OS & TARGET HARDWARE LAYER ==================== -->
+  <rect x="32" y="526" width="1056" height="50" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="86" y="556" class="card-t">运行目标</text>
+
+  <rect x="172" y="537" width="150" height="28" rx="14" fill="#0369a1"/>
+  <text x="247" y="555" class="pill-w" text-anchor="middle">Windows (x64 / ARM64)</text>
+
+  <rect x="336" y="537" width="186" height="28" rx="14" fill="#165e5a"/>
+  <text x="429" y="555" class="pill-w" text-anchor="middle">Linux (Docker / K8s / 工控)</text>
+
+  <rect x="536" y="537" width="136" height="28" rx="14" fill="#475569"/>
+  <text x="604" y="555" class="pill-w" text-anchor="middle">macOS (Apple Silicon)</text>
+
+  <rect x="686" y="537" width="166" height="28" rx="14" fill="#0f766e"/>
+  <text x="769" y="555" class="pill-w" text-anchor="middle">Android / iOS 移动端</text>
+
+  <rect x="866" y="537" width="202" height="28" rx="14" fill="#6d28d9"/>
+  <text x="967" y="555" class="pill-w" text-anchor="middle">WebAssembly (现代浏览器)</text>
+</svg>

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="474" viewBox="0 0 1120 474" role="img" aria-labelledby="title desc">
+  <title id="title">连续删除陷阱：为什么删完 cur-&gt;next 后 cur 必须留在原地</title>
+  <desc id="desc">以链表 [1, 6, 6, 3]、删除 val = 6 为例，对比删完后无条件后移 cur（导致跳过第二个 6 漏删）与仅在 else 分支后移 cur（留在原地继续复检新接上的 cur-&gt;next）的执行轨迹。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 23px; fill: #203749; }
+    .sub { font-size: 14px; fill: #485e6c; }
+    .sec-r { font-weight: 700; font-size: 16px; fill: #b91c1c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .val-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b91c1c; }
+    .val-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="474" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">高频头号踩坑：删完节点后，为什么 cur 绝对不能立刻后移？</text>
+  <text x="32" y="64" class="sub">测试反例：head = [1, 6, 6, 3], val = 6 —— 当两个目标值相邻出现时，删掉第 1 个 6 后，新接上来的 cur-&gt;next 仍是 6！</text>
+
+  <!-- ==================== LEFT PANEL: WRONG (UNCONDITIONAL MOVE) ==================== -->
+  <rect x="32" y="84" width="516" height="318" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="32" y="84" width="8" height="318" rx="4" fill="#dc2626"/>
+  <text x="54" y="112" class="sec-r">错误写法：把 cur = cur-&gt;next 写在 if 外面</text>
+  <rect x="54" y="124" width="474" height="44" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="68" y="142" class="mono">if (cur-&gt;next-&gt;val == val) cur-&gt;next = cur-&gt;next-&gt;next;</text>
+  <text x="68" y="160" class="mono-r">cur = cur-&gt;next;   // ❌ 无论删没删都往后走一格！</text>
+
+  <!-- Wrong Step 1 -->
+  <text x="54" y="192" class="note">① cur 在 [1]，摘除第 1 个 6，紧接着又强行执行 cur = cur-&gt;next：</text>
+  <g transform="translate(64,238)">
+    <path d="M 52 -2 C 74 -26, 178 -26, 200 -2" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+
+    <rect x="0" y="0" width="60" height="34" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="30" y="22" class="val-t" text-anchor="middle">1</text>
+    <text x="30" y="50" class="idx" text-anchor="middle">原 cur</text>
+
+    <path d="M 60 17 L 90 17" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+
+    <rect x="94" y="0" width="60" height="34" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 2"/>
+    <text x="124" y="22" class="val-r" text-anchor="middle">6</text>
+    <line x1="108" y1="6" x2="140" y2="28" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="124" y="50" class="idx" text-anchor="middle">已摘除</text>
+
+    <path d="M 154 17 L 184 17" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+
+    <rect x="188" y="0" width="64" height="34" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="2.2"/>
+    <text x="220" y="22" class="val-r" text-anchor="middle">6</text>
+    <text x="220" y="50" class="mono-r" text-anchor="middle">▲ 新 cur！</text>
+
+    <path d="M 252 17 L 284 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <rect x="288" y="0" width="60" height="34" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="318" y="22" class="val-t" text-anchor="middle">3</text>
+
+    <path d="M 348 17 L 376 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <text x="404" y="22" class="idx" text-anchor="middle">null</text>
+  </g>
+
+  <!-- Wrong Result -->
+  <rect x="54" y="308" width="474" height="76" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="68" y="330" class="mono-r">灾难后果：cur 直接跳到了第 2 个 [6] 身上！</text>
+  <text x="68" y="350" class="note">下一轮检查的是 cur-&gt;next（也就是 [3]），第 2 个 [6] 本身再也不会被检查。</text>
+  <text x="68" y="370" class="mono-r">最终错误输出：[1, 6, 3]  ❌ 漏删了相邻的 6！</text>
+
+  <!-- ==================== RIGHT PANEL: CORRECT (ELSE MOVE) ==================== -->
+  <rect x="572" y="84" width="516" height="318" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="572" y="84" width="8" height="318" rx="4" fill="#165e5a"/>
+  <text x="594" y="112" class="sec-t">正确写法：仅在 else 分支移动 cur（删则留原地复查）</text>
+  <rect x="594" y="124" width="474" height="44" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="608" y="142" class="mono-t">if (cur-&gt;next-&gt;val == val) cur-&gt;next = cur-&gt;next-&gt;next;</text>
+  <text x="608" y="160" class="mono-t">else cur = cur-&gt;next;   // ✅ 确认后继安全，才放行前进</text>
+
+  <!-- Correct Step 1 & 2 -->
+  <text x="594" y="192" class="note">① 摘除第 1 个 6 后 cur 仍在 [1]，② 立刻复查新 cur-&gt;next，顺手摘除第 2 个 6：</text>
+  <g transform="translate(604,248)">
+    <!-- Arc 1: 1 -> second 6 -->
+    <path d="M 48 -2 C 70 -16, 174 -16, 196 -2" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#arr-s)"/>
+    <!-- Arc 2: 1 -> 3 -->
+    <path d="M 42 -4 C 76 -36, 274 -36, 306 -4" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+    <rect x="86" y="-44" width="176" height="18" rx="4" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="174" y="-31" class="mono-t" text-anchor="middle">第 2 轮复检并再次绕过！</text>
+
+    <rect x="0" y="0" width="60" height="34" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="2.2"/>
+    <text x="30" y="22" class="val-t" text-anchor="middle">1</text>
+    <text x="30" y="50" class="mono-t" text-anchor="middle">▲ cur 不动</text>
+
+    <path d="M 60 17 L 90 17" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+
+    <rect x="94" y="0" width="60" height="34" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 2"/>
+    <text x="124" y="22" class="val-r" text-anchor="middle">6</text>
+    <line x1="108" y1="6" x2="140" y2="28" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="124" y="50" class="idx" text-anchor="middle">第 1 轮删</text>
+
+    <path d="M 154 17 L 184 17" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+
+    <rect x="188" y="0" width="64" height="34" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 2"/>
+    <text x="220" y="22" class="val-r" text-anchor="middle">6</text>
+    <line x1="204" y1="6" x2="236" y2="28" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="220" y="50" class="idx" text-anchor="middle">第 2 轮删</text>
+
+    <path d="M 252 17 L 284 17" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+
+    <rect x="288" y="0" width="60" height="34" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="318" y="22" class="val-t" text-anchor="middle">3</text>
+    <text x="318" y="50" class="mono-t" text-anchor="middle">第 3 轮保留</text>
+
+    <path d="M 348 17 L 376 17" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <text x="404" y="22" class="idx" text-anchor="middle">null</text>
+  </g>
+
+  <!-- Correct Result -->
+  <rect x="594" y="314" width="474" height="70" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="608" y="338" class="mono-t">循环不变量：cur 指向的节点永远是「已确认保留的安全节点」</text>
+  <text x="608" y="362" class="note">直到 cur-&gt;next == [3] != 6 才执行 else 后移 → 正确输出 [1, 3] ✅</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="418" width="1056" height="40" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="443" class="foot">跨题呼应：这与 LC 27 相向双指针尾部补洞后「left 不能自增」是同一条铁律——新换进来的待检元素还没查过，指针就绝不能往前走！</text>
+</svg>

@@ -1,0 +1,216 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="648" viewBox="0 0 1120 648" role="img" aria-labelledby="title desc">
+  <title id="title">LeetCode 203 移除链表元素：虚拟头节点 vs 原链表分阶段删除对比</title>
+  <desc id="desc">上半部分展示写法一（虚拟头节点 Dummy Head）如何为头节点人为构造前驱，使全链表统一用 cur-&gt;next = cur-&gt;next-&gt;next 一套逻辑完成删除；下半部分展示写法二（直接操作原链表）如何分两阶段先用 while 剥离连续命中的旧头节点，再清理剩余节点。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #203749; }
+    .val-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .val-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b91c1c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="648" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">LeetCode 203 移除链表元素：虚拟头节点 vs 原链表直接删除</text>
+  <text x="32" y="68" class="sub">单链表删节点必须拿到「前驱」；头节点天生没有前驱，由此衍生出「加哨兵统一逻辑」与「分两阶段特判头部」两大经典流派</text>
+
+  <!-- ==================== TOP PANEL: METHOD 1 (DUMMY HEAD) ==================== -->
+  <rect x="32" y="90" width="1056" height="236" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="236" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">写法一：虚拟头节点（Dummy Head · 推荐首选）</text>
+  <rect x="434" y="100" width="256" height="22" rx="11" fill="#165e5a"/>
+  <text x="562" y="115" class="badge-w" text-anchor="middle">头节点也拥有了前驱 · 全程同一套删除逻辑</text>
+  <text x="56" y="143" class="note">示例：head = [6, 1, 6, 3], val = 6（刻意让头节点和中间节点同时命中 val，观察 dummy 如何无差别处理）</text>
+
+  <!-- Linked List Nodes for Method 1 -->
+  <g transform="translate(58,202)">
+    <!-- Bypass arc 1: dummy -> node 1 (skipping head 6) -->
+    <path d="M 88 -4 C 110 -42, 290 -42, 314 -4" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+    <rect x="148" y="-42" width="108" height="20" rx="4" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="202" y="-28" class="mono-t" text-anchor="middle">绕过旧头 6</text>
+
+    <!-- Bypass arc 2: node 1 -> node 3 (skipping middle 6) -->
+    <path d="M 386 -4 C 408 -42, 588 -42, 612 -4" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+    <rect x="446" y="-42" width="108" height="20" rx="4" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="500" y="-28" class="mono-t" text-anchor="middle">绕过中间 6</text>
+
+    <!-- Node 0: dummy -->
+    <rect x="0" y="0" width="96" height="40" rx="7" fill="#dff1ee" stroke="#165e5a" stroke-width="2" stroke-dasharray="5 3"/>
+    <line x1="64" y1="0" x2="64" y2="40" stroke="#165e5a" stroke-width="1.2" stroke-dasharray="3 2"/>
+    <text x="32" y="25" class="mono-t" text-anchor="middle">dummy</text>
+    <text x="80" y="24" class="idx" text-anchor="middle">next</text>
+    <text x="48" y="58" class="mono-t" text-anchor="middle">▲ cur 起点</text>
+    <text x="48" y="74" class="idx" text-anchor="middle">栈上哨兵，恒非空</text>
+
+    <!-- dashed old link dummy -> 6 -->
+    <path d="M 96 20 L 146 20" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-r)"/>
+
+    <!-- Node 1: 6 (deleted old head) -->
+    <rect x="150" y="0" width="96" height="40" rx="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 2"/>
+    <line x1="214" y1="0" x2="214" y2="40" stroke="#f87171" stroke-width="1.2"/>
+    <text x="182" y="25" class="val-r" text-anchor="middle">6</text>
+    <text x="230" y="24" class="idx" text-anchor="middle">next</text>
+    <line x1="164" y1="8" x2="200" y2="32" stroke="#dc2626" stroke-width="2"/>
+    <text x="198" y="58" class="mono-r" text-anchor="middle">旧 head（摘除）</text>
+
+    <!-- dashed old link 6 -> 1 -->
+    <path d="M 246 20 L 296 20" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-s)"/>
+
+    <!-- Node 2: 1 (retained, becomes new head) -->
+    <rect x="300" y="0" width="96" height="40" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <line x1="364" y1="0" x2="364" y2="40" stroke="#9ec7c3" stroke-width="1.2"/>
+    <text x="332" y="25" class="val-t" text-anchor="middle">1</text>
+    <text x="380" y="24" class="idx" text-anchor="middle">next</text>
+    <text x="348" y="58" class="mono-t" text-anchor="middle">新 head</text>
+    <text x="348" y="74" class="idx" text-anchor="middle">dummy.next</text>
+
+    <!-- dashed old link 1 -> 6 -->
+    <path d="M 396 20 L 446 20" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-r)"/>
+
+    <!-- Node 3: 6 (deleted middle) -->
+    <rect x="450" y="0" width="96" height="40" rx="7" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 2"/>
+    <line x1="514" y1="0" x2="514" y2="40" stroke="#f87171" stroke-width="1.2"/>
+    <text x="482" y="25" class="val-r" text-anchor="middle">6</text>
+    <text x="530" y="24" class="idx" text-anchor="middle">next</text>
+    <line x1="464" y1="8" x2="500" y2="32" stroke="#dc2626" stroke-width="2"/>
+    <text x="498" y="58" class="mono-r" text-anchor="middle">中间节点（摘除）</text>
+
+    <!-- dashed old link 6 -> 3 -->
+    <path d="M 546 20 L 596 20" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-s)"/>
+
+    <!-- Node 4: 3 (retained) -->
+    <rect x="600" y="0" width="96" height="40" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <line x1="664" y1="0" x2="664" y2="40" stroke="#9ec7c3" stroke-width="1.2"/>
+    <text x="632" y="25" class="val-t" text-anchor="middle">3</text>
+    <text x="680" y="24" class="idx" text-anchor="middle">next</text>
+    <text x="648" y="58" class="idx" text-anchor="middle">保留</text>
+
+    <!-- link 3 -> nullptr -->
+    <path d="M 696 20 L 732 20" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-s)"/>
+    <rect x="736" y="4" width="66" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="769" y="24" class="idx" text-anchor="middle">nullptr</text>
+
+    <!-- Right summary box -->
+    <rect x="818" y="-36" width="194" height="126" rx="10" fill="#f2f9f8" stroke="#9ec7c3"/>
+    <text x="832" y="-12" class="mono-t">关键优势</text>
+    <text x="832" y="10" class="note">• 无需区分头/中间节点</text>
+    <text x="832" y="32" class="note">• cur 永远不可能为 null</text>
+    <text x="832" y="54" class="note">• 循环条件只需 cur-&gt;next</text>
+    <text x="832" y="76" class="mono-t">• return dummy.next;</text>
+  </g>
+
+  <!-- ==================== BOTTOM PANEL: METHOD 2 (DIRECT ON ORIGINAL LIST) ==================== -->
+  <rect x="32" y="342" width="1056" height="236" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="342" width="8" height="236" rx="4" fill="#b45309"/>
+  <text x="56" y="370" class="sec-a">写法二：直接操作原链表（不借哨兵 · 拆分为两个阶段）</text>
+  <rect x="498" y="352" width="244" height="22" rx="11" fill="#b45309"/>
+  <text x="620" y="367" class="badge-w" text-anchor="middle">零额外节点 · 精准锻炼边界掌控力</text>
+  <text x="56" y="395" class="note">示例：head = [7, 7, 1, 7, 2], val = 7（演示为何阶段 1 必须用 while 连续剥头，以及阶段 2 为何必须写 cur &amp;&amp; cur-&gt;next）</text>
+
+  <!-- Stage 1 Box -->
+  <rect x="56" y="412" width="444" height="148" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.5"/>
+  <rect x="68" y="422" width="192" height="22" rx="11" fill="#b45309"/>
+  <text x="164" y="437" class="badge-w" text-anchor="middle">阶段 1：循环剥离旧头节点</text>
+  <text x="270" y="437" class="mono-a">while (head &amp;&amp; head-&gt;val == 7)</text>
+
+  <g transform="translate(72,470)">
+    <!-- 7 (peeled) -->
+    <rect x="0" y="0" width="66" height="36" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="33" y="23" class="val-r" text-anchor="middle">7</text>
+    <line x1="16" y1="7" x2="50" y2="29" stroke="#dc2626" stroke-width="2"/>
+    <text x="33" y="53" class="mono-r" text-anchor="middle">剥离①</text>
+
+    <path d="M 66 18 L 96 18" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+    <!-- 7 (peeled) -->
+    <rect x="100" y="0" width="66" height="36" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="133" y="23" class="val-r" text-anchor="middle">7</text>
+    <line x1="116" y1="7" x2="150" y2="29" stroke="#dc2626" stroke-width="2"/>
+    <text x="133" y="53" class="mono-r" text-anchor="middle">剥离②</text>
+
+    <path d="M 166 18 L 196 18" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+
+    <!-- 1 (new safe head!) -->
+    <rect x="200" y="0" width="76" height="36" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+    <text x="238" y="23" class="val-t" text-anchor="middle">1</text>
+    <text x="238" y="53" class="mono-t" text-anchor="middle">▲ 安全新 head</text>
+
+    <path d="M 276 18 L 306 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <text x="356" y="23" class="mono" text-anchor="middle">7 → 2 → null</text>
+    <text x="206" y="76" class="note" text-anchor="middle">若全表都是 7，则剥到 head == nullptr 停下</text>
+  </g>
+
+  <!-- Arrow Stage 1 -> Stage 2 -->
+  <path d="M 504 486 L 534 486" stroke="#b45309" stroke-width="2.4" marker-end="url(#arr-a)"/>
+
+  <!-- Stage 2 Box -->
+  <rect x="538" y="412" width="530" height="148" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.5"/>
+  <rect x="550" y="422" width="196" height="22" rx="11" fill="#165e5a"/>
+  <text x="648" y="437" class="badge-w" text-anchor="middle">阶段 2：清理新头之后的节点</text>
+  <text x="758" y="437" class="mono-t">while (cur &amp;&amp; cur-&gt;next)</text>
+
+  <g transform="translate(556,488)">
+    <!-- Bypass arc 1 -> 2 over 7 -->
+    <path d="M 60 -2 C 80 -28, 212 -28, 232 -2" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+    <rect x="46" y="-36" width="200" height="18" rx="4" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="146" y="-23" class="mono-t" text-anchor="middle">cur-&gt;next = cur-&gt;next-&gt;next</text>
+
+    <!-- 1 (head & cur) -->
+    <rect x="0" y="0" width="76" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="38" y="23" class="val-t" text-anchor="middle">1</text>
+    <text x="38" y="53" class="mono-t" text-anchor="middle">head / cur</text>
+
+    <path d="M 76 18 L 106 18" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-r)"/>
+
+    <!-- 7 (removed) -->
+    <rect x="110" y="0" width="76" height="36" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 2"/>
+    <text x="148" y="23" class="val-r" text-anchor="middle">7</text>
+    <line x1="130" y1="7" x2="166" y2="29" stroke="#dc2626" stroke-width="2"/>
+    <text x="148" y="53" class="mono-r" text-anchor="middle">摘除</text>
+
+    <path d="M 186 18 L 216 18" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-s)"/>
+
+    <!-- 2 -->
+    <rect x="220" y="0" width="76" height="36" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="258" y="23" class="val-t" text-anchor="middle">2</text>
+    <text x="258" y="53" class="idx" text-anchor="middle">保留</text>
+
+    <path d="M 296 18 L 326 18" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-s)"/>
+    <rect x="330" y="2" width="66" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="363" y="22" class="idx" text-anchor="middle">nullptr</text>
+
+    <!-- Return tag -->
+    <rect x="408" y="-2" width="90" height="40" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="453" y="15" class="idx" text-anchor="middle">最终返回</text>
+    <text x="453" y="31" class="mono-t" text-anchor="middle">head (1)</text>
+  </g>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="592" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="617" class="foot">一句话选型：笔试/面试求稳零出错 → 写法一（栈上 ListNode dummy(0, head)）；练指针基本功 → 两种都手写一遍，体会边界差异！</text>
+</svg>

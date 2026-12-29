@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" role="img" aria-labelledby="title desc">
+  <title id="title">按需分页与执行态程序的四重物理去向：CPU Cache、物理内存 RAM、硬盘与内核账本</title>
+  <desc id="desc">上半部分展示 CPU 依 RIP 虚拟地址取指、硬件 MMU 查 TLB 与四级页表，命中时直接从 RAM 或 Cache 读取指令，未命中（Present=0）时触发缺页异常 Page Fault，由内核校验 VMA、从磁盘读入 4 KB 物理页框、更新页表后重试指令的完整闭环；下半部分展示运行中的程序在物理世界里的四重分布。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#be123c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22px; fill: #203749; }
+    .sub { font-size: 13.5px; fill: #485e6c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.6px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="640" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">执行起来的程序到底「住」在哪？——按需分页（Demand Paging）与四重物理现实</text>
+  <text x="32" y="64" class="sub">程序启动时不把整份代码拷进内存，而是先画 VMA 蓝图；CPU 跑到哪页触发缺页异常，内核才临时把那 4 KB 从硬盘搬进物理内存</text>
+
+  <!-- ==================== TOP SECTION: FETCH + MMU + PAGE FAULT ==================== -->
+  <!-- 1. CPU -->
+  <rect x="30" y="90" width="236" height="292" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="30" y="90" width="236" height="34" rx="12" fill="#1e293b"/>
+  <rect x="30" y="112" width="236" height="12" fill="#1e293b"/>
+  <text x="148" y="112" class="badge-w" text-anchor="middle">1. CPU 发起取指（虚拟地址）</text>
+
+  <rect x="46" y="138" width="204" height="58" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="58" y="159" class="mono" style="fill:#0369a1;">RIP 指令指针寄存器</text>
+  <text x="58" y="180" class="mono">0x55a3b2001126</text>
+
+  <rect x="46" y="208" width="204" height="58" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="58" y="229" class="mono">CR3 页表基址寄存器</text>
+  <text x="58" y="250" class="small">指向当前进程顶级页表 PGD</text>
+
+  <rect x="46" y="278" width="204" height="88" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="58" y="299" class="mono" style="fill:#165e5a;">CPU 内部高速缓存</text>
+  <text x="58" y="319" class="small">L1i（指令缓存） / L1d / L2 / L3</text>
+  <text x="58" y="338" class="small">热点循环代码被直接锁在里面，</text>
+  <text x="58" y="355" class="small">访问只需 1~4 个时钟周期！</text>
+
+  <!-- Arrow CPU -> MMU -->
+  <path d="M 266 236 L 298 236" stroke="#0369a1" stroke-width="2.4" marker-end="url(#arr-b)"/>
+
+  <!-- 2. MMU + TLB -->
+  <rect x="304" y="90" width="244" height="292" rx="12" fill="#ffffff" stroke="#0369a1" stroke-width="1.7"/>
+  <rect x="304" y="90" width="244" height="34" rx="12" fill="#0369a1"/>
+  <rect x="304" y="112" width="244" height="12" fill="#0369a1"/>
+  <text x="426" y="112" class="badge-w" text-anchor="middle">2. 硬件 MMU 地址翻译</text>
+
+  <rect x="320" y="138" width="212" height="68" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="332" y="159" class="mono" style="fill:#0369a1;">① 先查 TLB（地址翻译快表）</text>
+  <text x="332" y="179" class="small">命中则直接拿物理页号（~1 ns）</text>
+  <text x="332" y="196" class="small">未命中则自动触发硬件遍历页表</text>
+
+  <rect x="320" y="218" width="212" height="76" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="332" y="239" class="mono">② 四级页表遍历（x86-64）</text>
+  <text x="332" y="260" class="mono" style="fill:#165e5a;">PGD → PUD → PMD → PTE</text>
+  <text x="332" y="280" class="small">按虚拟地址 9+9+9+9 位逐级索引</text>
+
+  <rect x="320" y="306" width="212" height="60" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.3"/>
+  <text x="426" y="328" class="mono" text-anchor="middle" style="fill:#b45309;">检查最底层 PTE 的 Present 位</text>
+  <text x="426" y="350" class="small" text-anchor="middle">为 1 走绿色通路 · 为 0 触发红灯异常</text>
+
+  <!-- Branch Arrows from MMU -->
+  <path d="M 548 168 L 594 146" fill="none" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+  <path d="M 548 318 L 594 298" fill="none" stroke="#be123c" stroke-width="2.4" marker-end="url(#arr-r)"/>
+
+  <!-- 3A. HIT PATH -->
+  <rect x="600" y="90" width="490" height="106" rx="12" fill="#eef8f6" stroke="#165e5a" stroke-width="1.7"/>
+  <rect x="614" y="102" width="234" height="22" rx="11" fill="#165e5a"/>
+  <text x="731" y="117" class="badge-w" text-anchor="middle">路径 A · Present = 1（正常命中）</text>
+  <text x="862" y="117" class="small" style="fill:#165e5a;font-weight:700;">99.99% 运行时间的常态</text>
+  <text x="616" y="148" class="mono">物理地址 PA = PTE 中的物理页帧号 PFN + 虚拟地址低 12 位页内偏移</text>
+  <text x="616" y="170" class="small">① 翻译结果缓存进 TLB　② 从 RAM（或 CPU Cache）读出机器指令执行　③ RIP 自动移向下一条指令</text>
+
+  <!-- 3B. PAGE FAULT PATH -->
+  <rect x="600" y="210" width="490" height="172" rx="12" fill="#fff1f2" stroke="#be123c" stroke-width="1.7"/>
+  <rect x="614" y="222" width="260" height="22" rx="11" fill="#be123c"/>
+  <text x="744" y="237" class="badge-w" text-anchor="middle">路径 B · Present = 0（触发缺页异常 #PF）</text>
+  <text x="886" y="237" class="small" style="fill:#be123c;font-weight:700;">按需分页的核心引擎</text>
+
+  <text x="616" y="266" class="small" style="fill:#203749;"><tspan font-weight="700">Step 1 陷入内核：</tspan>硬件暂停当前取指指令，交由内核 do_page_fault() 接管；</text>
+  <text x="616" y="288" class="small" style="fill:#203749;"><tspan font-weight="700">Step 2 核查 VMA 账本：</tspan>若该地址不在任何合法 VMA 或越权 → 直接发 <tspan font-weight="700" fill="#be123c">SIGSEGV 段错误</tspan>；</text>
+  <text x="616" y="310" class="small" style="fill:#203749;"><tspan font-weight="700">Step 3 分配物理页并读盘：</tspan>找 1 个空闲 4 KB 物理页框，把磁盘 ELF 对应 4 KB 代码读进 RAM；</text>
+  <text x="616" y="332" class="small" style="fill:#203749;"><tspan font-weight="700">Step 4 更新页表并重跑：</tspan>把物理页帧号写入 PTE、置 <tspan font-weight="700" fill="#165e5a">Present=1</tspan>，返回用户态重跑刚才那条指令！</text>
+
+  <rect x="616" y="346" width="458" height="24" rx="6" fill="#ffffff" stroke="#fda4af" stroke-width="1"/>
+  <text x="845" y="362" class="small" text-anchor="middle" style="fill:#be123c;font-weight:700;">进程本人对这一切毫无察觉——在它看来，代码仿佛早就稳稳躺在内存里！</text>
+
+  <!-- ==================== BOTTOM SECTION: FOUR PHYSICAL HOMES ==================== -->
+  <text x="32" y="410" class="mono" style="font-size:14px;fill:#203749;">▶ 拆解完毕：此刻正在运行的程序，在物理世界里其实「分身」住在 4 个地方</text>
+
+  <!-- Card 1: CPU Cache -->
+  <rect x="30" y="424" width="252" height="140" rx="11" fill="#ffffff" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="30" y="424" width="252" height="30" rx="11" fill="#165e5a"/>
+  <rect x="30" y="442" width="252" height="12" fill="#165e5a"/>
+  <text x="156" y="444" class="badge-w" text-anchor="middle">① CPU 高速缓存（L1 / L2 / L3）</text>
+  <text x="44" y="476" class="mono" style="fill:#165e5a;">存什么：正在热跑的指令与变量</text>
+  <text x="44" y="498" class="small">刚执行过的循环体、高频数据以</text>
+  <text x="44" y="516" class="small">64 字节缓存行副本留在 CPU 片内。</text>
+  <text x="44" y="544" class="small" style="fill:#165e5a;font-weight:700;">延迟：~1 ~ 15 纳秒（最前线）</text>
+
+  <!-- Card 2: RAM -->
+  <rect x="299" y="424" width="252" height="140" rx="11" fill="#ffffff" stroke="#0369a1" stroke-width="1.5"/>
+  <rect x="299" y="424" width="252" height="30" rx="11" fill="#0369a1"/>
+  <rect x="299" y="442" width="252" height="12" fill="#0369a1"/>
+  <text x="425" y="444" class="badge-w" text-anchor="middle">② 物理内存条（RAM 页框）</text>
+  <text x="313" y="476" class="mono" style="fill:#0369a1;">存什么：活跃的代码、堆与栈页</text>
+  <text x="313" y="498" class="small">已被缺页拉入的 4 KB 物理页框，</text>
+  <text x="313" y="516" class="small">物理上散落在内存条各处不连续。</text>
+  <text x="313" y="544" class="small" style="fill:#0369a1;font-weight:700;">对应监控指标：RSS（常驻内存）</text>
+
+  <!-- Card 3: Disk -->
+  <rect x="568" y="424" width="252" height="140" rx="11" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <rect x="568" y="424" width="252" height="30" rx="11" fill="#b45309"/>
+  <rect x="568" y="442" width="252" height="12" fill="#b45309"/>
+  <text x="694" y="444" class="badge-w" text-anchor="middle">③ 硬盘（SSD / HDD 文件）</text>
+  <text x="582" y="476" class="mono" style="fill:#b45309;">存什么：从未跑到的冷门代码页</text>
+  <text x="582" y="498" class="small">比如错误处理分支、未点开的功能，</text>
+  <text x="582" y="516" class="small">以及内存吃紧时换出到 Swap 的页。</text>
+  <text x="582" y="544" class="small" style="fill:#b45309;font-weight:700;">不占物理内存，按需随时调入</text>
+
+  <!-- Card 4: Kernel Metadata -->
+  <rect x="837" y="424" width="253" height="140" rx="11" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+  <rect x="837" y="424" width="253" height="30" rx="11" fill="#6d28d9"/>
+  <rect x="837" y="442" width="253" height="12" fill="#6d28d9"/>
+  <text x="963" y="444" class="badge-w" text-anchor="middle">④ 内核内存（账本与页表）</text>
+  <text x="851" y="476" class="mono" style="fill:#6d28d9;">存什么：mm_struct / VMA / 页表</text>
+  <text x="851" y="498" class="small">记录虚拟地址合法边界与权限，</text>
+  <text x="851" y="516" class="small">把上述散落的页拼成「连续幻象」。</text>
+  <text x="851" y="544" class="small" style="fill:#6d28d9;font-weight:700;">虚拟总账对应指标：VSZ（虚拟大小）</text>
+
+  <!-- Footer -->
+  <rect x="30" y="582" width="1060" height="42" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="608" class="foot" text-anchor="middle">彻底看透：虚拟地址空间 = 进程视角的「连续房间」；真实物理承载 = CPU Cache（热）+ RAM 散装页框（活）+ 硬盘 ELF（冷）+ 页表（桥）</text>
+</svg>

@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc">
+  <title id="title">虚拟地址空间的本质：多进程平行宇宙与 MMU 页表映射物理内存和磁盘</title>
+  <desc id="desc">左右两侧分别展示进程 A 与进程 B 各自独立的虚拟地址空间，中间上方展示被切分为 4 KB 页框的物理内存条 RAM，中间下方展示硬盘上的 ELF 文件。展示两个进程通过各自页表（由 CR3 指向）与硬件 MMU，把只读代码段共享映射到同一个物理页框，把私有数据段与栈映射到互不干扰的不同物理页框，而未执行的冷门代码页仍停留在硬盘上。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22px; fill: #203749; }
+    .sub { font-size: 13.5px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-p { font-weight: 700; font-size: 14.5px; fill: #6d28d9; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 14px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.5px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="620" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">虚拟地址空间的本质：每个进程独享一个「平行宇宙」，由 MMU + 页表动态落到硬件</text>
+  <text x="32" y="64" class="sub">进程眼中永远是连续整齐的私有虚拟地址；物理世界里却是零散的 4 KB 内存页框（只读代码可共享、私有数据强隔离、冷门代码留磁盘）</text>
+
+  <!-- ==================== LEFT: PROCESS A ==================== -->
+  <rect x="30" y="88" width="290" height="444" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="30" y="88" width="290" height="36" rx="12" fill="#0369a1"/>
+  <rect x="30" y="112" width="290" height="12" fill="#0369a1"/>
+  <text x="175" y="111" class="badge-w" text-anchor="middle" style="font-size:13px;">进程 A 虚拟地址空间（PID 1001）</text>
+  <text x="175" y="142" class="small" text-anchor="middle">以为独占 0x0000... ~ 0x7fff... (128 TB)</text>
+
+  <!-- Process A regions -->
+  <rect x="46" y="156" width="258" height="62" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="58" y="176" class="mono" style="fill:#0369a1;">0x55a3...1000 · 代码段 .text</text>
+  <text x="58" y="195" class="small">权限 R-X · 正在执行的活跃页</text>
+  <text x="58" y="211" class="small" style="fill:#0369a1;font-weight:700;">PTE: Present=1 → 物理页框 #12</text>
+
+  <rect x="46" y="228" width="258" height="62" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="58" y="248" class="mono" style="fill:#165e5a;">0x55a3...4000 · 数据段 .data</text>
+  <text x="58" y="267" class="small">权限 RW- · 变量 g_val = 100</text>
+  <text x="58" y="283" class="small" style="fill:#165e5a;font-weight:700;">PTE: Present=1 → 物理页框 #45</text>
+
+  <rect x="46" y="300" width="258" height="58" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="58" y="320" class="mono">0x7fff...f000 · 用户栈 Stack</text>
+  <text x="58" y="339" class="small">权限 RW- · 局部变量与函数帧</text>
+  <text x="58" y="353" class="small" style="font-weight:700;">PTE: Present=1 → 物理页框 #103</text>
+
+  <rect x="46" y="368" width="258" height="64" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="58" y="388" class="mono" style="fill:#b45309;">0x55a3...9000 · 冷门函数代码</text>
+  <text x="58" y="407" class="small">权限 R-X · 至今从未被调用过</text>
+  <text x="58" y="423" class="small" style="fill:#b45309;font-weight:700;">PTE: Present=0（未占物理内存）</text>
+
+  <!-- Process A page table badge -->
+  <rect x="46" y="446" width="258" height="70" rx="9" fill="#1e293b"/>
+  <text x="175" y="468" class="badge-w" text-anchor="middle" style="font-size:12.5px;fill:#93c5fd;">进程 A 专属页表（CR3 = PGD_A）</text>
+  <text x="175" y="488" class="small" text-anchor="middle" style="fill:#e2e8f0;">CPU 切到进程 A 时加载 CR3</text>
+  <text x="175" y="505" class="small" text-anchor="middle" style="fill:#cbd5e1;">MMU + TLB 自动完成实时翻译</text>
+
+  <!-- ==================== CENTER: REAL HARDWARE (RAM + DISK) ==================== -->
+  <!-- RAM -->
+  <rect x="380" y="88" width="360" height="316" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.8"/>
+  <rect x="380" y="88" width="360" height="36" rx="12" fill="#165e5a"/>
+  <rect x="380" y="112" width="360" height="12" fill="#165e5a"/>
+  <text x="560" y="111" class="badge-w" text-anchor="middle" style="font-size:13px;">真实硬件 ①：物理内存条 RAM（4 KB 散装页框）</text>
+
+  <!-- Shared Code Frame -->
+  <rect x="398" y="138" width="324" height="60" rx="8" fill="#dbeafe" stroke="#0369a1" stroke-width="1.6"/>
+  <rect x="408" y="146" width="96" height="20" rx="10" fill="#0369a1"/>
+  <text x="456" y="160" class="badge-w" text-anchor="middle">物理页框 #12</text>
+  <text x="514" y="160" class="mono" style="fill:#0369a1;">./app .text 只读机器码</text>
+  <text x="410" y="186" class="small" style="fill:#0369a1;font-weight:700;">★ 进程 A 与进程 B 共同映射到此页，内存只存一份！</text>
+
+  <!-- Process A Data Frame -->
+  <rect x="398" y="208" width="324" height="52" rx="8" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <rect x="408" y="216" width="96" height="20" rx="10" fill="#165e5a"/>
+  <text x="456" y="230" class="badge-w" text-anchor="middle">物理页框 #45</text>
+  <text x="514" y="230" class="mono" style="fill:#165e5a;">进程 A 私有数据 (g_val = 100)</text>
+  <text x="410" y="250" class="small">进程 B 的页表完全无法访问此页（硬件级隔离）</text>
+
+  <!-- Process B Data Frame -->
+  <rect x="398" y="270" width="324" height="52" rx="8" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <rect x="408" y="278" width="96" height="20" rx="10" fill="#6d28d9"/>
+  <text x="456" y="292" class="badge-w" text-anchor="middle">物理页框 #88</text>
+  <text x="514" y="292" class="mono" style="fill:#6d28d9;">进程 B 私有数据 (g_val = 999)</text>
+  <text x="410" y="312" class="small">即使虚拟地址相同，落脚的物理内存截然不同</text>
+
+  <!-- Stack Frames -->
+  <rect x="398" y="332" width="156" height="56" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <text x="476" y="354" class="mono" text-anchor="middle">物理页框 #103</text>
+  <text x="476" y="374" class="small" text-anchor="middle">进程 A 的栈页</text>
+
+  <rect x="566" y="332" width="156" height="56" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <text x="644" y="354" class="mono" text-anchor="middle">物理页框 #210</text>
+  <text x="644" y="374" class="small" text-anchor="middle">进程 B 的栈页</text>
+
+  <!-- DISK -->
+  <rect x="380" y="422" width="360" height="110" rx="12" fill="#fefaf2" stroke="#b45309" stroke-width="1.6"/>
+  <rect x="380" y="422" width="360" height="32" rx="12" fill="#b45309"/>
+  <rect x="380" y="442" width="360" height="12" fill="#b45309"/>
+  <text x="560" y="443" class="badge-w" text-anchor="middle" style="font-size:12.5px;">真实硬件 ②：硬盘 SSD / HDD（磁盘上的 ./app ELF）</text>
+  <text x="560" y="476" class="mono" text-anchor="middle" style="fill:#b45309;">冷门函数代码页仍在磁盘里「按兵不动」</text>
+  <text x="560" y="497" class="small" text-anchor="middle">VMA 账本已登记映射关系，但页表 Present=0</text>
+  <text x="560" y="516" class="small" text-anchor="middle">直到某刻 CPU 真跑到这页触发缺页异常，才按需搬进 RAM</text>
+
+  <!-- ==================== RIGHT: PROCESS B ==================== -->
+  <rect x="800" y="88" width="290" height="444" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.6"/>
+  <rect x="800" y="88" width="290" height="36" rx="12" fill="#6d28d9"/>
+  <rect x="800" y="112" width="290" height="12" fill="#6d28d9"/>
+  <text x="945" y="111" class="badge-w" text-anchor="middle" style="font-size:13px;">进程 B 虚拟地址空间（PID 1002）</text>
+  <text x="945" y="142" class="small" text-anchor="middle">运行同一个 ./app，但各自独立互不干扰</text>
+
+  <!-- Process B regions -->
+  <rect x="816" y="156" width="258" height="62" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="828" y="176" class="mono" style="fill:#0369a1;">0x55c8...1000 · 代码段 .text</text>
+  <text x="828" y="195" class="small">权限 R-X · ASLR 基址不同但共享代码</text>
+  <text x="828" y="211" class="small" style="fill:#0369a1;font-weight:700;">PTE: Present=1 → 物理页框 #12</text>
+
+  <rect x="816" y="228" width="258" height="62" rx="8" fill="#faf5ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="828" y="248" class="mono" style="fill:#6d28d9;">0x55c8...4000 · 数据段 .data</text>
+  <text x="828" y="267" class="small">权限 RW- · 变量 g_val = 999</text>
+  <text x="828" y="283" class="small" style="fill:#6d28d9;font-weight:700;">PTE: Present=1 → 物理页框 #88</text>
+
+  <rect x="816" y="300" width="258" height="58" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="828" y="320" class="mono">0x7fff...f000 · 用户栈 Stack</text>
+  <text x="828" y="339" class="small">权限 RW- · 私有调用栈互不干扰</text>
+  <text x="828" y="353" class="small" style="font-weight:700;">PTE: Present=1 → 物理页框 #210</text>
+
+  <rect x="816" y="368" width="258" height="64" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="828" y="388" class="mono" style="fill:#b45309;">0x55c8...9000 · 冷门函数代码</text>
+  <text x="828" y="407" class="small">权限 R-X · 同样尚未加载进内存</text>
+  <text x="828" y="423" class="small" style="fill:#b45309;font-weight:700;">PTE: Present=0（按需再读盘）</text>
+
+  <!-- Process B page table badge -->
+  <rect x="816" y="446" width="258" height="70" rx="9" fill="#1e293b"/>
+  <text x="945" y="468" class="badge-w" text-anchor="middle" style="font-size:12.5px;fill:#d8b4fe;">进程 B 专属页表（CR3 = PGD_B）</text>
+  <text x="945" y="488" class="small" text-anchor="middle" style="fill:#e2e8f0;">CPU 切到进程 B 时切换 CR3</text>
+  <text x="945" y="505" class="small" text-anchor="middle" style="fill:#cbd5e1;">彻底隔离，绝不会踩坏进程 A 内存</text>
+
+  <!-- ==================== ARROWS ==================== -->
+  <!-- A -> RAM -->
+  <path d="M 304 184 L 392 168" fill="none" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <path d="M 304 256 L 392 234" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <path d="M 304 330 L 392 356" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <path d="M 304 404 L 376 472" fill="none" stroke="#b45309" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+
+  <!-- B -> RAM -->
+  <path d="M 816 184 L 728 168" fill="none" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <path d="M 816 256 L 728 294" fill="none" stroke="#6d28d9" stroke-width="2.2" marker-end="url(#arr-p)"/>
+  <path d="M 816 330 L 728 356" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-g)"/>
+  <path d="M 816 404 L 744 472" fill="none" stroke="#b45309" stroke-width="1.9" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+
+  <!-- Footer -->
+  <rect x="30" y="552" width="1060" height="46" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="580" class="foot" text-anchor="middle">核心心智：虚拟地址空间不是预先切出来的物理内存，而是每个进程私有的「逻辑编号空间」——MMU + 页表把逻辑编号动态翻译到真实 RAM 与磁盘</text>
+</svg>

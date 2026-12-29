@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">静态链接两步核心与 ELF 双重视角（Section 链接视图 vs Segment 执行视图）</title>
+  <desc id="desc">左侧展示 main.o 与 calc.o 各自包含零散的 .text、.rodata、.data、.bss 及符号表/重定位表；中间展示链接器 ld 执行相似节合并与重定位地址回填，生成可执行 ELF；右侧展示加载器如何按内存页权限（R-X 与 RW-）将多个 Section 打包成 PT_LOAD Segment 以便按页映射。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22.5px; fill: #203749; }
+    .sub { font-size: 13.8px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-a { font-weight: 700; font-size: 14.5px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #ffffff; }
+    .small { font-size: 11.5px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">静态链接与 ELF「双重视角」：Section（链接视角）vs Segment（加载视角）</text>
+  <text x="32" y="65" class="sub">链接器按「功能属性」合并零散 .o 中的 Section 并填平地址欠条；加载器按「页权限 R/W/X」打包为 Segment 映射进内存</text>
+
+  <!-- ==================== LEFT: TWO .o OBJECT FILES ==================== -->
+  <rect x="32" y="88" width="290" height="430" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="32" y="88" width="8" height="430" rx="4" fill="#b45309"/>
+  <text x="52" y="114" class="sec-a">① 编译产出：零散的 .o 目标文件</text>
+
+  <!-- main.o -->
+  <rect x="52" y="128" width="252" height="176" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <rect x="64" y="138" width="86" height="22" rx="11" fill="#b45309"/>
+  <text x="107" y="153" class="badge-w" text-anchor="middle">main.o</text>
+  <text x="160" y="153" class="small">只看到 main.c</text>
+
+  <rect x="64" y="168" width="228" height="30" rx="6" fill="#dbeafe" stroke="#0369a1" stroke-width="1.2"/>
+  <text x="74" y="187" class="mono">.text</text>
+  <text x="132" y="187" class="small">call 0x00000000 (占位)</text>
+
+  <rect x="64" y="203" width="110" height="26" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.1"/>
+  <text x="119" y="220" class="mono" text-anchor="middle">.rodata</text>
+  <rect x="182" y="203" width="110" height="26" rx="6" fill="#dcfce7" stroke="#165e5a" stroke-width="1.1"/>
+  <text x="237" y="220" class="mono" text-anchor="middle">.data / .bss</text>
+
+  <rect x="64" y="235" width="228" height="28" rx="6" fill="#fff1f2" stroke="#be123c" stroke-width="1.2" stroke-dasharray="4 2"/>
+  <text x="74" y="253" class="mono" style="fill:#be123c;">.rela.text</text>
+  <text x="150" y="253" class="small">欠条：待填 add 地址</text>
+
+  <rect x="64" y="268" width="228" height="26" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+  <text x="74" y="285" class="mono">.symtab</text>
+  <text x="142" y="285" class="small">T main  |  U add</text>
+
+  <!-- calc.o -->
+  <rect x="52" y="318" width="252" height="184" rx="10" fill="#eef8f6" stroke="#99d5cd" stroke-width="1.4"/>
+  <rect x="64" y="328" width="86" height="22" rx="11" fill="#165e5a"/>
+  <text x="107" y="343" class="badge-w" text-anchor="middle">calc.o</text>
+  <text x="160" y="343" class="small">只看到 calc.c</text>
+
+  <rect x="64" y="358" width="228" height="30" rx="6" fill="#dbeafe" stroke="#0369a1" stroke-width="1.2"/>
+  <text x="74" y="377" class="mono">.text</text>
+  <text x="132" y="377" class="small">int add(int a, int b)</text>
+
+  <rect x="64" y="393" width="110" height="26" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.1"/>
+  <text x="119" y="410" class="mono" text-anchor="middle">.rodata</text>
+  <rect x="182" y="393" width="110" height="26" rx="6" fill="#dcfce7" stroke="#165e5a" stroke-width="1.1"/>
+  <text x="237" y="410" class="mono" text-anchor="middle">.data / .bss</text>
+
+  <rect x="64" y="425" width="228" height="28" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+  <text x="74" y="443" class="mono">.symtab</text>
+  <text x="142" y="443" class="small">T add   |  D g_val</text>
+
+  <text x="64" y="486" class="small">+ CRT 胶水（crt1.o / crti.o / crtn.o）</text>
+
+  <!-- Arrow 1: .o -> Linker -->
+  <path d="M 322 216 L 360 274" fill="none" stroke="#b45309" stroke-width="2.2" marker-end="url(#arr-a)"/>
+  <path d="M 322 406 L 360 326" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- ==================== CENTER: LINKER + ELF LINKING VIEW ==================== -->
+  <rect x="366" y="88" width="340" height="430" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="366" y="88" width="8" height="430" rx="4" fill="#0369a1"/>
+  <text x="388" y="114" class="sec-b">② 链接器 (ld) 视角：Section 合并与重定位</text>
+
+  <!-- Two steps callout -->
+  <rect x="388" y="128" width="300" height="64" rx="9" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.3"/>
+  <text x="400" y="150" class="mono" style="fill:#0369a1;">Step 1：相似节合并 &amp; 分配虚拟地址</text>
+  <text x="400" y="172" class="mono" style="fill:#0369a1;">Step 2：查符号表 &amp; 回填重定位占位符</text>
+
+  <!-- Merged ELF Sections -->
+  <rect x="388" y="206" width="300" height="296" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="538" y="227" class="mono" text-anchor="middle">可执行 ELF 文件（磁盘内部结构）</text>
+
+  <rect x="404" y="238" width="268" height="28" rx="6" fill="#334155"/>
+  <text x="538" y="256" class="mono-w" text-anchor="middle">ELF Header + Program Headers</text>
+
+  <rect x="404" y="272" width="268" height="46" rx="6" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="416" y="292" class="mono">.text（合并 main + add）</text>
+  <text x="416" y="310" class="small" style="fill:#0369a1;font-weight:700;">✓ 欠条兑现：call 0x401180 (真实地址)</text>
+
+  <rect x="404" y="324" width="268" height="30" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="416" y="343" class="mono">.rodata（只读常量字符串合并）</text>
+
+  <rect x="404" y="360" width="268" height="34" rx="6" fill="#dcfce7" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="416" y="381" class="mono">.data（已初始化全局变量合并）</text>
+
+  <rect x="404" y="400" width="268" height="34" rx="6" fill="#ecfdf5" stroke="#165e5a" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="416" y="421" class="mono">.bss（未初始化变量：不占磁盘！）</text>
+
+  <rect x="404" y="440" width="268" height="48" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.1"/>
+  <text x="416" y="460" class="small">.symtab / .strtab / Section Header Table</text>
+  <text x="416" y="478" class="small">（供调试器与工具查阅，加载运行不映射）</text>
+
+  <!-- Mapping brackets/arrows to Execution View -->
+  <path d="M 688 308 L 746 248" fill="none" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+  <path d="M 688 395 L 746 378" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- ==================== RIGHT: LOADER EXECUTION VIEW ==================== -->
+  <rect x="752" y="88" width="336" height="430" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.6"/>
+  <rect x="752" y="88" width="8" height="430" rx="4" fill="#165e5a"/>
+  <text x="774" y="114" class="sec-t">③ 加载器视角：按页权限打包 Segment</text>
+  <text x="774" y="136" class="small">操作系统不关心几十个零碎 Section，</text>
+  <text x="774" y="154" class="small">只按 4 KB 内存页的 R/W/X 权限一次性映射</text>
+
+  <!-- Segment 1: R-X -->
+  <rect x="774" y="174" width="294" height="122" rx="10" fill="#eff6ff" stroke="#0369a1" stroke-width="1.8"/>
+  <rect x="788" y="186" width="128" height="22" rx="11" fill="#0369a1"/>
+  <text x="852" y="201" class="badge-w" text-anchor="middle">PT_LOAD #1（代码段）</text>
+  <rect x="926" y="186" width="126" height="22" rx="11" fill="#1e293b"/>
+  <text x="989" y="201" class="badge-w" text-anchor="middle">页权限：R - X</text>
+  <text x="788" y="232" class="mono">打包：.text + .rodata + .plt</text>
+  <text x="788" y="254" class="small">• 只读 + 可执行，禁止写入（防篡改）</text>
+  <text x="788" y="274" class="small">• 多进程运行同一程序时可共享物理页</text>
+
+  <!-- Segment 2: RW- -->
+  <rect x="774" y="314" width="294" height="128" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+  <rect x="788" y="326" width="128" height="22" rx="11" fill="#165e5a"/>
+  <text x="852" y="341" class="badge-w" text-anchor="middle">PT_LOAD #2（数据段）</text>
+  <rect x="926" y="326" width="126" height="22" rx="11" fill="#1e293b"/>
+  <text x="989" y="341" class="badge-w" text-anchor="middle">页权限：R W -</text>
+  <text x="788" y="372" class="mono">打包：.data + .bss + .got</text>
+  <text x="788" y="394" class="small">• 可读 + 可写，禁止执行（NX 防注入）</text>
+  <text x="788" y="414" class="small">• 映射进内存时自动为 .bss 补齐并清零</text>
+  <text x="788" y="432" class="small">• 进程私有（写时复制 COW）</text>
+
+  <!-- Note box -->
+  <rect x="774" y="456" width="294" height="46" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="788" y="476" class="small">还有 PT_INTERP（指明动态加载器路径）</text>
+  <text x="788" y="494" class="small">与 PT_DYNAMIC（列出依赖的 .so 清单）</text>
+
+  <!-- Footer -->
+  <rect x="32" y="536" width="1056" height="44" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="563" class="foot" text-anchor="middle">核心一句话：链接器看 Section（细粒度归类拼接与重定位）；加载器看 Segment（按 4 KB 页权限打包，少浪费页表与内存）</text>
+</svg>

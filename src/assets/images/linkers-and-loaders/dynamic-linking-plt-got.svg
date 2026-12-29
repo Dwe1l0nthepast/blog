@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">动态链接核心机制：PLT 与 GOT 延迟绑定（Lazy Binding）流程对比</title>
+  <desc id="desc">左侧展示程序第一次调用共享库函数 printf 时，经过 PLT 桩代码跳转至 GOT 表，由于尚未解析，回跳至 PLT 解析入口并调用动态链接器 _dl_runtime_resolve 查找真实地址后回写进 GOT 表；右侧展示第二次及以后调用 printf 时，PLT 读取已填好的 GOT 表直接一跳直达 libc.so 中的 printf 实现。</desc>
+  <defs>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#be123c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22.5px; fill: #203749; }
+    .sub { font-size: 13.8px; fill: #485e6c; }
+    .sec-a { font-weight: 700; font-size: 15px; fill: #b45309; }
+    .sec-t { font-weight: 700; font-size: 15px; fill: #165e5a; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .small { font-size: 11.6px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .step-a { font-size: 11.5px; font-weight: 700; fill: #b45309; }
+    .step-t { font-size: 11.5px; font-weight: 700; fill: #165e5a; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">动态链接的魔法：PLT + GOT 延迟绑定（Lazy Binding）</text>
+  <text x="32" y="65" class="sub">代码段（.text / .plt）保持只读以便多进程共享，变动地址集中在私有可写的 .got.plt 表：第一次绕路查表，后续一跳直飞</text>
+
+  <!-- ==================== LEFT PANEL: FIRST CALL ==================== -->
+  <rect x="32" y="88" width="524" height="416" rx="12" fill="#ffffff" stroke="#ebd3b0" stroke-width="1.6"/>
+  <rect x="32" y="88" width="8" height="416" rx="4" fill="#b45309"/>
+  <text x="56" y="116" class="sec-a">第一次调用 printf()：现场查地址 + 回写 GOT</text>
+
+  <!-- Box 1: User Code -->
+  <rect x="56" y="136" width="210" height="58" rx="9" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="161" y="158" class="mono" text-anchor="middle">.text（只读共享）</text>
+  <text x="161" y="179" class="mono" text-anchor="middle" style="fill:#0369a1;">call printf@plt</text>
+
+  <!-- Arrow 1 -->
+  <path d="M 161 194 L 161 224" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+  <text x="170" y="214" class="step-a">① 跳入 PLT 桩</text>
+
+  <!-- Box 2: PLT -->
+  <rect x="56" y="230" width="210" height="92" rx="9" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <text x="161" y="252" class="mono" text-anchor="middle">.plt（只读桩代码）</text>
+  <text x="68" y="274" class="mono" style="fill:#b45309;">jmp *GOT[printf]</text>
+  <text x="68" y="294" class="small">push 符号编号 (reloc_idx)</text>
+  <text x="68" y="311" class="small">jmp PLT[0] → 动态链接器</text>
+
+  <!-- Arrow 2: PLT -> GOT -->
+  <path d="M 266 266 L 314 266" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+  <text x="272" y="256" class="step-a">② 查表</text>
+
+  <!-- Box 3: GOT -->
+  <rect x="320" y="230" width="216" height="92" rx="9" fill="#fff1f2" stroke="#be123c" stroke-width="1.5"/>
+  <text x="428" y="252" class="mono" text-anchor="middle" style="fill:#be123c;">.got.plt（进程私有可写）</text>
+  <text x="334" y="276" class="small">初始值尚未解析：</text>
+  <text x="334" y="296" class="mono">GOT[printf] → PLT 下一行</text>
+  <text x="334" y="314" class="small" style="fill:#be123c;">（触发回跳，去解析真地址）</text>
+
+  <!-- Arrow 3: GOT -> back to PLT line 2 -->
+  <path d="M 320 296 L 270 296" stroke="#be123c" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arr-r)"/>
+  <text x="272" y="312" class="small" style="fill:#be123c;font-weight:700;">③ 回跳</text>
+
+  <!-- Arrow 4: PLT -> Resolver -->
+  <path d="M 161 322 L 161 356" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+  <text x="170" y="344" class="step-a">④ 进入动态链接器解析</text>
+
+  <!-- Box 4: Dynamic Linker -->
+  <rect x="56" y="362" width="234" height="74" rx="9" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="173" y="384" class="mono" text-anchor="middle" style="fill:#6d28d9;">ld-linux.so</text>
+  <text x="173" y="404" class="mono" text-anchor="middle">_dl_runtime_resolve()</text>
+  <text x="173" y="424" class="small" text-anchor="middle">在 libc.so 中找到 printf 真地址</text>
+
+  <!-- Arrow 5: Write back to GOT -->
+  <path d="M 290 384 L 428 384 L 428 326" fill="none" stroke="#be123c" stroke-width="2" marker-end="url(#arr-r)"/>
+  <text x="304" y="376" class="small" style="fill:#be123c;font-weight:700;">⑤ 回写覆盖 GOT[printf]！</text>
+
+  <!-- Box 5: Real printf -->
+  <rect x="330" y="416" width="206" height="68" rx="9" fill="#1e293b"/>
+  <text x="433" y="442" class="badge-w" text-anchor="middle" style="font-size:13px;">libc.so :: printf()</text>
+  <text x="433" y="464" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#cbd5e1;">⑥ 跳转执行真正的 printf</text>
+
+  <path d="M 290 422 L 324 442" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- ==================== RIGHT PANEL: SUBSEQUENT CALLS ==================== -->
+  <rect x="576" y="88" width="512" height="416" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.6"/>
+  <rect x="576" y="88" width="8" height="416" rx="4" fill="#165e5a"/>
+  <text x="600" y="116" class="sec-t">第二次及以后调用 printf()：零解析开销，一跳直达</text>
+
+  <!-- Box 1: User Code -->
+  <rect x="600" y="136" width="210" height="58" rx="9" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="705" y="158" class="mono" text-anchor="middle">.text（指令一字未改）</text>
+  <text x="705" y="179" class="mono" text-anchor="middle" style="fill:#0369a1;">call printf@plt</text>
+
+  <path d="M 705 194 L 705 224" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <text x="716" y="214" class="step-t">① 跳入 PLT 桩</text>
+
+  <!-- Box 2: PLT -->
+  <rect x="600" y="230" width="210" height="80" rx="9" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="705" y="252" class="mono" text-anchor="middle">.plt（同一段只读桩）</text>
+  <text x="705" y="276" class="mono" text-anchor="middle" style="fill:#165e5a;">jmp *GOT[printf]</text>
+  <text x="705" y="296" class="small" text-anchor="middle">（下方解析指令再也不会执行）</text>
+
+  <path d="M 810 270 L 858 270" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <text x="816" y="260" class="step-t">② 查表</text>
+
+  <!-- Box 3: GOT (Resolved!) -->
+  <rect x="864" y="230" width="204" height="80" rx="9" fill="#dcfce7" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="966" y="252" class="mono" text-anchor="middle" style="fill:#165e5a;">.got.plt（已缓存真地址）</text>
+  <text x="966" y="276" class="mono" text-anchor="middle">0x7f8a12345000</text>
+  <text x="966" y="296" class="small" text-anchor="middle">✓ 直接指向 libc::printf</text>
+
+  <!-- Arrow straight to printf -->
+  <path d="M 966 310 L 966 364" stroke="#165e5a" stroke-width="2.6" marker-end="url(#arr-t)"/>
+  <text x="976" y="344" class="step-t">③ 直接飞过去！</text>
+
+  <!-- Box 4: Real printf -->
+  <rect x="844" y="370" width="224" height="72" rx="9" fill="#1e293b"/>
+  <text x="956" y="398" class="badge-w" text-anchor="middle" style="font-size:13.5px;">libc.so :: printf()</text>
+  <text x="956" y="422" class="badge-w" text-anchor="middle" style="font-weight:400;fill:#86efac;">仅多 1 次间接跳转，极速执行</text>
+
+  <!-- Security callout inside right panel -->
+  <rect x="600" y="370" width="224" height="114" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="614" y="394" class="mono" style="fill:#203749;">安全加固：Full RELRO</text>
+  <text x="614" y="416" class="small">现代发行版常开启 -Wl,-z,now：</text>
+  <text x="614" y="434" class="small">启动时一次性解析完所有 GOT，</text>
+  <text x="614" y="452" class="small">随后把 GOT 锁死为只读，</text>
+  <text x="614" y="470" class="small">彻底杜绝 GOT 劫持攻击。</text>
+
+  <!-- Footer -->
+  <rect x="32" y="520" width="1056" height="44" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="547" class="foot" text-anchor="middle">为什么绕这么一圈？不修改代码段就能让多进程共享同一份物理代码页，同时让未调用过的库函数零启动解析开销</text>
+</svg>

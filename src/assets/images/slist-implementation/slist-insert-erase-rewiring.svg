@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="632" viewBox="0 0 1120 632" role="img" aria-labelledby="title desc">
+  <title id="title">单链表指针重连顺序铁律与前后插删复杂度对比</title>
+  <desc id="desc">上半部分图解 SLTInsertAfter 的指针重连两步顺序（先连 newnode-&gt;next = pos-&gt;next，再改 pos-&gt;next = newnode），并对比顺序写反导致的自环死循环与后半链泄漏；下半部分对比无头单链表中 pos 前插/删（需从头找 prev，O(n) 且传二级指针）与 pos 后插/删（直接改 pos-&gt;next，O(1) 仅需一级指针）的本质差异。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .sec-r { font-weight: 700; font-size: 14.5px; fill: #b91c1c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .val-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b45309; }
+    .val-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b91c1c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="632" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">单链表核心指针重连：插删顺序铁律与「前插 vs 后插」复杂度分野</text>
+  <text x="32" y="68" class="sub">修改链表指针的核心原则：先拉住后半段不松手，再改前驱指向；同时因为没有 prev 指针，前插与后插代价天差地别</text>
+
+  <!-- ==================== TOP PANEL: INSERT REWIRING ORDER ==================== -->
+  <rect x="32" y="90" width="1056" height="236" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="236" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. SLTInsertAfter(pos, 25) 指针重连铁律：必须「先连后，再断前」</text>
+
+  <!-- Left: Correct 2 steps -->
+  <rect x="56" y="136" width="600" height="172" rx="10" fill="#f4faf9" stroke="#9ec7c3"/>
+  <rect x="70" y="146" width="166" height="22" rx="11" fill="#165e5a"/>
+  <text x="153" y="161" class="badge-w" text-anchor="middle">✅ 正确顺序（先 ① 后 ②）</text>
+  <text x="248" y="161" class="mono-t">① newnode-&gt;next = pos-&gt;next;   ② pos-&gt;next = newnode;</text>
+
+  <g transform="translate(88,200)">
+    <!-- pos node -->
+    <rect x="0" y="0" width="96" height="38" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="48" y="24" class="val-t" text-anchor="middle">20 (pos)</text>
+
+    <!-- old link pos -> 30 (crossed/dashed) -->
+    <path d="M 96 19 L 330 19" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr-s)"/>
+    <text x="213" y="12" class="idx" text-anchor="middle">旧链（步骤 ② 断开）</text>
+
+    <!-- next node 30 -->
+    <rect x="336" y="0" width="96" height="38" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="384" y="24" class="val-t" text-anchor="middle">30</text>
+    <path d="M 432 19 L 472 19" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <text x="496" y="24" class="idx" text-anchor="middle">NULL</text>
+
+    <!-- newnode 25 below -->
+    <rect x="164" y="54" width="104" height="38" rx="7" fill="#dff1ee" stroke="#0f766e" stroke-width="2"/>
+    <text x="216" y="78" class="val-t" text-anchor="middle">25 (new)</text>
+
+    <!-- Step 1 arrow: newnode -> 30 -->
+    <path d="M 268 72 C 322 72, 356 62, 366 42" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+    <rect x="338" y="64" width="142" height="20" rx="4" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="409" y="78" class="mono-t" text-anchor="middle">① 先稳稳拉住 30</text>
+
+    <!-- Step 2 arrow: pos -> newnode -->
+    <path d="M 52 38 C 66 64, 110 68, 158 68" fill="none" stroke="#b45309" stroke-width="2.2" marker-end="url(#arr-a)"/>
+    <rect x="-24" y="76" width="144" height="20" rx="4" fill="#fef6ea" stroke="#ebd3b0"/>
+    <text x="48" y="90" class="mono-a" text-anchor="middle">② 再改 pos-&gt;next</text>
+  </g>
+
+  <!-- Right: Wrong reversed order -->
+  <rect x="676" y="136" width="390" height="172" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="694" y="162" class="sec-r">❌ 顺序写反的灾难后果</text>
+  <text x="694" y="186" class="mono-r">pos-&gt;next = newnode;       // 丢掉了 30 的地址！</text>
+  <text x="694" y="206" class="mono-r">newnode-&gt;next = pos-&gt;next; // 等于指向自己！</text>
+
+  <g transform="translate(698,236)">
+    <rect x="0" y="0" width="66" height="32" rx="6" fill="#ffffff" stroke="#dc2626"/>
+    <text x="33" y="21" class="mono-r" text-anchor="middle">20</text>
+    <path d="M 66 16 L 104 16" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+    <rect x="108" y="0" width="76" height="32" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="146" y="21" class="val-r" text-anchor="middle">25</text>
+    <!-- Self loop on 25 -->
+    <path d="M 184 12 C 216 -10, 146 -28, 146 -4" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-r)"/>
+    <text x="206" y="-2" class="mono-r">自环死循环!</text>
+
+    <!-- Orphaned node 30 -->
+    <rect x="256" y="0" width="84" height="32" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="4 2"/>
+    <text x="298" y="21" class="idx" text-anchor="middle">30 (失联)</text>
+    <text x="298" y="48" class="mono-r" text-anchor="middle">整段内存泄漏</text>
+  </g>
+
+  <!-- ==================== BOTTOM PANEL: BEFORE VS AFTER ==================== -->
+  <rect x="32" y="342" width="1056" height="222" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="342" width="8" height="222" rx="4" fill="#b45309"/>
+  <text x="56" y="370" class="sec-a">2. 为什么 SLTInsert / SLTErase 是 O(n) 且要二级指针，而 After 系列是 O(1) 且只需一级指针？</text>
+
+  <!-- Left: Before / Self (O(n)) -->
+  <rect x="56" y="388" width="504" height="158" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <rect x="70" y="398" width="224" height="22" rx="11" fill="#b45309"/>
+  <text x="182" y="413" class="badge-w" text-anchor="middle">pos 前插 / 删 pos 本身：O(n)</text>
+  <text x="306" y="413" class="mono-a">传 SLTNode** pphead</text>
+
+  <g transform="translate(74,442)">
+    <rect x="0" y="0" width="66" height="32" rx="6" fill="#ffffff" stroke="#b45309"/>
+    <text x="33" y="21" class="val-a" text-anchor="middle">10</text>
+    <path d="M 66 16 L 96 16" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <rect x="100" y="0" width="74" height="32" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+    <text x="137" y="21" class="mono-a" text-anchor="middle">20(prev)</text>
+    <path d="M 174 16 L 204 16" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+    <rect x="208" y="0" width="74" height="32" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+    <text x="245" y="21" class="mono-r" text-anchor="middle">30(pos)</text>
+    <path d="M 282 16 L 312 16" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <rect x="316" y="0" width="66" height="32" rx="6" fill="#ffffff" stroke="#475569"/>
+    <text x="349" y="21" class="mono" text-anchor="middle">40</text>
+
+    <!-- Search arc from head to prev -->
+    <path d="M 33 36 C 58 56, 110 56, 136 36" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 2" marker-end="url(#arr-a)"/>
+    <text x="86" y="68" class="mono-a" text-anchor="middle">须从头找 prev</text>
+    <text x="292" y="68" class="note" text-anchor="middle">若 pos == *pphead 则退化为头插/头删</text>
+  </g>
+  <text x="74" y="534" class="note">痛点：单链表只能单向往后走，想改 pos 前面节点的 next，不得不从头遍历 O(n)</text>
+
+  <!-- Right: After (O(1)) -->
+  <rect x="578" y="388" width="488" height="158" rx="10" fill="#f2f9f8" stroke="#9ec7c3" stroke-width="1.4"/>
+  <rect x="592" y="398" width="228" height="22" rx="11" fill="#165e5a"/>
+  <text x="706" y="413" class="badge-w" text-anchor="middle">pos 后插 / 删 pos 后继：O(1)</text>
+  <text x="832" y="413" class="mono-t">只传 SLTNode* pos</text>
+
+  <g transform="translate(596,450)">
+    <rect x="0" y="0" width="76" height="32" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="1.8"/>
+    <text x="38" y="21" class="mono-t" text-anchor="middle">20(pos)</text>
+
+    <!-- Bypass arc for SLTEraseAfter -->
+    <path d="M 48 -2 C 78 -24, 206 -24, 236 -2" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+    <path d="M 76 16 L 106 16" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arr-r)"/>
+    <rect x="110" y="0" width="76" height="32" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 2"/>
+    <text x="148" y="21" class="mono-r" text-anchor="middle">30(del)</text>
+    <line x1="126" y1="6" x2="170" y2="26" stroke="#dc2626" stroke-width="1.8"/>
+
+    <path d="M 186 16 L 216 16" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#arr-s)"/>
+    <rect x="220" y="0" width="66" height="32" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+    <text x="253" y="21" class="val-t" text-anchor="middle">40</text>
+    <text x="376" y="21" class="mono-t" text-anchor="middle">直接改 pos-&gt;next!</text>
+
+    <text x="164" y="54" class="mono-t" text-anchor="middle">连头指针都不用传 · 绝不会动到外部 plist</text>
+  </g>
+  <text x="596" y="534" class="note">优势：pos 本身就是前驱，无需遍历、无需判空头，稳定 O(1) 原地完成</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="578" width="1056" height="40" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="603" class="foot">顺带提醒：在 SLTErase 内写 pos = NULL 只清空了局部形参复印件，调用方释放节点后仍应主动把外部指针置空以防野指针！</text>
+</svg>

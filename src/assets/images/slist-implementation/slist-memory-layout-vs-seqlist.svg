@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="588" viewBox="0 0 1120 588" role="img" aria-labelledby="title desc">
+  <title id="title">无头单向非循环链表内存布局与顺序表对比</title>
+  <desc id="desc">上半部分展示无头单向非循环链表的栈上头指针 plist 如何通过 next 指针串联起堆区中物理地址分散的各个 SLTNode 节点；下半部分从内存连续性、增删代价、扩容策略与缓存局部性四个维度横向对比单链表 SList 与动态顺序表 SeqList。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .val-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #165e5a; }
+    .val-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #b45309; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="588" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">无头单向非循环链表（SList）：内存分布与结构对比</text>
+  <text x="32" y="68" class="sub">逻辑上线性相连，物理上按需在堆区零散申请——每个节点携带「数据域 data + 指针域 next」，用地址串成链条</text>
+
+  <!-- ==================== TOP PANEL: STACK + SCATTERED HEAP NODES ==================== -->
+  <rect x="32" y="90" width="1056" height="224" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="224" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. 栈区头指针 plist 与堆区零散节点的真实内存映射</text>
+  <rect x="466" y="100" width="234" height="22" rx="11" fill="#165e5a"/>
+  <text x="583" y="115" class="badge-w" text-anchor="middle">逻辑连续 · 物理分散 · 按需 malloc</text>
+
+  <!-- Stack Frame Box -->
+  <rect x="56" y="140" width="186" height="150" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="68" y="150" width="114" height="22" rx="11" fill="#165e5a"/>
+  <text x="125" y="165" class="badge-w" text-anchor="middle">栈区（Stack）</text>
+  <text x="70" y="196" class="mono">SLTNode* plist</text>
+  <text x="70" y="216" class="idx">自身地址：0x0010</text>
+  <rect x="70" y="228" width="158" height="36" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="149" y="251" class="mono-t" text-anchor="middle">存首节点：0x1020</text>
+  <text x="70" y="280" class="idx">空表时 plist == NULL</text>
+
+  <!-- Heap Region Box -->
+  <rect x="272" y="140" width="794" height="150" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <rect x="286" y="150" width="218" height="22" rx="11" fill="#0f766e"/>
+  <text x="395" y="165" class="badge-w" text-anchor="middle">堆区（Heap · 节点地址不连续）</text>
+
+  <!-- Arrow Stack plist -> Node 1 -->
+  <path d="M 228 246 L 306 246 L 306 226 L 316 226" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- Node 1 at 0x1020 -->
+  <g transform="translate(320,196)">
+    <text x="82" y="-8" class="mono-t" text-anchor="middle">地址 0x1020</text>
+    <rect x="0" y="0" width="164" height="48" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.8"/>
+    <line x1="72" y1="0" x2="72" y2="48" stroke="#9ec7c3" stroke-width="1.4"/>
+    <text x="36" y="20" class="idx" text-anchor="middle">data</text>
+    <text x="36" y="39" class="val-t" text-anchor="middle">10</text>
+    <text x="118" y="20" class="idx" text-anchor="middle">next</text>
+    <text x="118" y="39" class="mono-t" text-anchor="middle">0x2840</text>
+    <text x="82" y="68" class="idx" text-anchor="middle">节点 1（malloc ①）</text>
+  </g>
+
+  <!-- Arrow Node 1 -> Node 2 -->
+  <path d="M 484 220 C 510 220, 514 236, 540 236" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- Node 2 at 0x2840 (slightly offset vertically to show scattered heap) -->
+  <g transform="translate(544,212)">
+    <text x="82" y="-8" class="mono-t" text-anchor="middle">地址 0x2840</text>
+    <rect x="0" y="0" width="164" height="48" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.8"/>
+    <line x1="72" y1="0" x2="72" y2="48" stroke="#9ec7c3" stroke-width="1.4"/>
+    <text x="36" y="20" class="idx" text-anchor="middle">data</text>
+    <text x="36" y="39" class="val-t" text-anchor="middle">20</text>
+    <text x="118" y="20" class="idx" text-anchor="middle">next</text>
+    <text x="118" y="39" class="mono-t" text-anchor="middle">0x09A0</text>
+    <text x="82" y="68" class="idx" text-anchor="middle">节点 2（malloc ②）</text>
+  </g>
+
+  <!-- Arrow Node 2 -> Node 3 -->
+  <path d="M 708 236 C 734 236, 738 214, 764 214" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- Node 3 at 0x09A0 -->
+  <g transform="translate(768,190)">
+    <text x="82" y="-8" class="mono-t" text-anchor="middle">地址 0x09A0</text>
+    <rect x="0" y="0" width="164" height="48" rx="8" fill="#ffffff" stroke="#165e5a" stroke-width="1.8"/>
+    <line x1="72" y1="0" x2="72" y2="48" stroke="#9ec7c3" stroke-width="1.4"/>
+    <text x="36" y="20" class="idx" text-anchor="middle">data</text>
+    <text x="36" y="39" class="val-t" text-anchor="middle">30</text>
+    <text x="118" y="20" class="idx" text-anchor="middle">next</text>
+    <text x="118" y="39" class="mono" text-anchor="middle">NULL</text>
+    <text x="82" y="68" class="idx" text-anchor="middle">尾节点（next 置空）</text>
+  </g>
+
+  <!-- Arrow Node 3 -> NULL badge -->
+  <path d="M 932 214 L 970 214" stroke="#475569" stroke-width="1.8" marker-end="url(#arr-s)"/>
+  <rect x="974" y="198" width="70" height="32" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="1009" y="219" class="mono" text-anchor="middle">NULL</text>
+
+  <!-- ==================== BOTTOM PANEL: SEQLIST VS SLIST ==================== -->
+  <rect x="32" y="330" width="1056" height="190" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="330" width="8" height="190" rx="4" fill="#b45309"/>
+  <text x="56" y="358" class="sec-a">2. 为什么学完动态顺序表（#01）就要手写单链表（#02）？—— 优势完全互补</text>
+
+  <!-- Left Card: SeqList -->
+  <rect x="56" y="376" width="494" height="126" rx="10" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <text x="74" y="400" class="head">动态顺序表（SeqList · 连续数组）</text>
+  <g transform="translate(74,412)">
+    <rect x="0" y="0" width="52" height="28" rx="4" fill="#fde68a" stroke="#b45309"/>
+    <text x="26" y="19" class="val-a" text-anchor="middle">10</text>
+    <rect x="52" y="0" width="52" height="28" rx="4" fill="#fde68a" stroke="#b45309"/>
+    <text x="78" y="19" class="val-a" text-anchor="middle">20</text>
+    <rect x="104" y="0" width="52" height="28" rx="4" fill="#fde68a" stroke="#b45309"/>
+    <text x="130" y="19" class="val-a" text-anchor="middle">30</text>
+    <rect x="156" y="0" width="52" height="28" rx="4" fill="#ffffff" stroke="#d6d3d1" stroke-dasharray="3 2"/>
+    <text x="182" y="19" class="idx" text-anchor="middle">闲置</text>
+    <text x="224" y="19" class="idx">← 物理紧挨，CPU 缓存命中率极高</text>
+  </g>
+  <text x="74" y="464" class="note">✅ 下标随机访问 O(1)、尾插摊还 O(1)、CPU L1 Cache 预取友好</text>
+  <text x="74" y="486" class="note">❌ 头插 / 中间增删需整片搬移 O(n)；2 倍扩容偶发拷贝与空间闲置</text>
+
+  <!-- Right Card: SList -->
+  <rect x="570" y="376" width="496" height="126" rx="10" fill="#f2f9f8" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="588" y="400" class="head">无头单链表（SList · 零散节点）</text>
+  <g transform="translate(588,412)">
+    <rect x="0" y="0" width="56" height="28" rx="4" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="28" y="19" class="val-t" text-anchor="middle">10</text>
+    <path d="M 56 14 L 78 14" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <rect x="82" y="0" width="56" height="28" rx="4" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="110" y="19" class="val-t" text-anchor="middle">20</text>
+    <path d="M 138 14 L 160 14" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <rect x="164" y="0" width="56" height="28" rx="4" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="192" y="19" class="val-t" text-anchor="middle">30</text>
+    <text x="234" y="19" class="idx">← 按需申请，永不触发整体扩容</text>
+  </g>
+  <text x="588" y="464" class="note">✅ 头插 / 头删 / pos 后插删严格 O(1)，只需改指针无需挪动数据</text>
+  <text x="588" y="486" class="note">❌ 不支持下标随机访问（定位 O(n)）；每节点额外占指针空间且缓存分散</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="534" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="559" class="foot">工程直觉：顺序表和单链表没有绝对强弱——频繁随机下标读写选顺序表，频繁头部/已知位置增删且忌讳大块连续扩容选链表！</text>
+</svg>

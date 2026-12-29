@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc">
+  <title id="title">链表的回文结构（牛客 OR36 / LeetCode 234）：找中点 + 原地反转后半段三板斧与 Y 字形边界剖析</title>
+  <desc id="desc">上半部分以偶数回文链表 1-&gt;2-&gt;2-&gt;1 为例展示「找下中点 -&gt; 原地反转后半段形成 Y 字形汇合 -&gt; 双指针比对」三板斧全过程；下半部分解释为什么比对循环必须以较短的右链 p2 != nullptr 为准，并演示如何在返回前再反转一次无损恢复原链表。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 15px; font-weight: 700; fill: #ffffff; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="650" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">链表的回文结构（牛客 OR36 / LC 234）：O(1) 空间三板斧与 Y 字形结构</text>
+  <text x="32" y="68" class="sub">单链表无法从尾往前走——把后半段原地反转，就能从两头同步向中间比对，一举达成 O(n) 时间与 O(1) 空间！</text>
+
+  <!-- ==================== TOP PANEL: 3-STEP PIPELINE ==================== -->
+  <rect x="32" y="90" width="1056" height="276" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="276" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">1. 三板斧全过程演进（以偶数样例 1 → 2 → 2 → 1 为例，展示反转后的真实指针拓扑）</text>
+
+  <!-- Step 1 Box -->
+  <rect x="56" y="136" width="314" height="210" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="70" y="148" width="188" height="22" rx="11" fill="#165e5a"/>
+  <text x="164" y="163" class="badge-w" text-anchor="middle">① 快慢指针找下中点 (LC 876)</text>
+  <text x="70" y="190" class="mono-t">while (fast &amp;&amp; fast-&gt;next)</text>
+
+  <g transform="translate(74,226)">
+    <circle cx="18" cy="18" r="16" fill="#165e5a"/><text x="18" y="23" class="val-w" text-anchor="middle">1</text>
+    <text x="18" y="50" class="idx" text-anchor="middle">A</text>
+    <path d="M 34 18 L 62 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <circle cx="80" cy="18" r="16" fill="#165e5a"/><text x="80" y="23" class="val-w" text-anchor="middle">2</text>
+    <path d="M 96 18 L 124 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+
+    <circle cx="142" cy="18" r="16" fill="#b45309" stroke="#78350f" stroke-width="2"/><text x="142" y="23" class="val-w" text-anchor="middle">2</text>
+    <text x="142" y="50" class="mono-a" text-anchor="middle">▲ slow</text>
+    <path d="M 158 18 L 186 18" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+
+    <circle cx="204" cy="18" r="16" fill="#b45309"/><text x="204" y="23" class="val-w" text-anchor="middle">1</text>
+    <path d="M 220 18 L 244 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <text x="262" y="22" class="idx" text-anchor="middle">null</text>
+    <text x="262" y="50" class="mono-a" text-anchor="middle">▲ fast</text>
+  </g>
+  <text x="70" y="314" class="note">slow 停在第 2 个 [2]，前驱未断开</text>
+  <text x="70" y="334" class="idx">奇数 [1,2,3,2,1] 时 slow 停在正中 [3]</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 374 240 L 398 240" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- Step 2 Box (Y-shape!) -->
+  <rect x="402" y="136" width="332" height="210" rx="10" fill="#fefaf2" stroke="#ebd3b0"/>
+  <rect x="416" y="148" width="212" height="22" rx="11" fill="#b45309"/>
+  <text x="522" y="163" class="badge-w" text-anchor="middle">② 原地反转后半段 → Y 字形汇合！</text>
+  <text x="416" y="190" class="mono-a">while (cur != nullptr) 逐个倒转 next</text>
+
+  <g transform="translate(422,208)">
+    <!-- Upper left arm: p1 -> 1 -> 2 -->
+    <text x="2" y="20" class="mono-t">p1(长3)</text>
+    <circle cx="72" cy="16" r="15" fill="#165e5a"/><text x="72" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 87 16 L 116 16" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <circle cx="134" cy="16" r="15" fill="#165e5a"/><text x="134" y="21" class="val-w" text-anchor="middle">2</text>
+
+    <!-- Lower right arm: p2 -> 1 -->
+    <text x="2" y="84" class="mono-a">p2(长2)</text>
+    <circle cx="134" cy="80" r="15" fill="#b45309"/><text x="134" y="85" class="val-w" text-anchor="middle">1</text>
+    <text x="86" y="84" class="idx">(prev)</text>
+
+    <!-- Converging into shared node 2(slow) -->
+    <path d="M 149 20 L 194 42" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <path d="M 149 76 L 194 54" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+    <!-- Shared tail node 2(slow) -->
+    <circle cx="212" cy="48" r="16" fill="#b45309" stroke="#78350f" stroke-width="2"/><text x="212" y="53" class="val-w" text-anchor="middle">2</text>
+    <text x="212" y="82" class="idx" text-anchor="middle">原 slow</text>
+    <path d="M 228 48 L 258 48" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <rect x="262" y="34" width="42" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="283" y="52" class="idx" text-anchor="middle">null</text>
+  </g>
+  <text x="416" y="328" class="mono-r">关键发现：左链多挂了共享尾 2（长 3），右链长 2！</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 738 240 L 762 240" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+
+  <!-- Step 3 Box -->
+  <rect x="766" y="136" width="302" height="210" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="780" y="148" width="196" height="22" rx="11" fill="#165e5a"/>
+  <text x="878" y="163" class="badge-w" text-anchor="middle">③ 双指针同步比对 (以 p2 为准)</text>
+  <text x="780" y="190" class="mono-t">while (p2 != nullptr)</text>
+
+  <g transform="translate(782,208)">
+    <rect x="0" y="0" width="270" height="32" rx="6" fill="#ffffff" stroke="#9ec7c3"/>
+    <text x="12" y="20" class="mono">第 1 轮：p1=[1] == p2=[1]  ✅</text>
+
+    <rect x="0" y="40" width="270" height="32" rx="6" fill="#ffffff" stroke="#9ec7c3"/>
+    <text x="12" y="60" class="mono">第 2 轮：p1=[2] == p2=[2]  ✅</text>
+
+    <rect x="0" y="80" width="270" height="32" rx="6" fill="#dff1ee" stroke="#165e5a"/>
+    <text x="12" y="100" class="mono-t">结束：p2 == nullptr → return true</text>
+  </g>
+  <text x="780" y="336" class="idx">注：奇数 [1,2,3,2,1] 左右等长(各长 3)，同样精准</text>
+
+  <!-- ==================== BOTTOM PANEL: WHY p2 + RESTORE LIST ==================== -->
+  <rect x="32" y="382" width="1056" height="200" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="382" width="8" height="200" rx="4" fill="#b45309"/>
+  <text x="56" y="410" class="sec-a">2. 两大深水区细节：循环条件为什么绝不能写 while (p1)？以及如何无损恢复原链表？</text>
+
+  <!-- Bottom Left: Why p2 not p1 -->
+  <rect x="56" y="426" width="496" height="140" rx="10" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="72" y="450" class="mono-r">陷阱剖析：为什么第 3 步必须写 while (p2)，写 while (p1) 会崩溃？</text>
+  <text x="72" y="476" class="note">• 偶数长度 n = 2k 时，因未断开前半段末尾的旧 next 指针：</text>
+  <text x="72" y="498" class="mono">  左链 p1 长度 = k + 1，右链 p2 长度 = k（p2 更短！）</text>
+  <text x="72" y="520" class="note">• 若写成 while (p1)，第 k+1 轮 p1 还在共享节点，p2 早已是 nullptr</text>
+  <text x="72" y="542" class="mono-r">  → 访问 p2-&gt;val 直接空指针解引用崩溃！以短链 p2 为准才安全 ✅</text>
+
+  <!-- Bottom Right: Restore original list -->
+  <rect x="570" y="426" width="498" height="140" rx="10" fill="#f2f9f8" stroke="#9ec7c3"/>
+  <text x="586" y="450" class="mono-t">面试加分项：返回前把原链表完好复原（不破坏调用方数据！）</text>
+  <text x="586" y="476" class="note">• 工程中「只读判断函数」不应把外部传入的链表改坏成 Y 字形。</text>
+  <text x="586" y="498" class="mono-t">• 绝妙复原：只需在返回前再调一次 reverseList(secondHalfHead)！</text>
+  <text x="586" y="520" class="note">• 因前半段末尾节点从未松开指向原 slow 的指针，后半段翻正后</text>
+  <text x="586" y="542" class="mono-t">  整条链表立刻自动严丝合缝地还原为 1 → 2 → 2 → 1 → nullptr！</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="596" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="621" class="foot">循环条件反推验收：① 摸 fast-&gt;next-&gt;next → while (fast &amp;&amp; fast-&gt;next)；② 反转扫到尾 → while (cur)；③ 比对防短链越界 → while (p2)！</text>
+</svg>

@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="628" viewBox="0 0 1120 628" role="img" aria-labelledby="title desc">
+  <title id="title">日常练习 #02 核心原理速览图解</title>
+  <desc id="desc">四宫格总览日常练习 #02 的四道 C 语言基础练习核心原理：1. 打印整数每一位（do-while 逆序 vs 递归正序与 INT_MIN 无符号防溢出）；2. 冒泡排序（沉底缩小边界与 swapped 早停优化）；3. 一维数组交换（传参指针退化与 tmp 防自交换清零）；4. 两个整数二进制不同位数（unsigned 异或防算术右移死循环与 Brian Kernighan 算法 z &amp;= z-1）。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .sec-b { font-weight: 700; font-size: 15.5px; fill: #1d4ed8; }
+    .sec-r { font-weight: 700; font-size: 15.5px; fill: #b91c1c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .cell { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #203749; }
+    .cell-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #165e5a; }
+    .cell-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #b45309; }
+    .cell-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13.5px; font-weight: 700; fill: #1d4ed8; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="628" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">日常练习 #02（2026-12-29）：四道 C 语言核心基本功速览</text>
+  <text x="32" y="68" class="sub">聚焦数位拆解、冒泡早停、数组传参退化与无符号位运算——每一题都藏着面试高频的底层边界习惯</text>
+
+  <!-- ==================== CARD 1 (TOP-LEFT): PRINT DIGITS ==================== -->
+  <rect x="32" y="90" width="518" height="232" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="232" rx="4" fill="#165e5a"/>
+  <text x="54" y="118" class="sec-t">1. 打印一个数的每一位（低位逆序 vs 高位正序）</text>
+  <rect x="434" y="101" width="102" height="20" rx="10" fill="#165e5a"/>
+  <text x="485" y="115" class="badge-w" text-anchor="middle">O(log10 n)</text>
+
+  <g transform="translate(56,138)">
+    <!-- do-while strip -->
+    <rect x="0" y="0" width="474" height="58" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="12" y="21" class="mono-t">迭代 do-while（低位 → 高位，天然兼容 0）：</text>
+    <text x="12" y="43" class="mono">3140 → 剥 0 → 剥 4 → 剥 1 → 剥 3   （% 10 取末位，/= 10 降位）</text>
+
+    <!-- recursion strip -->
+    <rect x="0" y="68" width="474" height="58" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="12" y="89" class="mono">递归回溯（高位 → 低位正序）：</text>
+    <text x="12" y="111" class="mono-t">if (u &gt;= 10) print(u / 10);  printf("%u ", u % 10);  // → 3 1 4 0</text>
+  </g>
+  <text x="56" y="294" class="note">防坑升级：负数直接 -num 遇 INT_MIN 会溢出 UB，改用 <tspan class="mono-t">0u - (unsigned)num</tspan> 彻底免疫！</text>
+  <text x="56" y="311" class="idx">命名提示：十进制数位推荐用 Digit（二进制位才叫 Bit）</text>
+
+  <!-- ==================== CARD 2 (TOP-RIGHT): BUBBLE SORT ==================== -->
+  <rect x="570" y="90" width="518" height="232" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="570" y="90" width="8" height="232" rx="4" fill="#b45309"/>
+  <text x="592" y="118" class="sec-a">2. 冒泡排序（沉底缩界 + swapped 早停优化）</text>
+  <rect x="944" y="101" width="130" height="20" rx="10" fill="#b45309"/>
+  <text x="1009" y="115" class="badge-w" text-anchor="middle">最坏 O(n²) / 最好 O(n)</text>
+
+  <g transform="translate(596,144)">
+    <text x="0" y="14" class="note">第 i 趟扫描 [0, n-1-i)，相邻逆序交换，将本趟最大值「沉底」到右侧有序区：</text>
+
+    <!-- Unsorted cells -->
+    <g transform="translate(0,28)">
+      <rect x="0" y="0" width="46" height="32" rx="5" fill="#fef6ea" stroke="#b45309"/>
+      <text x="23" y="21" class="cell-a" text-anchor="middle">5</text>
+      <rect x="52" y="0" width="46" height="32" rx="5" fill="#fef6ea" stroke="#b45309"/>
+      <text x="75" y="21" class="cell-a" text-anchor="middle">3</text>
+      <rect x="104" y="0" width="46" height="32" rx="5" fill="#fef6ea" stroke="#b45309"/>
+      <text x="127" y="21" class="cell-a" text-anchor="middle">1</text>
+      <rect x="156" y="0" width="46" height="32" rx="5" fill="#fef6ea" stroke="#b45309"/>
+      <text x="179" y="21" class="cell-a" text-anchor="middle">4</text>
+      <text x="101" y="50" class="mono-a" text-anchor="middle">待冒泡区 j &lt; n - 1 - i</text>
+
+      <!-- Divider -->
+      <line x1="214" y1="-6" x2="214" y2="52" stroke="#165e5a" stroke-width="2" stroke-dasharray="4 3"/>
+
+      <!-- Sorted tail -->
+      <rect x="226" y="0" width="46" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6"/>
+      <text x="249" y="21" class="cell-t" text-anchor="middle">8</text>
+      <rect x="278" y="0" width="46" height="32" rx="5" fill="#dff1ee" stroke="#165e5a" stroke-width="1.6"/>
+      <text x="301" y="21" class="cell-t" text-anchor="middle">9</text>
+      <text x="275" y="50" class="mono-t" text-anchor="middle">已沉底有序区</text>
+
+      <!-- Swapped badge -->
+      <rect x="338" y="-2" width="134" height="54" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+      <text x="405" y="19" class="mono-a" text-anchor="middle">swapped == false</text>
+      <text x="405" y="39" class="note" text-anchor="middle">整趟零交换即 break</text>
+    </g>
+  </g>
+  <text x="594" y="294" class="note">细节亮点：严格大于 <tspan class="mono-a">arr[j] &gt; arr[j + 1]</tspan> 保持稳定排序；拦截 <tspan class="mono-a">size &lt;= 1</tspan> 防下溢</text>
+  <text x="594" y="311" class="idx">消除魔数：main 中用 sizeof(arr) / sizeof(arr[0]) 替代硬编码 10</text>
+
+  <!-- ==================== CARD 3 (BOTTOM-LEFT): SWAP ARRAYS ==================== -->
+  <rect x="32" y="338" width="518" height="222" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="32" y="338" width="8" height="222" rx="4" fill="#1d4ed8"/>
+  <text x="54" y="366" class="sec-b">3. 【一维数组】交换两个等长数组</text>
+  <rect x="442" y="349" width="94" height="20" rx="10" fill="#1d4ed8"/>
+  <text x="489" y="363" class="badge-w" text-anchor="middle">O(n) / O(1)</text>
+
+  <g transform="translate(56,386)">
+    <!-- arr1 -->
+    <text x="0" y="21" class="mono-b">arr1:</text>
+    <rect x="48" y="0" width="42" height="30" rx="5" fill="#eff6ff" stroke="#2563eb"/><text x="69" y="20" class="cell-b" text-anchor="middle">1</text>
+    <rect x="96" y="0" width="42" height="30" rx="5" fill="#eff6ff" stroke="#2563eb"/><text x="117" y="20" class="cell-b" text-anchor="middle">2</text>
+    <rect x="144" y="0" width="42" height="30" rx="5" fill="#eff6ff" stroke="#2563eb"/><text x="165" y="20" class="cell-b" text-anchor="middle">3</text>
+    <rect x="192" y="0" width="42" height="30" rx="5" fill="#eff6ff" stroke="#2563eb"/><text x="213" y="20" class="cell-b" text-anchor="middle">4</text>
+    <rect x="240" y="0" width="42" height="30" rx="5" fill="#eff6ff" stroke="#2563eb"/><text x="261" y="20" class="cell-b" text-anchor="middle">5</text>
+
+    <!-- double vertical swap arrows -->
+    <text x="165" y="48" class="mono-b" text-anchor="middle">⇅   ⇅   ⇅   ⇅   ⇅   （按索引逐对借 tmp 交换）</text>
+
+    <!-- arr2 -->
+    <text x="0" y="79" class="mono-t">arr2:</text>
+    <rect x="48" y="58" width="42" height="30" rx="5" fill="#eef8f6" stroke="#165e5a"/><text x="69" y="78" class="cell-t" text-anchor="middle">6</text>
+    <rect x="96" y="58" width="42" height="30" rx="5" fill="#eef8f6" stroke="#165e5a"/><text x="117" y="78" class="cell-t" text-anchor="middle">7</text>
+    <rect x="144" y="58" width="42" height="30" rx="5" fill="#eef8f6" stroke="#165e5a"/><text x="165" y="78" class="cell-t" text-anchor="middle">8</text>
+    <rect x="192" y="58" width="42" height="30" rx="5" fill="#eef8f6" stroke="#165e5a"/><text x="213" y="78" class="cell-t" text-anchor="middle">9</text>
+    <rect x="240" y="58" width="42" height="30" rx="5" fill="#eef8f6" stroke="#165e5a"/><text x="261" y="78" class="cell-t" text-anchor="middle">10</text>
+
+    <!-- Right box: Decay rule -->
+    <rect x="300" y="0" width="174" height="88" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="312" y="22" class="mono-b">C 语言数组退化铁律</text>
+    <text x="312" y="42" class="note">• 数组名不可直接赋值</text>
+    <text x="312" y="60" class="note">• 传参退化为 int*，须</text>
+    <text x="312" y="77" class="note">  在外部算好 size 传入</text>
+  </g>
+  <text x="56" y="528" class="note">工程防线：判空并拦截 <tspan class="mono-b">arr1 == arr2</tspan> 自交换，避开异或自交换清零陷阱！</text>
+  <text x="56" y="546" class="idx">若为堆指针数组（int *p1, *p2），才可直接 O(1) 交换两个指针变量本身</text>
+
+  <!-- ==================== CARD 4 (BOTTOM-RIGHT): HAMMING DISTANCE ==================== -->
+  <rect x="570" y="338" width="518" height="222" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="570" y="338" width="8" height="222" rx="4" fill="#dc2626"/>
+  <text x="592" y="366" class="sec-r">4. 两个整数二进制位不同个数（汉明距离 / LC 461）</text>
+  <rect x="974" y="349" width="100" height="20" rx="10" fill="#dc2626"/>
+  <text x="1024" y="363" class="badge-w" text-anchor="middle">O(k) 仅数 1</text>
+
+  <g transform="translate(594,386)">
+    <!-- XOR visualization -->
+    <rect x="0" y="0" width="218" height="90" rx="8" fill="#fef2f2" stroke="#fca5a5"/>
+    <text x="12" y="21" class="mono">x = 3 :  0 0 1 1</text>
+    <text x="12" y="41" class="mono">y = 5 :  0 1 0 1</text>
+    <line x1="12" y1="50" x2="180" y2="50" stroke="#dc2626" stroke-width="1.2"/>
+    <text x="12" y="69" class="mono-r">x ^ y :  0 1 1 0  (2 位不同)</text>
+    <text x="12" y="84" class="idx">异或规则：相同为 0，不同为 1</text>
+
+    <!-- Brian Kernighan -->
+    <rect x="232" y="0" width="244" height="90" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+    <text x="244" y="21" class="mono-t">Brian Kernighan 极速抹 1：</text>
+    <text x="244" y="42" class="mono-t">while (z) { z &amp;= (z - 1); ++cnt; }</text>
+    <text x="244" y="64" class="note">• 0110 &amp; 0101 = 0100（抹掉最低 1）</text>
+    <text x="244" y="82" class="note">• 0100 &amp; 0011 = 0000（循环仅 2 轮！）</text>
+  </g>
+  <text x="594" y="528" class="note">高光防坑：先转 <tspan class="mono-r">(unsigned)x ^ (unsigned)y</tspan>，彻底消灭负数算术右移死循环！</text>
+  <text x="594" y="546" class="idx">硬件加速：GCC/Clang 可直接用 __builtin_popcount(z)（C++20 std::popcount）</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="576" width="1056" height="38" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="600" class="foot">本期共性收获：无符号转型防溢出/死循环、数组长度用 sizeof 计算防魔数、排序加 swapped 早停——扎实基本功全在细节里！</text>
+</svg>

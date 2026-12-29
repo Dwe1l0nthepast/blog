@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">stl_construct.h 区间 destroy 的三层编译期静态分派流程</title>
+  <desc id="desc">展示 destroy(first, last) 如何依次通过 value_type(first) 静态萃取元素型别 T*、查询 __type_traits&lt;T&gt;::has_trivial_destructor、再利用 __true_type 与 __false_type 空标签重载实现编译期零开销分派。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #b45309; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">区间 destroy(first, last) 的三层跳板：Traits + 标签分派</text>
+  <text x="32" y="68" class="sub">如何在编译期识别「有没有必要跑循环析构」，把百万级 int / POD 容器的销毁开销直接降为 0 条机器指令？</text>
+
+  <!-- ==================== STEP 1: ENTRY LAYER ==================== -->
+  <rect x="32" y="92" width="690" height="94" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="92" width="8" height="94" rx="4" fill="#165e5a"/>
+  <rect x="54" y="104" width="128" height="22" rx="11" fill="#165e5a"/>
+  <text x="118" y="119" class="badge-w" text-anchor="middle">第 1 层 · 泛型入口</text>
+  <text x="196" y="120" class="mono">destroy(ForwardIterator first, ForwardIterator last)</text>
+  <text x="54" y="148" class="mono-t">__destroy(first, last, value_type(first));</text>
+  <text x="54" y="172" class="note">妙处：value_type(first) 并不真构造元素对象，而是返回一个 static_cast&lt;T*&gt;(0) 空指针，纯粹为了把类型 T 传给下一层推导！</text>
+
+  <!-- Special overload box on top right -->
+  <rect x="742" y="92" width="346" height="94" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.6"/>
+  <rect x="756" y="104" width="166" height="22" rx="11" fill="#475569"/>
+  <text x="839" y="119" class="badge-w" text-anchor="middle">特化直通车（免模板展开）</text>
+  <text x="756" y="148" class="mono">inline void destroy(char*, char*) {}</text>
+  <text x="756" y="170" class="mono">inline void destroy(wchar_t*, wchar_t*) {}</text>
+
+  <!-- Arrow Step 1 -> Step 2 -->
+  <path d="M 376 186 L 376 214" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <text x="390" y="205" class="idx">模板实参推导：从 T* 精确提取出元素类型 T</text>
+
+  <!-- ==================== STEP 2: TRAITS EXTRACTION ==================== -->
+  <rect x="32" y="218" width="1056" height="102" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="32" y="218" width="8" height="102" rx="4" fill="#0369a1"/>
+  <rect x="54" y="230" width="150" height="22" rx="11" fill="#0369a1"/>
+  <text x="129" y="245" class="badge-w" text-anchor="middle">第 2 层 · 型别特性萃取</text>
+  <text x="218" y="246" class="mono">__destroy(ForwardIterator first, ForwardIterator last, T*)</text>
+
+  <rect x="54" y="262" width="540" height="44" rx="8" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="68" y="280" class="mono">typedef typename __type_traits&lt;T&gt;::has_trivial_destructor</text>
+  <text x="68" y="298" class="mono-t">        trivial_destructor;</text>
+
+  <path d="M 594 284 L 626 284" stroke="#475569" stroke-width="2" marker-end="url(#arr-s)"/>
+
+  <rect x="630" y="262" width="440" height="44" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="644" y="280" class="mono-t">__destroy_aux(first, last, trivial_destructor());</text>
+  <text x="644" y="298" class="idx">构造空标签临时对象：__true_type() 或 __false_type()</text>
+
+  <!-- Branch arrows to Left (__true_type) and Right (__false_type) -->
+  <path d="M 320 320 L 320 356" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <rect x="180" y="326" width="130" height="20" rx="10" fill="#dff1ee" stroke="#165e5a"/>
+  <text x="245" y="340" class="mono-t" text-anchor="middle">__true_type</text>
+
+  <path d="M 800 320 L 800 356" stroke="#b45309" stroke-width="2.2" marker-end="url(#arr-a)"/>
+  <rect x="810" y="326" width="136" height="20" rx="10" fill="#fef3c7" stroke="#b45309"/>
+  <text x="878" y="340" class="mono-a" text-anchor="middle">__false_type</text>
+
+  <!-- ==================== STEP 3 LEFT: TRIVIAL DESTRUCTOR ==================== -->
+  <rect x="32" y="360" width="516" height="156" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="360" width="8" height="156" rx="4" fill="#165e5a"/>
+  <text x="56" y="388" class="sec-t">第 3 层分支 A：平凡析构（Trivial Destructor）</text>
+
+  <rect x="56" y="400" width="476" height="36" rx="6" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="70" y="423" class="mono-t">__destroy_aux(ForwardIterator, ForwardIterator, __true_type) {}</text>
+
+  <text x="56" y="458" class="note">✅ 适用类型：int / double / 指针 / 纯 C 结构体（POD）等</text>
+  <text x="56" y="480" class="note">✅ 性能收益：内联展开后彻底消失（0 条指令），哪怕百万元素</text>
+  <text x="56" y="500" class="note">   或 list&lt;int&gt; 也无需遍历一次区间，完全避免无意义空转！</text>
+
+  <!-- ==================== STEP 3 RIGHT: NON-TRIVIAL DESTRUCTOR ==================== -->
+  <rect x="572" y="360" width="516" height="156" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="572" y="360" width="8" height="156" rx="4" fill="#b45309"/>
+  <text x="596" y="388" class="sec-a">第 3 层分支 B：非平凡析构（Non-Trivial Destructor）</text>
+
+  <rect x="596" y="400" width="476" height="52" rx="6" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="610" y="420" class="mono-a">for ( ; first &lt; last; ++first)   // ⚠ 早期源码小瑕疵，应为 !=</text>
+  <text x="610" y="440" class="mono-a">    destroy(&amp;*first);            // 解引用再取址得原生指针 T*</text>
+
+  <text x="596" y="476" class="note">🔧 适用类型：std::string / vector / 持有堆内存或句柄的自定义类</text>
+  <text x="596" y="498" class="note">🔧 逐个调用第一版 destroy(T*) 执行 pointer-&gt;~T()，防资源泄漏</text>
+
+  <!-- Footer -->
+  <rect x="32" y="530" width="1056" height="36" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="553" class="foot">为什么不用 if 判断？—— 1996 年还没有 C++17 if constexpr，利用「空结构体类型 + 函数重载决议」把分支决策完全前移到编译期！</text>
+</svg>

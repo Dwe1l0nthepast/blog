@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc">
+  <title id="title">chunk_alloc 四分支决策与四步数值演进图解</title>
+  <desc id="desc">上半部分展示 chunk_alloc(size, nobjs) 面对内存池充足、够1到19块、不足1块且malloc成功、以及malloc失败时的四路处理机制（含边角料回收、向大链表借粮、end_free置0防异常）；下半部分用具体数字追踪 allocate(30)、allocate(28)、allocate(60) 与 16B 边角料回收的完整状态演变。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b91c1c; }
+    .note { font-size: 12px; fill: #485e6c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="650" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">内存池调度心脏：chunk_alloc(size, &amp;nobjs) 四路分支与实战推演</text>
+  <text x="32" y="68" class="sub">refill 缺省索要 nobjs = 20 块（total_bytes = size × 20），chunk_alloc 根据后仓余量 bytes_left = end_free - start_free 精准调度</text>
+
+  <!-- ==================== TOP HALF: 4 BRANCH CARDS ==================== -->
+  <rect x="32" y="88" width="1056" height="248" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="88" width="8" height="248" rx="4" fill="#165e5a"/>
+  <text x="54" y="114" class="sec-t">1. chunk_alloc 四种库存状态的决策树</text>
+
+  <!-- Card 1 -->
+  <rect x="54" y="128" width="238" height="192" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <rect x="66" y="138" width="110" height="22" rx="11" fill="#165e5a"/>
+  <text x="121" y="153" class="badge-w" text-anchor="middle">情况 ① 库存充足</text>
+  <text x="66" y="180" class="mono-t">bytes_left ≥ total_bytes</text>
+  <line x1="66" y1="190" x2="280" y2="190" stroke="#9ec7c3"/>
+  <text x="66" y="210" class="note">直接从后仓切走 20 块：</text>
+  <text x="66" y="232" class="mono">result = start_free;</text>
+  <text x="66" y="252" class="mono">start_free += total_bytes;</text>
+  <text x="66" y="280" class="note">✅ 零 malloc，O(1) 返回</text>
+  <text x="66" y="302" class="note">refill: 1 给用户 + 19 挂链表</text>
+
+  <!-- Card 2 -->
+  <rect x="308" y="128" width="238" height="192" rx="10" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.4"/>
+  <rect x="320" y="138" width="128" height="22" rx="11" fill="#0369a1"/>
+  <text x="384" y="153" class="badge-w" text-anchor="middle">情况 ② 够 1~19 块</text>
+  <text x="320" y="180" class="mono">size ≤ bytes_left &lt; total</text>
+  <line x1="320" y1="190" x2="534" y2="190" stroke="#bae6fd"/>
+  <text x="320" y="210" class="note">有多少给多少，改写引用参数：</text>
+  <text x="320" y="232" class="mono">nobjs = bytes_left / size;</text>
+  <text x="320" y="252" class="mono">start_free += size * nobjs;</text>
+  <text x="320" y="280" class="note">✅ 依然零 malloc！</text>
+  <text x="320" y="302" class="note">若 nobjs==1 则直接返回给用户</text>
+
+  <!-- Card 3 -->
+  <rect x="562" y="128" width="248" height="192" rx="10" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <rect x="574" y="138" width="150" height="22" rx="11" fill="#b45309"/>
+  <text x="649" y="153" class="badge-w" text-anchor="middle">情况 ③ 1 块都不够</text>
+  <text x="574" y="180" class="mono-a">bytes_left &lt; size</text>
+  <line x1="574" y1="190" x2="798" y2="190" stroke="#ebd3b0"/>
+  <text x="574" y="210" class="note">① 若 bytes_left &gt; 0，把边角料</text>
+  <text x="574" y="228" class="note">   塞进对应小链表，一字节不浪费</text>
+  <text x="574" y="250" class="note">② 计算批发量并调用 malloc：</text>
+  <text x="574" y="270" class="mono-a">2*total + ROUND_UP(heap&gt;&gt;4)</text>
+  <text x="574" y="294" class="note">③ 成功后更新 heap_size 与</text>
+  <text x="574" y="311" class="note">   end_free，递归自己命中 ①</text>
+
+  <!-- Card 4 -->
+  <rect x="826" y="128" width="246" height="192" rx="10" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.4"/>
+  <rect x="838" y="138" width="150" height="22" rx="11" fill="#b91c1c"/>
+  <text x="913" y="153" class="badge-w" text-anchor="middle">情况 ④ malloc 失败</text>
+  <text x="838" y="180" class="mono-r">start_free == 0（山穷水尽）</text>
+  <line x1="838" y1="190" x2="1060" y2="190" stroke="#fecaca"/>
+  <text x="838" y="210" class="note">① 向上借粮：扫 i = size..128</text>
+  <text x="838" y="228" class="note">   从更大链表摘 1 块入池并递归</text>
+  <text x="838" y="250" class="note">② 全借不到 → 先置防炸铁律：</text>
+  <text x="838" y="270" class="mono-r">end_free = 0; // 防异常脏状态</text>
+  <text x="838" y="294" class="note">③ 调第一级 malloc_alloc 触发</text>
+  <text x="838" y="311" class="note">   OOM handler 自救或报错退出</text>
+
+  <!-- ==================== BOTTOM HALF: 4-STEP TRACE ==================== -->
+  <rect x="32" y="352" width="1056" height="236" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="352" width="8" height="236" rx="4" fill="#b45309"/>
+  <text x="54" y="378" class="sec-a">2. 手算追踪：从冷启动（heap_size = 0）开始连续申请 4 次的真实字节演进</text>
+
+  <!-- Step 1 -->
+  <rect x="54" y="394" width="234" height="178" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+  <rect x="66" y="404" width="136" height="22" rx="11" fill="#203749"/>
+  <text x="134" y="419" class="badge-w" text-anchor="middle">Step 1: allocate(30)</text>
+  <text x="66" y="446" class="mono-t">ROUND_UP(30) = 32B</text>
+  <text x="66" y="466" class="note">free_list[3] 空，后仓 0B</text>
+  <text x="66" y="486" class="mono-a">malloc(2×640 + 0) = 1280B</text>
+  <text x="66" y="508" class="note">• 切 640B (20块)：1 给用户</text>
+  <text x="66" y="526" class="note">  + 19 块挂 free_list[3]</text>
+  <rect x="66" y="538" width="210" height="24" rx="5" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="171" y="554" class="mono-t" text-anchor="middle">后仓剩 640B | heap=1280</text>
+
+  <path d="M 288 482 L 308 482" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- Step 2 -->
+  <rect x="312" y="394" width="234" height="178" rx="10" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <rect x="324" y="404" width="136" height="22" rx="11" fill="#165e5a"/>
+  <text x="392" y="419" class="badge-w" text-anchor="middle">Step 2: allocate(28)</text>
+  <text x="324" y="446" class="mono-t">ROUND_UP(28) = 32B</text>
+  <text x="324" y="466" class="note">命中 free_list[3]（有 19 块）</text>
+  <text x="324" y="486" class="mono-t">O(1) 直接弹出表头 1 块！</text>
+  <text x="324" y="508" class="note">• 零 malloc，不动后仓</text>
+  <text x="324" y="526" class="note">• free_list[3] 剩余 18 块</text>
+  <rect x="324" y="538" width="210" height="24" rx="5" fill="#ffffff" stroke="#165e5a"/>
+  <text x="429" y="554" class="mono-t" text-anchor="middle">后仓仍 640B | heap=1280</text>
+
+  <path d="M 546 482 L 566 482" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- Step 3 -->
+  <rect x="570" y="394" width="234" height="178" rx="10" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.4"/>
+  <rect x="582" y="404" width="136" height="22" rx="11" fill="#0369a1"/>
+  <text x="650" y="419" class="badge-w" text-anchor="middle">Step 3: allocate(60)</text>
+  <text x="582" y="446" class="mono">ROUND_UP(60) = 64B</text>
+  <text x="582" y="466" class="note">free_list[7] 空，想要 1280B</text>
+  <text x="582" y="486" class="mono">命中情况 ②：后仓够 10 块！</text>
+  <text x="582" y="508" class="note">• nobjs 改为 640/64 = 10</text>
+  <text x="582" y="526" class="note">• 1 给用户 + 9 挂 free_list[7]</text>
+  <rect x="582" y="538" width="210" height="24" rx="5" fill="#ffffff" stroke="#0369a1"/>
+  <text x="687" y="554" class="mono" text-anchor="middle">后仓归 0B | 依然零 malloc</text>
+
+  <path d="M 804 482 L 824 482" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- Step 4 -->
+  <rect x="828" y="394" width="244" height="178" rx="10" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <rect x="840" y="404" width="176" height="22" rx="11" fill="#b45309"/>
+  <text x="928" y="419" class="badge-w" text-anchor="middle">Step 4: 后仓剩 16B 求 48B</text>
+  <text x="840" y="446" class="mono-a">bytes_left=16 &lt; 48（情况 ③）</text>
+  <text x="840" y="466" class="note">① 边角料 16B → 头插进</text>
+  <text x="840" y="484" class="mono-t">   free_list[1]（16B 链表）</text>
+  <text x="840" y="506" class="note">② 新批发量带渐进附加项：</text>
+  <text x="840" y="524" class="mono-a">   2×960 + ROUND_UP(1280&gt;&gt;4)</text>
+  <rect x="840" y="538" width="220" height="24" rx="5" fill="#ffffff" stroke="#b45309"/>
+  <text x="950" y="554" class="mono-a" text-anchor="middle">malloc(2000B) | 零浪费</text>
+
+  <!-- Footer -->
+  <rect x="32" y="602" width="1056" height="34" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="624" class="foot">数学保证：所有批发量与切分块均为 8 的倍数 → 残留的 bytes_left 永远也是 8 的倍数且 &lt; 128B，必定精确落入某条自由链表！</text>
+</svg>

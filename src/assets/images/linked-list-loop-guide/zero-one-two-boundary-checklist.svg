@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="476" viewBox="0 0 1120 476" role="img" aria-labelledby="title desc">
+  <title id="title">链表写完必做：0 / 1 / 2 极小用例 10 秒验算法与哨兵降维检查单</title>
+  <desc id="desc">展示如何仅用空链表（0节点）、单节点（1节点）、双节点（2节点）与全命中/尾命中极端用例，在 10 秒内排查出 99% 的链表循环条件与边界 Bug。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .head { font-weight: 700; font-size: 14px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; font-weight: 700; fill: #ffffff; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="476" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">写完代码先别提交！「0 / 1 / 2 极小用例」10 秒秒杀 99% 链表边界 Bug</text>
+  <text x="32" y="68" class="sub">别拿 6 个节点的长链表绕晕自己：链表没有中间魔法，只要 0、1、2 个节点与全命中用例全过，10 万个节点一定对！</text>
+
+  <!-- ==================== 4 CARDS GRID ==================== -->
+  <!-- Card 1: 0 nodes -->
+  <rect x="32" y="92" width="252" height="314" rx="12" fill="#ffffff" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="32" y="92" width="252" height="8" rx="4" fill="#dc2626"/>
+  <rect x="48" y="114" width="128" height="22" rx="11" fill="#dc2626"/>
+  <text x="112" y="129" class="badge-w" text-anchor="middle">Case 0：空链表 []</text>
+
+  <g transform="translate(88,158)">
+    <rect x="0" y="0" width="96" height="32" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+    <text x="48" y="21" class="mono-r" text-anchor="middle">head == null</text>
+  </g>
+  <text x="48" y="220" class="head">专抓哪类 Bug？</text>
+  <text x="48" y="246" class="note">• 漏写 cur &amp;&amp; 直接 cur-&gt;next</text>
+  <text x="48" y="270" class="note">• 漏写 if (!head) 抢跑 head-&gt;next</text>
+  <text x="48" y="294" class="note">• 短路顺序写反 (val==x &amp;&amp; cur)</text>
+  <rect x="48" y="320" width="220" height="68" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="60" y="344" class="mono-r">检验动作：</text>
+  <text x="60" y="366" class="note">代入 head=null 进第 1 个 while</text>
+  <text x="60" y="382" class="note">看会不会立刻解引用崩溃</text>
+
+  <!-- Card 2: 1 node -->
+  <rect x="300" y="92" width="252" height="314" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="300" y="92" width="252" height="8" rx="4" fill="#165e5a"/>
+  <rect x="316" y="114" width="136" height="22" rx="11" fill="#165e5a"/>
+  <text x="384" y="129" class="badge-w" text-anchor="middle">Case 1：单节点 [1]</text>
+
+  <g transform="translate(346,158)">
+    <circle cx="24" cy="16" r="16" fill="#165e5a"/><text x="24" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 40 16 L 78 16" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <rect x="82" y="2" width="54" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="109" y="20" class="idx" text-anchor="middle">null</text>
+  </g>
+  <text x="316" y="220" class="head">专抓哪类 Bug？</text>
+  <text x="316" y="246" class="note">• 奇数长度终态 (fast-&gt;next==null)</text>
+  <text x="316" y="270" class="note">• 仅剩 1 节点尾删后头指针置空</text>
+  <text x="316" y="294" class="note">• 删除唯一头节点后正确返 null</text>
+  <rect x="316" y="320" width="220" height="68" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="328" y="344" class="mono-t">检验动作：</text>
+  <text x="328" y="366" class="note">看循环是否 0 轮安全跳过，</text>
+  <text x="328" y="382" class="note">且返回值是否仍指向 [1] 或 null</text>
+
+  <!-- Card 3: 2 nodes -->
+  <rect x="568" y="92" width="252" height="314" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="568" y="92" width="252" height="8" rx="4" fill="#b45309"/>
+  <rect x="584" y="114" width="146" height="22" rx="11" fill="#b45309"/>
+  <text x="657" y="129" class="badge-w" text-anchor="middle">Case 2：双节点 [1, 2]</text>
+
+  <g transform="translate(598,158)">
+    <circle cx="18" cy="16" r="15" fill="#b45309"/><text x="18" y="21" class="val-w" text-anchor="middle">1</text>
+    <path d="M 33 16 L 62 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <circle cx="80" cy="16" r="15" fill="#b45309"/><text x="80" y="21" class="val-w" text-anchor="middle">2</text>
+    <path d="M 95 16 L 122 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <rect x="126" y="2" width="50" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="151" y="20" class="idx" text-anchor="middle">null</text>
+  </g>
+  <text x="584" y="220" class="head">专抓哪类 Bug？</text>
+  <text x="584" y="246" class="note">• 偶数长度终态 (fast == null)</text>
+  <text x="584" y="270" class="note">• 上中点 [1] vs 下中点 [2] 切分</text>
+  <text x="584" y="294" class="note">• 回文 Y 字形左长 2 vs 右长 1</text>
+  <rect x="584" y="320" width="220" height="68" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="596" y="344" class="mono-a">检验动作：</text>
+  <text x="596" y="366" class="note">1 轮即可走完，立刻暴露</text>
+  <text x="596" y="382" class="note">偶数中点错位或短链越界</text>
+
+  <!-- Card 4: Extreme consecutive / tail -->
+  <rect x="836" y="92" width="252" height="314" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.6"/>
+  <rect x="836" y="92" width="252" height="8" rx="4" fill="#1d4ed8"/>
+  <rect x="852" y="114" width="166" height="22" rx="11" fill="#1d4ed8"/>
+  <text x="935" y="129" class="badge-w" text-anchor="middle">Case X：连删 / 尾命中</text>
+
+  <g transform="translate(862,158)">
+    <circle cx="18" cy="16" r="15" fill="#dc2626"/><text x="18" y="21" class="val-w" text-anchor="middle">6</text>
+    <path d="M 33 16 L 62 16" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arr-r)"/>
+    <circle cx="80" cy="16" r="15" fill="#dc2626"/><text x="80" y="21" class="val-w" text-anchor="middle">6</text>
+    <path d="M 95 16 L 122 16" stroke="#475569" stroke-width="1.5" marker-end="url(#arr-s)"/>
+    <rect x="126" y="2" width="50" height="28" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="151" y="20" class="idx" text-anchor="middle">null</text>
+  </g>
+  <text x="852" y="220" class="head">专抓哪类 Bug？</text>
+  <text x="852" y="246" class="note">• [6, 6] 删 6：测 cur 删后不动</text>
+  <text x="852" y="270" class="note">• 全命中删空：测阶段 1 须 while</text>
+  <text x="852" y="294" class="note">• [5, 2] 分割：测大链尾置空防环</text>
+  <rect x="852" y="320" width="220" height="68" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="864" y="344" class="mono">检验动作：</text>
+  <text x="864" y="366" class="note">专测连续重复值与尾节点改链，</text>
+  <text x="864" y="382" class="note">一眼排除漏删与成环死循环！</text>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="422" width="1056" height="40" rx="10" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.4"/>
+  <text x="52" y="447" class="foot">终极降维提醒：凡涉及「修改链表头节点或拼接新链」，先在栈上放一个 ListNode dummy(0, head) —— 边界复杂度直接腰斩！</text>
+</svg>

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="656" viewBox="0 0 1120 656" role="img" aria-labelledby="title desc">
+  <title id="title">链表循环条件反推总图：解引用深度阶梯与退出落位双视角</title>
+  <desc id="desc">上半部分展示先写循环体、按最远解引用层级（1层 cur-&gt;、2层 cur-&gt;next-&gt;、3层 cur-&gt;next-&gt;next-&gt;、双指针并行）反向推导 while 安全条件的决策阶梯；下半部分对比退出循环时指针落在 nullptr 与刹在尾节点/前驱节点的语义差异。</desc>
+  <defs>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#2563eb"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 16px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 16px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #1d4ed8; }
+    .val-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; font-weight: 700; fill: #ffffff; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13.5px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="656" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">链表循环条件反推总图：解引用深度阶梯 + 退出落位双视角</text>
+  <text x="32" y="68" class="sub">彻底告别死记硬背：先写循环体，按「最远摸到哪一层 -&gt;」锁定防崩溃底线，再按「想停在哪儿」定死退出条件！</text>
+
+  <!-- ==================== TOP PANEL: DEREFERENCE LADDER ==================== -->
+  <rect x="32" y="90" width="1056" height="292" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="292" rx="4" fill="#165e5a"/>
+  <text x="56" y="118" class="sec-t">视角一（防崩溃底线）：循环体里每多摸一层 -&gt;，while 条件就必须由近到远多锁一层非空</text>
+
+  <!-- Row 1: Level 1 -->
+  <rect x="56" y="134" width="1012" height="52" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <rect x="68" y="149" width="88" height="22" rx="11" fill="#165e5a"/>
+  <text x="112" y="164" class="badge-w" text-anchor="middle">1 层解引用</text>
+  <text x="172" y="164" class="mono">摸 cur-&gt;val / cur-&gt;next</text>
+  <path d="M 380 160 L 414 160" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <rect x="420" y="144" width="234" height="32" rx="6" fill="#ffffff" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="537" y="164" class="mono-t" text-anchor="middle">while (cur != nullptr)</text>
+  <text x="674" y="164" class="note">代表：打印/查找/销毁、LC 206 反转、LC 86 分割</text>
+
+  <!-- Row 2: Level 2 -->
+  <rect x="56" y="194" width="1012" height="54" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <rect x="68" y="210" width="88" height="22" rx="11" fill="#b45309"/>
+  <text x="112" y="225" class="badge-w" text-anchor="middle">2 层解引用</text>
+  <text x="172" y="225" class="mono">摸 cur-&gt;next-&gt;val / next-&gt;next</text>
+  <path d="M 398 221 L 414 221" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+  <rect x="420" y="204" width="234" height="34" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.4"/>
+  <text x="537" y="225" class="mono-a" text-anchor="middle">while (cur &amp;&amp; cur-&gt;next)</text>
+  <text x="674" y="217" class="note">代表：LC 876 找中点、LC 203 写法二、LC 141 判环</text>
+  <text x="674" y="237" class="idx">注：若 cur 从 dummy 起步恒非空，可省为 while (cur-&gt;next)</text>
+
+  <!-- Row 3: Level 3 -->
+  <rect x="56" y="256" width="1012" height="52" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="68" y="271" width="88" height="22" rx="11" fill="#1d4ed8"/>
+  <text x="112" y="286" class="badge-w" text-anchor="middle">3 层解引用</text>
+  <text x="172" y="286" class="mono">摸 cur-&gt;next-&gt;next-&gt;next</text>
+  <path d="M 380 282 L 414 282" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+  <rect x="420" y="266" width="234" height="32" rx="6" fill="#ffffff" stroke="#2563eb" stroke-width="1.4"/>
+  <text x="537" y="286" class="mono-b" style="font-size:10.5px" text-anchor="middle">while (cur-&gt;next &amp;&amp; cur-&gt;next-&gt;next)</text>
+  <text x="674" y="286" class="note">代表：LC 24 两两交换节点（cur 从 dummy 起步）、上中点</text>
+
+  <!-- Row 4: Dual Pointer -->
+  <rect x="56" y="316" width="1012" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="68" y="331" width="88" height="22" rx="11" fill="#475569"/>
+  <text x="112" y="346" class="badge-w" text-anchor="middle">双指针并行</text>
+  <text x="172" y="346" class="mono">同时摸 l1-&gt;val 与 l2-&gt;val</text>
+  <path d="M 380 342 L 414 342" stroke="#475569" stroke-width="2" marker-end="url(#arr-s)"/>
+  <rect x="420" y="326" width="234" height="32" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.4"/>
+  <text x="537" y="346" class="mono" text-anchor="middle">while (l1 &amp;&amp; l2)  或  while (p2)</text>
+  <text x="674" y="346" class="note">代表：LC 21 合并链表（任空即停）、LC 234 回文（按短链 p2 停）</text>
+
+  <!-- ==================== BOTTOM PANEL: STOP POSITIONS ==================== -->
+  <rect x="32" y="398" width="1056" height="190" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="398" width="8" height="190" rx="4" fill="#b45309"/>
+  <text x="56" y="426" class="sec-a">视角二（退出落位语义）：循环结束那一刻，你想让 cur 停在「空位 nullptr」还是「最后一个节点」？</text>
+
+  <!-- Left: Stop at nullptr -->
+  <rect x="56" y="444" width="496" height="128" rx="10" fill="#f2f9f8" stroke="#9ec7c3"/>
+  <text x="72" y="468" class="mono-t">A. while (cur) —— 扫完每个节点，最后冲出链尾停在 nullptr</text>
+
+  <g transform="translate(80,486)">
+    <circle cx="18" cy="18" r="15" fill="#165e5a"/><text x="18" y="23" class="val-w" text-anchor="middle">1</text>
+    <path d="M 33 18 L 62 18" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <circle cx="80" cy="18" r="15" fill="#165e5a"/><text x="80" y="23" class="val-w" text-anchor="middle">2</text>
+    <path d="M 95 18 L 124 18" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+    <circle cx="142" cy="18" r="15" fill="#165e5a"/><text x="142" y="23" class="val-w" text-anchor="middle">3</text>
+    <path d="M 157 18 L 194 18" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <rect x="198" y="3" width="66" height="30" rx="6" fill="#dff1ee" stroke="#165e5a" stroke-width="2"/>
+    <text x="231" y="22" class="mono-t" text-anchor="middle">nullptr</text>
+    <text x="231" y="50" class="mono-t" text-anchor="middle">▲ cur 终点</text>
+    <text x="364" y="22" class="note" text-anchor="middle">适用：打印、求和、反转、</text>
+    <text x="364" y="42" class="note" text-anchor="middle">销毁、全部分流（不需回头）</text>
+  </g>
+
+  <!-- Right: Stop at Tail / Predecessor -->
+  <rect x="570" y="444" width="498" height="128" rx="10" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="586" y="468" class="mono-a">B. while (cur &amp;&amp; cur-&gt;next) —— 发现前路为空即刹车，停在尾节点</text>
+
+  <g transform="translate(594,486)">
+    <circle cx="18" cy="18" r="15" fill="#165e5a"/><text x="18" y="23" class="val-w" text-anchor="middle">1</text>
+    <path d="M 33 18 L 62 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <circle cx="80" cy="18" r="15" fill="#165e5a"/><text x="80" y="23" class="val-w" text-anchor="middle">2</text>
+    <path d="M 95 18 L 124 18" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-s)"/>
+    <circle cx="142" cy="18" r="16" fill="#b45309" stroke="#78350f" stroke-width="2"/><text x="142" y="23" class="val-w" text-anchor="middle">3</text>
+    <text x="142" y="50" class="mono-a" text-anchor="middle">▲ cur 刹停</text>
+    <path d="M 158 18 L 194 18" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 2" marker-end="url(#arr-s)"/>
+    <rect x="198" y="4" width="60" height="28" rx="6" fill="#f1f5f9" stroke="#cbd5e1"/>
+    <text x="228" y="22" class="idx" text-anchor="middle">nullptr</text>
+    <text x="364" y="22" class="note" text-anchor="middle">适用：尾插接新节点、站在</text>
+    <text x="364" y="42" class="note" text-anchor="middle">前驱删后继、快指针判尾</text>
+  </g>
+
+  <!-- ==================== FOOTER BAR ==================== -->
+  <rect x="32" y="602" width="1056" height="40" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="52" y="627" class="foot">由近到远短路铁律：先写 cur，再写 cur-&gt;next，最后写 cur-&gt;next-&gt;val——不确定 cur 能否为空时，多写一个 cur &amp;&amp; 永远是最稳的保险！</text>
+</svg>

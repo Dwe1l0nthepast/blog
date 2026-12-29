@@ -1,12 +1,15 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { getPostUrl } from "@/utils/getPostPaths";
+import { getPostSeriesInfo } from "@/utils/getSeries";
+import { slugifyStr } from "@/utils/slugify";
 import { toTransitionName } from "@/utils/toTransitionName";
 import Datetime from "./Datetime.astro";
 
 type Props = {
   variant?: "h2" | "h3";
   showDescription?: boolean;
+  showSeriesBadge?: boolean;
 } & CollectionEntry<"posts">;
 
 const {
@@ -15,9 +18,17 @@ const {
   data,
   filePath,
   showDescription = false,
+  showSeriesBadge = false,
 } = Astro.props;
 
 const { title, description, ...props } = data;
+const seriesInfo = showSeriesBadge ? getPostSeriesInfo(data.series) : null;
+const baseUrl = import.meta.env.BASE_URL.replace(/\/+$/, "");
+const seriesHref = seriesInfo
+  ? seriesInfo.group
+    ? `${baseUrl}/series/${slugifyStr(seriesInfo.name)}/#group-${encodeURIComponent(slugifyStr(seriesInfo.group))}`
+    : `${baseUrl}/series/${slugifyStr(seriesInfo.name)}/`
+  : null;
 ---
 
 <li class="my-6">
@@ -33,6 +44,26 @@ const { title, description, ...props } = data;
       {title}
     </Heading>
   </a>
-  <Datetime {...props} />
+  <div class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+    <Datetime {...props} />
+    {
+      seriesInfo && seriesHref && (
+        <a
+          href={seriesHref}
+          class="border-border/60 bg-accent/5 text-muted-foreground hover:border-accent hover:text-accent inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] leading-tight font-medium transition-colors"
+        >
+          <span>{seriesInfo.name}</span>
+          {seriesInfo.group && (
+            <>
+              <span class="opacity-50" aria-hidden="true">
+                /
+              </span>
+              <span>{seriesInfo.group}</span>
+            </>
+          )}
+        </a>
+      )
+    }
+  </div>
   {showDescription && description && <p>{description}</p>}
 </li>

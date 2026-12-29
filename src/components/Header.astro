@@ -84,6 +84,15 @@ const { class: className } = Astro.props;
       >
         <li class="col-span-2">
           <a
+            href={getRelativeLocaleUrl(locale, "series")}
+            class="hover:text-accent hover:decoration-foreground/30 transition-colors duration-150 hover:underline hover:underline-offset-6"
+            class:list={{ "active-nav": isActive("/series") }}
+          >
+            {t.nav.series ?? "专栏"}
+          </a>
+        </li>
+        <li class="col-span-2">
+          <a
             href={getRelativeLocaleUrl(locale, "posts")}
             class="hover:text-accent hover:decoration-foreground/30 transition-colors duration-150 hover:underline hover:underline-offset-6"
             class:list={{ "active-nav": isActive("/posts") }}
@@ -98,15 +107,6 @@ const { class: className } = Astro.props;
             class:list={{ "active-nav": isActive("/tags") }}
           >
             {t.nav.tags}
-          </a>
-        </li>
-        <li class="col-span-2">
-          <a
-            href={getRelativeLocaleUrl(locale, "series")}
-            class="hover:text-accent hover:decoration-foreground/30 transition-colors duration-150 hover:underline hover:underline-offset-6"
-            class:list={{ "active-nav": isActive("/series") }}
-          >
-            {t.nav.series ?? "专栏"}
           </a>
         </li>
         <li class="col-span-2">

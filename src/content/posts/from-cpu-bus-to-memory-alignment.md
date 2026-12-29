@@ -13,7 +13,9 @@ tags:
   - 架构设计
 series:
   name: 计算机底层与设计哲学
-  order: 3
+  group: 计算机体系与系统底层
+  groupOrder: 2
+  order: 1
 description: 为什么看似相同的字段顺序，sizeof 却可能相差近一倍？本文从物理地址总线引脚与内存字长切入，深度拆解编译器内存对齐规则、缓存行伪共享（False Sharing）与 Intel 分割锁（Split Lock）的毁灭性代价。
 ---
 

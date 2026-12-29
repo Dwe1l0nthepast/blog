@@ -13,7 +13,9 @@ tags:
   - 设计哲学
 series:
   name: 计算机底层与设计哲学
-  order: 9
+  group: 设计哲学与规范
+  groupOrder: 1
+  order: 2
 description: 无论是阅读 Python/Go 的官方语言规范、IETF 网络协议 RFC，还是查阅 Linux man 与 SQL 官方手册，你总会看到诸如 [OPTION]...、[item [, item] ...] 这类元语法符号。本文从形式文法与巴科斯范式（BNF/EBNF）的渊源出发，全面拆解计算机世界的通用元语法记号系统，教你彻底看懂任何官方一手技术文档。
 ---
 

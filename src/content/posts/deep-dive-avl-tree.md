@@ -12,7 +12,9 @@ tags:
   - 架构设计
 series:
   name: 计算机底层与设计哲学
-  order: 5
+  group: 算法与经典数据结构原理
+  groupOrder: 3
+  order: 3
 description: 算法史上第一种自平衡二叉树的辉煌与落寞。本文深度拆解 AVL 树的斐波那契极值树推导、严格最坏高度上限证明、四类旋转的拓扑图解，并结合 Ben Pfaff GNU libavl 剖析其面临删除连锁旋转时的工程死穴，以及在 Windows NT 内核 VAD 树中的真正归宿。
 ---
 

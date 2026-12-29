@@ -9,8 +9,8 @@ tags:
   - 预处理器
   - 系统级编程
 series:
-  name: 计算机底层与设计哲学
-  order: 7
+  name: C 语言
+  order: 1
 description: 从预处理后的代码理解 C 语言宏，逐步拆解括号、重复求值、do while (0)、字符串化、标记拼接、可变参数与 X-Macro，并用可运行实验验证常见陷阱和使用边界。
 ---
 

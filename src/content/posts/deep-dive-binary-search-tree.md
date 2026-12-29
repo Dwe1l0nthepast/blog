@@ -12,7 +12,9 @@ tags:
   - 架构设计
 series:
   name: 计算机底层与设计哲学
-  order: 4
+  group: 算法与经典数据结构原理
+  groupOrder: 3
+  order: 2
 description: 为什么看似完美的二叉分治，在动态场景下会沦为不可逆的单向倾斜？本文深入剖析二叉搜索树（BST）的拓扑原理、Hibbard 删除著名的“不对称退化异象”、Donald Knuth 的期望树高证明，以及在现代 CPU 高速缓存架构下的内存局部性溃败。
 ---
 

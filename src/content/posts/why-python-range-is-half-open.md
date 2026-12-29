@@ -10,6 +10,8 @@ tags:
   - 架构设计
 series:
   name: 计算机底层与设计哲学
+  group: 设计哲学与规范
+  groupOrder: 1
   order: 1
 description: 为什么 range(1, 8) 居然不包含 8？本文从计算机图灵奖得主 Dijkstra 的经典手稿切入，结合实际工程场景与切片特性，深度剖析“左闭右开”背后的数学与工程美学。
 ---

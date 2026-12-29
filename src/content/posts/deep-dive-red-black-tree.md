@@ -13,7 +13,9 @@ tags:
   - 架构设计
 series:
   name: 计算机底层与设计哲学
-  order: 6
+  group: 算法与经典数据结构原理
+  groupOrder: 3
+  order: 4
 description: 告别死记硬背的红黑树规则。本文从 2-3-4 树与 2-3 树的等价同构切入，深度拆解普林斯顿 Sedgewick 的 LLRB 革命、美团技术团队对 Java HashMap 树化防线的实战解析，以及 Linux 内核与 Ben Pfaff libavl 的极致工程哲学。
 ---
 

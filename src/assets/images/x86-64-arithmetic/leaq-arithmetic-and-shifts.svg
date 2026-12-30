@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+  <title id="title">leaq 算术复用与移位操作的逻辑/算术右移对比</title>
+  <desc id="desc">左侧对比 leaq 与 movq 的本质差异，并追踪编译器用三条 leaq 完成 x + 4y + 12z 的流水过程；右侧对比 8 位位模式 10110100 在逻辑右移 shr 与算术右移 sar 下的补位差异，以及变量移位量 %cl 按数据宽度取低 3/4/5/6 位的硬件掩码规则。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 14px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="560" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">为什么编译器狂爱用 leaq 做算术？以及右移分家的底层逻辑</text>
+  <text x="32" y="61" class="sub">leaq 借用地址计算单元完成单周期线性算术且不碰内存、不改条件码；右移因符号位补齐不同而分为 shr 与 sar</text>
+
+  <!-- ==================== LEFT: LEAQ ==================== -->
+  <rect x="30" y="80" width="520" height="410" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="520" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="520" height="12" fill="#0369a1"/>
+  <text x="290" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">leaq vs movq：长得像访存，其实只算地址公式</text>
+
+  <!-- Compare leaq vs movq -->
+  <rect x="52" y="130" width="228" height="92" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="166" y="152" class="mono" text-anchor="middle" style="fill:#0369a1;">leaq 8(%rax), %rdx</text>
+  <text x="166" y="176" class="small" text-anchor="middle">只算 %rax + 8 = 0x108</text>
+  <text x="166" y="196" class="small" text-anchor="middle" style="fill:#0369a1;font-weight:700;">不访问内存 · 不改条件码</text>
+  <text x="166" y="213" class="mono-sm" text-anchor="middle">%rdx = 0x108</text>
+
+  <rect x="300" y="130" width="228" height="92" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <text x="414" y="152" class="mono" text-anchor="middle" style="fill:#b45309;">movq 8(%rax), %rdx</text>
+  <text x="414" y="176" class="small" text-anchor="middle">先算 0x108，再去内存取值</text>
+  <text x="414" y="196" class="small" text-anchor="middle" style="fill:#b45309;font-weight:700;">真实触发一次内存读取</text>
+  <text x="414" y="213" class="mono-sm" text-anchor="middle">%rdx = M[0x108]</text>
+
+  <!-- scale(x, y, z) trace -->
+  <text x="52" y="248" class="sec-b" style="font-size:13.5px;">实战：不用一条 imul，三条 leaq 算出 t = x + 4y + 12z</text>
+  <text x="52" y="268" class="mono-sm">入口参数：x → %rdi，y → %rsi，z → %rdx</text>
+
+  <rect x="52" y="280" width="476" height="44" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="66" y="307" class="mono" style="fill:#0369a1;">1. leaq (%rdi,%rsi,4), %rax</text>
+  <text x="330" y="307" class="mono" style="fill:#165e5a;">→ %rax = x + 4y</text>
+
+  <path d="M 290 324 L 290 338" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+  <rect x="52" y="340" width="476" height="44" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="66" y="367" class="mono" style="fill:#0369a1;">2. leaq (%rdx,%rdx,2), %rdx</text>
+  <text x="330" y="367" class="mono" style="fill:#6d28d9;">→ %rdx = z + 2z = 3z</text>
+
+  <path d="M 290 384 L 290 398" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+  <rect x="52" y="400" width="476" height="48" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="66" y="429" class="mono" style="fill:#165e5a;">3. leaq (%rax,%rdx,4), %rax</text>
+  <text x="316" y="429" class="mono" style="fill:#165e5a;">→ (x+4y) + 4(3z) = x+4y+12z</text>
+
+  <text x="52" y="474" class="small">★ 配合左移（如 <tspan class="mono-sm" fill="#203749">3z &lt;&lt; 4 = 48z</tspan>），编译器能极速合成大量常数乘法</text>
+
+  <!-- ==================== RIGHT: SHIFTS ==================== -->
+  <rect x="570" y="80" width="520" height="410" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="570" y="80" width="520" height="34" rx="12" fill="#165e5a"/>
+  <rect x="570" y="102" width="520" height="12" fill="#165e5a"/>
+  <text x="830" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">右移分家（shr vs sar）与 %cl 硬件位宽掩码</text>
+
+  <!-- Original 8-bit value -->
+  <text x="594" y="140" class="small" style="font-weight:700;fill:#203749;">示例 8 位位模式（最高位为 1：无符号 180 / 补码 -76）</text>
+  <rect x="594" y="150" width="472" height="38" rx="7" fill="#1e293b"/>
+  <text x="830" y="175" class="mono" text-anchor="middle" style="font-size:16px;letter-spacing:6px;fill:#e2e8f0;"><tspan fill="#fbbf24">1</tspan> 0 1 1 0 1 <tspan fill="#f87171">0 0</tspan></text>
+
+  <!-- shr -->
+  <rect x="594" y="202" width="472" height="58" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="610" y="224" class="mono" style="fill:#0369a1;">shr $2（逻辑右移 · 无符号）</text>
+  <text x="610" y="248" class="mono" style="font-size:15px;letter-spacing:5px;"><tspan fill="#0369a1">0 0</tspan> 1 0 1 1 0 1  <tspan class="small" style="letter-spacing:0px;fill:#485e6c;">← 左侧补 0，丢弃低 2 位</tspan></text>
+
+  <!-- sar -->
+  <rect x="594" y="272" width="472" height="58" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <text x="610" y="294" class="mono" style="fill:#b45309;">sar $2（算术右移 · 有符号补码）</text>
+  <text x="610" y="318" class="mono" style="font-size:15px;letter-spacing:5px;"><tspan fill="#b45309">1 1</tspan> 1 0 1 1 0 1  <tspan class="small" style="letter-spacing:0px;fill:#485e6c;">← 左侧复制符号位 1</tspan></text>
+
+  <!-- %cl mask table -->
+  <rect x="594" y="346" width="472" height="126" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="610" y="368" class="sec-t" style="font-size:13px;">变量移位量只能放 %cl，且硬件按宽度自动截断低 m 位：</text>
+
+  <text x="652" y="394" class="mono-sm" text-anchor="middle">指令后缀</text>
+  <text x="752" y="394" class="mono-sm" text-anchor="middle">操作数宽度 w</text>
+  <text x="872" y="394" class="mono-sm" text-anchor="middle">截取 %cl 低位</text>
+  <text x="996" y="394" class="mono-sm" text-anchor="middle">生效移位范围</text>
+  <line x1="606" y1="402" x2="1054" y2="402" stroke="#cbd5e1"/>
+
+  <text x="652" y="420" class="mono" text-anchor="middle">b / w</text>
+  <text x="752" y="420" class="small" text-anchor="middle">8 位 / 16 位</text>
+  <text x="872" y="420" class="mono" text-anchor="middle">低 3 位 / 低 4 位</text>
+  <text x="996" y="420" class="mono" text-anchor="middle">0–7 / 0–15</text>
+
+  <text x="652" y="442" class="mono" text-anchor="middle" style="fill:#0369a1;">l (32位)</text>
+  <text x="752" y="442" class="small" text-anchor="middle">32 位</text>
+  <text x="872" y="442" class="mono" text-anchor="middle" style="fill:#0369a1;">低 5 位 (&amp; 0x1F)</text>
+  <text x="996" y="442" class="mono" text-anchor="middle" style="fill:#0369a1;">0 – 31</text>
+
+  <text x="652" y="464" class="mono" text-anchor="middle" style="fill:#165e5a;">q (64位)</text>
+  <text x="752" y="464" class="small" text-anchor="middle">64 位</text>
+  <text x="872" y="464" class="mono" text-anchor="middle" style="fill:#165e5a;">低 6 位 (&amp; 0x3F)</text>
+  <text x="996" y="464" class="mono" text-anchor="middle" style="fill:#165e5a;">0 – 63</text>
+
+  <!-- Footer -->
+  <rect x="30" y="506" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="531" class="foot" text-anchor="middle">模 2^w 统一性：加、减、截断乘与按位运算对无符号与补码共享同一指令；唯有右移与完整乘除必须区分符号语义</text>
+</svg>

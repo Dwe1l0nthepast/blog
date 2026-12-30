@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">x86-64 System V 运行时栈帧解剖、参数传递与 call / ret 控制转移</title>
+  <desc id="desc">左侧解剖调用者 P 与被调用者 Q 的运行时栈帧结构（从高地址到低地址依次为更早栈帧、第7+栈参数、返回地址、保存的寄存器、局部变量、参数构造区与 %rsp 栈顶）；右侧上方展示 System V AMD64 前 6 个整数/指针参数寄存器与返回值 %rax，右侧下方展示 call 压栈跳转与 ret 弹栈返回的精确状态变化。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 14px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.8px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.4px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">x86-64 函数调用全景：通用运行时栈帧、System V 传参与 call / ret</text>
+  <text x="32" y="61" class="sub">栈帧采用「按需最小化」原则——不需要的区域直接省略；前 6 个整数/指针参数走寄存器，第 7 个起入栈</text>
+
+  <!-- ==================== LEFT: STACK FRAME ANATOMY ==================== -->
+  <rect x="30" y="80" width="490" height="448" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="490" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="490" height="12" fill="#0369a1"/>
+  <text x="275" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">P 调用 Q 且正在执行 Q 时的运行时栈布局</text>
+
+  <!-- High / Low indicators -->
+  <text x="64" y="136" class="small" style="font-weight:700;fill:#64748b;">高地址 (栈底方向)</text>
+  <text x="64" y="514" class="small" style="font-weight:700;fill:#165e5a;">低地址 (增长方向 ↓)</text>
+
+  <!-- Stack blocks -->
+  <!-- Earlier frames -->
+  <rect x="196" y="126" width="296" height="36" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="344" y="149" class="small" text-anchor="middle" style="font-weight:700;">更早的活动栈帧（Earlier Frames）</text>
+
+  <!-- Caller P Frame Bracket -->
+  <path d="M 186 170 L 176 170 L 176 290 L 186 290" fill="none" stroke="#0369a1" stroke-width="2"/>
+  <text x="168" y="226" class="sec-b" text-anchor="end" style="font-size:12.5px;">调用者 P</text>
+  <text x="168" y="244" class="small" text-anchor="end">的栈帧</text>
+
+  <!-- Arg n .. Arg 7 -->
+  <rect x="196" y="170" width="296" height="34" rx="6" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="344" y="191" class="mono" text-anchor="middle" style="fill:#0369a1;">参数 n  ...  参数 8（入口 16(%rsp)）</text>
+
+  <rect x="196" y="208" width="296" height="34" rx="6" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="344" y="229" class="mono" text-anchor="middle" style="fill:#0369a1;">参数 7（8 字节槽 · 入口 8(%rsp)）</text>
+
+  <!-- Return Address -->
+  <rect x="196" y="246" width="296" height="44" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+  <text x="344" y="266" class="mono" text-anchor="middle" style="fill:#b45309;">返回地址 Return Address（8 字节）</text>
+  <text x="344" y="283" class="small" text-anchor="middle" style="fill:#b45309;">由 call 压入 · Q 刚进入时位于 0(%rsp)</text>
+
+  <!-- Callee Q Frame Bracket -->
+  <path d="M 186 300 L 176 300 L 176 472 L 186 472" fill="none" stroke="#165e5a" stroke-width="2"/>
+  <text x="168" y="382" class="sec-t" text-anchor="end" style="font-size:12.5px;">当前执行 Q</text>
+  <text x="168" y="400" class="small" text-anchor="end">按需分配</text>
+
+  <!-- Saved registers -->
+  <rect x="196" y="300" width="296" height="48" rx="6" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="344" y="321" class="mono" text-anchor="middle" style="fill:#165e5a;">保存的寄存器（Saved Registers）</text>
+  <text x="344" y="339" class="small" text-anchor="middle">Q 若修改 %rbx/%rbp/%r12-%r15 需先压栈</text>
+
+  <!-- Local variables -->
+  <rect x="196" y="356" width="296" height="54" rx="6" fill="#f3e8ff" stroke="#6d28d9"/>
+  <text x="344" y="378" class="mono" text-anchor="middle" style="fill:#6d28d9;">局部存储区（Local Variables）</text>
+  <text x="344" y="398" class="small" text-anchor="middle">寄存器不够 / 被取地址(&amp;) / 数组或结构体</text>
+
+  <!-- Arg build area -->
+  <rect x="196" y="418" width="296" height="52" rx="6" fill="#f8fafc" stroke="#64748b" stroke-dasharray="5 3"/>
+  <text x="344" y="440" class="mono" text-anchor="middle">参数构造区（Argument Build Area）</text>
+  <text x="344" y="458" class="small" text-anchor="middle">Q 调用更深函数且参数 &gt; 6 时预留</text>
+
+  <!-- %rsp pointer -->
+  <path d="M 118 470 L 188 470" fill="none" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+  <rect x="44" y="455" width="74" height="30" rx="6" fill="#165e5a"/>
+  <text x="81" y="475" class="badge-w" text-anchor="middle">%rsp 栈顶</text>
+
+  <text x="344" y="502" class="small" text-anchor="middle" style="font-weight:700;fill:#0369a1;">★ 叶子过程若无需存栈，可完全省略下方三个区域（零栈帧）</text>
+
+  <!-- ==================== TOP RIGHT: SYSTEM V REGISTERS ==================== -->
+  <rect x="540" y="80" width="550" height="206" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="540" y="80" width="550" height="34" rx="12" fill="#165e5a"/>
+  <rect x="540" y="102" width="550" height="12" fill="#165e5a"/>
+  <text x="815" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">System V AMD64 ABI（Linux/macOS）：前 6 参数寄存器与返回值</text>
+
+  <!-- 6 arg cards -->
+  <rect x="558" y="128" width="80" height="72" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="598" y="146" class="small" text-anchor="middle">参数 1</text>
+  <text x="598" y="167" class="mono" text-anchor="middle" style="fill:#0369a1;">%rdi</text>
+  <text x="598" y="187" class="mono-sm" text-anchor="middle">edi/di/dil</text>
+
+  <rect x="646" y="128" width="80" height="72" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="686" y="146" class="small" text-anchor="middle">参数 2</text>
+  <text x="686" y="167" class="mono" text-anchor="middle" style="fill:#0369a1;">%rsi</text>
+  <text x="686" y="187" class="mono-sm" text-anchor="middle">esi/si/sil</text>
+
+  <rect x="734" y="128" width="80" height="72" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="774" y="146" class="small" text-anchor="middle">参数 3</text>
+  <text x="774" y="167" class="mono" text-anchor="middle" style="fill:#0369a1;">%rdx</text>
+  <text x="774" y="187" class="mono-sm" text-anchor="middle">edx/dx/dl</text>
+
+  <rect x="822" y="128" width="80" height="72" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="862" y="146" class="small" text-anchor="middle">参数 4</text>
+  <text x="862" y="167" class="mono" text-anchor="middle" style="fill:#0369a1;">%rcx</text>
+  <text x="862" y="187" class="mono-sm" text-anchor="middle">ecx/cx/cl</text>
+
+  <rect x="910" y="128" width="80" height="72" rx="7" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="950" y="146" class="small" text-anchor="middle">参数 5</text>
+  <text x="950" y="167" class="mono" text-anchor="middle" style="fill:#165e5a;">%r8</text>
+  <text x="950" y="187" class="mono-sm" text-anchor="middle">r8d/w/b</text>
+
+  <rect x="998" y="128" width="76" height="72" rx="7" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="1036" y="146" class="small" text-anchor="middle">参数 6</text>
+  <text x="1036" y="167" class="mono" text-anchor="middle" style="fill:#165e5a;">%r9</text>
+  <text x="1036" y="187" class="mono-sm" text-anchor="middle">r9d/w/b</text>
+
+  <!-- Return value bar -->
+  <rect x="558" y="212" width="516" height="58" rx="8" fill="#1e293b"/>
+  <text x="574" y="234" class="mono" style="fill:#86efac;">普通整数/指针返回值：%rax（%eax / %ax / %al）</text>
+  <text x="574" y="256" class="small" style="fill:#cbd5e1;">• 序号决定寄存器族，参数宽度决定别名；Windows x64 改为 rcx/rdx/r8/r9 四寄存器</text>
+
+  <!-- ==================== BOTTOM RIGHT: CALL & RET ==================== -->
+  <rect x="540" y="302" width="550" height="226" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="540" y="302" width="550" height="34" rx="12" fill="#b45309"/>
+  <rect x="540" y="324" width="550" height="12" fill="#b45309"/>
+  <text x="815" y="324" class="badge-w" text-anchor="middle" style="font-size:13px;">call 与 ret 的镜像动作：书签压栈与书签弹出</text>
+
+  <!-- call box -->
+  <rect x="560" y="352" width="248" height="114" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <text x="684" y="374" class="sec-a" text-anchor="middle">call Q（压书签 + 跳走）</text>
+  <text x="574" y="398" class="mono">1. %rsp     ← %rsp - 8</text>
+  <text x="574" y="420" class="mono">2. M8[%rsp] ← 下一条指令地址</text>
+  <text x="574" y="442" class="mono">3. %rip     ← Q 的入口地址</text>
+
+  <!-- ret box -->
+  <rect x="824" y="352" width="248" height="114" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="948" y="374" class="sec-t" text-anchor="middle">ret（弹书签 + 回家）</text>
+  <text x="838" y="398" class="mono">1. A    ← M8[%rsp]</text>
+  <text x="838" y="420" class="mono">2. %rsp ← %rsp + 8</text>
+  <text x="838" y="442" class="mono">3. %rip ← A</text>
+
+  <!-- Critical warning -->
+  <rect x="560" y="476" width="512" height="38" rx="7" fill="#fff1f2" stroke="#e11d48"/>
+  <text x="816" y="500" class="small" text-anchor="middle" style="fill:#be123c;font-weight:700;">铁律：ret 只盲信当前 M8[%rsp]！被调者返回前必须撤销局部空间、配平 push/pop；额外参数区由调用者回收</text>
+
+  <!-- Footer -->
+  <rect x="30" y="542" width="1060" height="42" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="568" class="foot" text-anchor="middle">务必分清两个“返回”：函数结果放在 %rax（数据返回值），下一条指令地址压在栈顶（控制流返回地址）</text>
+</svg>

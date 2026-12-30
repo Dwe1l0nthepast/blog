@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">while 循环两种机器级翻译模型与 switch 跳转表 O(1) 分派</title>
+  <desc id="desc">上半部分对比 while 循环的 jump-to-middle 与 guarded-do 两种控制流图；下半部分展示 switch 语句如何通过减法平移下标、单条无符号比较 ja 同时拦住上下界，再通过 .rodata 中的 8 字节指针跳转表执行间接跳转。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 13.5px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 13.5px; fill: #165e5a; }
+    .sec-p { font-weight: 700; font-size: 13.5px; fill: #6d28d9; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.2px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">高级控制结构的机器真面目：while 循环两大范式 与 switch 跳转表</text>
+  <text x="32" y="61" class="sub">CPU 没有循环和 switch 指令：循环靠条件回边，密集 switch 靠「平移 + 无符号越界拦截 + 代码地址数组间接跳转」</text>
+
+  <!-- ==================== TOP: WHILE TWO TRANSLATIONS ==================== -->
+  <!-- Left: Jump-to-Middle -->
+  <rect x="30" y="78" width="516" height="200" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="78" width="516" height="32" rx="12" fill="#0369a1"/>
+  <rect x="30" y="98" width="516" height="12" fill="#0369a1"/>
+  <text x="288" y="99" class="badge-w" text-anchor="middle">while 范式 ①：Jump-to-Middle（-Og 常见，直译清晰）</text>
+
+  <rect x="52" y="136" width="96" height="44" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="100" y="155" class="mono" text-anchor="middle" style="fill:#0369a1;">jmp .Ltest</text>
+  <text x="100" y="172" class="small" text-anchor="middle">入口先跳过体</text>
+
+  <rect x="190" y="136" width="124" height="44" rx="7" fill="#f8fafc" stroke="#64748b"/>
+  <text x="252" y="155" class="mono" text-anchor="middle">.Lloop: body</text>
+  <text x="252" y="172" class="small" text-anchor="middle">循环体 + 更新</text>
+
+  <rect x="356" y="136" width="166" height="44" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="439" y="155" class="mono" text-anchor="middle" style="fill:#165e5a;">.Ltest: cmp + jg</text>
+  <text x="439" y="172" class="small" text-anchor="middle">真 → 回 .Lloop / 假 → 退出</text>
+
+  <!-- Jump over arrow -->
+  <path d="M 100 136 C 100 116, 439 116, 439 133" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <!-- Fall-through body -> test -->
+  <path d="M 314 158 L 352 158" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <!-- Back edge test -> loop -->
+  <path d="M 439 180 C 439 208, 252 208, 252 184" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="346" y="218" class="small" text-anchor="middle" style="fill:#165e5a;font-weight:700;">条件成立：条件回边跳回 .Lloop</text>
+
+  <text x="52" y="246" class="small">• 仅需写一份测试代码，保证 while 可能执行 0 次</text>
+  <text x="52" y="266" class="small">• 入口多一次无条件 jmp，循环体内部每轮仅 1 次条件跳转</text>
+
+  <!-- Right: Guarded-Do -->
+  <rect x="574" y="78" width="516" height="200" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="574" y="78" width="516" height="32" rx="12" fill="#165e5a"/>
+  <rect x="574" y="98" width="516" height="12" fill="#165e5a"/>
+  <text x="832" y="99" class="badge-w" text-anchor="middle">while 范式 ②：Guarded-Do（-O1/-O2 常见，利于循环优化）</text>
+
+  <rect x="594" y="136" width="128" height="44" rx="7" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <text x="658" y="155" class="mono" text-anchor="middle" style="fill:#b45309;">入口护卫 jle</text>
+  <text x="658" y="172" class="small" text-anchor="middle">假 → 直跳 .Ldone</text>
+
+  <rect x="748" y="136" width="126" height="44" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="811" y="155" class="mono" text-anchor="middle" style="fill:#0369a1;">.Lloop: body</text>
+  <text x="811" y="172" class="small" text-anchor="middle">顺序落入执行</text>
+
+  <rect x="898" y="136" width="110" height="44" rx="7" fill="#dcfce7" stroke="#165e5a"/>
+  <text x="953" y="155" class="mono" text-anchor="middle" style="fill:#165e5a;">底部测试</text>
+  <text x="953" y="172" class="small" text-anchor="middle">真 → 回 .Lloop</text>
+
+  <rect x="1026" y="136" width="48" height="44" rx="7" fill="#f1f5f9" stroke="#64748b"/>
+  <text x="1050" y="162" class="mono-sm" text-anchor="middle">done</text>
+
+  <!-- Arrows -->
+  <path d="M 722 158 L 744 158" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+  <path d="M 874 158 L 894 158" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+  <path d="M 1008 158 L 1022 158" fill="none" stroke="#64748b" stroke-width="1.8"/>
+  <!-- Guard skip to done -->
+  <path d="M 658 136 C 658 114, 1050 114, 1050 133" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+  <!-- Back edge -->
+  <path d="M 953 180 C 953 208, 811 208, 811 184" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="882" y="218" class="small" text-anchor="middle" style="fill:#165e5a;font-weight:700;">进入后变为标准 do-while 底部回边</text>
+
+  <text x="594" y="246" class="small">• 入口护卫既保证可执行 0 次，又向优化器证明“进入循环体时条件必为真”</text>
+  <text x="594" y="266" class="small">• 记住：for 循环的 <tspan class="mono-sm" fill="#203749">continue</tspan> 必须跳去 <tspan class="mono-sm" fill="#b45309">update</tspan>，绝不能直接跳去 test！</text>
+
+  <!-- ==================== BOTTOM: SWITCH JUMP TABLE ==================== -->
+  <rect x="30" y="296" width="1060" height="218" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="30" y="296" width="1060" height="32" rx="12" fill="#6d28d9"/>
+  <rect x="30" y="316" width="1060" height="12" fill="#6d28d9"/>
+  <text x="560" y="317" class="badge-w" text-anchor="middle">switch (n) 密集分支（100..106）的 O(1) 跳转表分派流水线</text>
+
+  <!-- Step 1: Shift -->
+  <rect x="48" y="346" width="186" height="84" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="141" y="366" class="sec-b" text-anchor="middle" style="font-size:12.5px;">① 平移成连续下标</text>
+  <text x="141" y="388" class="mono" text-anchor="middle" style="fill:#0369a1;">subq $100, %rsi</text>
+  <text x="141" y="408" class="small" text-anchor="middle">index = n - 100</text>
+  <text x="141" y="423" class="mono-sm" text-anchor="middle">100..106 → 0..6</text>
+
+  <path d="M 234 388 L 260 388" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+
+  <!-- Step 2: Unsigned guard -->
+  <rect x="264" y="346" width="234" height="84" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <text x="381" y="366" class="sec-b" text-anchor="middle" style="font-size:12.5px;fill:#b45309;">② 无符号一次拦双边！</text>
+  <text x="381" y="386" class="mono" text-anchor="middle" style="fill:#b45309;">cmpq $6, %rsi ; ja .L8</text>
+  <text x="381" y="406" class="small" text-anchor="middle">n=99 → -1 变无符号 2⁶⁴-1 &gt; 6</text>
+  <text x="381" y="422" class="small" text-anchor="middle" style="font-weight:700;fill:#b45309;">n&lt;100 与 n&gt;106 一网打尽去 default</text>
+
+  <path d="M 498 388 L 524 388" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+
+  <!-- Step 3: Indirect jump -->
+  <rect x="528" y="346" width="200" height="84" rx="8" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="628" y="366" class="sec-p" text-anchor="middle" style="font-size:12.5px;">③ 查表间接跳转</text>
+  <text x="628" y="388" class="mono" text-anchor="middle" style="fill:#6d28d9;">jmp *.L4(,%rsi,8)</text>
+  <text x="628" y="408" class="small" text-anchor="middle">读取 M8[.L4 + index×8]</text>
+  <text x="628" y="423" class="small" text-anchor="middle">把代码地址直接写进 %rip</text>
+
+  <path d="M 728 388 L 756 388" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+
+  <!-- Step 4: Jump Table in .rodata -->
+  <rect x="760" y="338" width="310" height="162" rx="8" fill="#1e293b"/>
+  <text x="915" y="358" class="badge-w" text-anchor="middle" style="fill:#d8b4fe;">.rodata 跳转表 .L4（每项 .quad 8 字节）</text>
+  <text x="776" y="379" class="mono-sm" style="fill:#e2e8f0;">[0] n=100 → <tspan fill="#86efac">.L3</tspan> (val *= 13)</text>
+  <text x="776" y="397" class="mono-sm" style="fill:#94a3b8;">[1] n=101 → <tspan fill="#fca5a5">.L8</tspan> (缺口填 default)</text>
+  <text x="776" y="415" class="mono-sm" style="fill:#e2e8f0;">[2] n=102 → <tspan fill="#fcd34d">.L5</tspan> (+10 无 break 落入 .L6)</text>
+  <text x="776" y="433" class="mono-sm" style="fill:#e2e8f0;">[3] n=103 → <tspan fill="#fcd34d">.L6</tspan> (+11)</text>
+  <text x="776" y="451" class="mono-sm" style="fill:#e2e8f0;">[4] n=104 → <tspan fill="#93c5fd">.L7</tspan> (平方 · 共享目标)</text>
+  <text x="776" y="469" class="mono-sm" style="fill:#94a3b8;">[5] n=105 → <tspan fill="#fca5a5">.L8</tspan> (缺口填 default)</text>
+  <text x="776" y="487" class="mono-sm" style="fill:#e2e8f0;">[6] n=106 → <tspan fill="#93c5fd">.L7</tspan> (平方 · 共享目标)</text>
+
+  <!-- Note below steps 1-3 -->
+  <rect x="48" y="446" width="680" height="54" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="64" y="468" class="small">• 仅当分支较多且值域密集时才生成跳转表；稀疏 case 会退化为二分决策树或比较链</text>
+  <text x="64" y="488" class="small">• 跳转表消除了逐项比较，但多目标间接跳转仍需 CPU 间接分支预测器猜测目标</text>
+
+  <!-- Footer -->
+  <rect x="30" y="528" width="1060" height="38" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="552" class="foot" text-anchor="middle">读懂任意复杂控制流的通用秘诀：找齐「初始化 → 条件测试 → 循环体/基本块 → 更新 → 跳转/回边」五个锚点</text>
+</svg>

@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc">
+  <title id="title">x86-64 通用寻址模式与程序栈 pushq / popq 机制</title>
+  <desc id="desc">左侧展示 x86-64 内存操作数 Imm(%rb, %ri, s) 的有效地址计算公式以及地址与解引用值的区别；右侧展示向低地址增长的程序栈以及 pushq 先减 %rsp 再写入、popq 先读取再加 %rsp 的精确执行顺序和旧字节残留现象。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .sec-p { font-weight: 700; font-size: 14px; fill: #6d28d9; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="540" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">x86-64 内存寻址公式与程序栈的精确状态转移</text>
+  <text x="32" y="61" class="sub">左：先算有效地址 EA，再决定读不读内存 M[EA]；右：栈向低地址生长，pushq 先减后写，popq 先读后加且不擦除旧内存</text>
+
+  <!-- ==================== LEFT: ADDRESSING MODE ==================== -->
+  <rect x="30" y="80" width="520" height="390" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="520" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="520" height="12" fill="#0369a1"/>
+  <text x="290" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">最通用的内存操作数：Imm(%rb, %ri, s)</text>
+
+  <!-- Formula card -->
+  <rect x="52" y="130" width="476" height="66" rx="9" fill="#1e293b"/>
+  <text x="290" y="156" class="mono" text-anchor="middle" style="font-size:16px;fill:#93c5fd;">EA = Imm + R[%rb] + R[%ri] × s</text>
+  <text x="290" y="180" class="small" text-anchor="middle" style="fill:#cbd5e1;">比例因子 s 只能取 1 / 2 / 4 / 8（完美对应 char / short / int / long·指针）</text>
+
+  <!-- 4 components -->
+  <rect x="52" y="210" width="110" height="58" rx="7" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="107" y="232" class="mono" text-anchor="middle" style="fill:#0369a1;">Imm</text>
+  <text x="107" y="253" class="small" text-anchor="middle">固定字节位移</text>
+
+  <rect x="174" y="210" width="110" height="58" rx="7" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="229" y="232" class="mono" text-anchor="middle" style="fill:#165e5a;">%rb</text>
+  <text x="229" y="253" class="small" text-anchor="middle">64 位基址寄存器</text>
+
+  <rect x="296" y="210" width="110" height="58" rx="7" fill="#f3e8ff" stroke="#6d28d9"/>
+  <text x="351" y="232" class="mono" text-anchor="middle" style="fill:#6d28d9;">%ri</text>
+  <text x="351" y="253" class="small" text-anchor="middle">64 位索引寄存器</text>
+
+  <rect x="418" y="210" width="110" height="58" rx="7" fill="#fefaf2" stroke="#b45309"/>
+  <text x="473" y="232" class="mono" text-anchor="middle" style="fill:#b45309;">s ∈ {1,2,4,8}</text>
+  <text x="473" y="253" class="small" text-anchor="middle">元素步长缩放</text>
+
+  <!-- Two step flow -->
+  <rect x="52" y="286" width="220" height="80" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.3"/>
+  <text x="162" y="308" class="sec-b" text-anchor="middle" style="font-size:13px;">第 1 步：算有效地址 EA</text>
+  <text x="162" y="330" class="mono" text-anchor="middle">4(%rax)  [%rax=0x100]</text>
+  <text x="162" y="352" class="mono" text-anchor="middle" style="fill:#0369a1;">→ EA = 0x104</text>
+
+  <path d="M 276 326 L 304 326" fill="none" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+
+  <rect x="308" y="286" width="220" height="80" rx="8" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="418" y="308" class="sec-t" text-anchor="middle" style="font-size:13px;">第 2 步：按 EA 读写内存</text>
+  <text x="418" y="330" class="mono" text-anchor="middle">movq 4(%rax), %rdx</text>
+  <text x="418" y="352" class="mono" text-anchor="middle" style="fill:#165e5a;">→ 取值 M[0x104] = 0xAB</text>
+
+  <!-- Pitfall banner -->
+  <rect x="52" y="382" width="476" height="72" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.2"/>
+  <text x="68" y="404" class="small" style="font-weight:700;fill:#b45309;">新手最易踩的三道坑：</text>
+  <text x="68" y="424" class="small">1. <tspan class="mono-sm" fill="#203749">$0x104</tspan> 是立即数常量，裸写 <tspan class="mono-sm" fill="#203749">0x104</tspan> 则是访问绝对内存地址 M[0x104]</text>
+  <text x="68" y="444" class="small">2. 普通 <tspan class="mono-sm" fill="#203749">mov</tspan> 不支持内存直传内存；括号内的地址寄存器仍需用 64 位名称</text>
+
+  <!-- ==================== RIGHT: STACK PUSHQ / POPQ ==================== -->
+  <rect x="570" y="80" width="520" height="390" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="570" y="80" width="520" height="34" rx="12" fill="#6d28d9"/>
+  <rect x="570" y="102" width="520" height="12" fill="#6d28d9"/>
+  <text x="830" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">程序栈向低地址生长：pushq %rax 与 popq %rdx 轨迹</text>
+
+  <!-- Column 1: Initial -->
+  <text x="652" y="138" class="sec-p" text-anchor="middle" style="font-size:12.5px;">① 初始状态</text>
+  <text x="652" y="156" class="mono-sm" text-anchor="middle">%rax = 0x123</text>
+  <rect x="596" y="170" width="112" height="44" rx="6" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="652" y="188" class="mono-sm" text-anchor="middle">0x108</text>
+  <text x="652" y="206" class="mono" text-anchor="middle">旧栈顶元素</text>
+  <rect x="596" y="218" width="112" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+  <text x="652" y="236" class="mono-sm" text-anchor="middle">0x100</text>
+  <text x="652" y="254" class="small" text-anchor="middle">(未使用)</text>
+  <text x="652" y="284" class="mono" text-anchor="middle" style="fill:#0369a1;">%rsp = 0x108</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M 714 214 L 766 214" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+  <text x="740" y="204" class="mono-sm" text-anchor="middle" style="fill:#6d28d9;">pushq</text>
+
+  <!-- Column 2: After pushq -->
+  <text x="830" y="138" class="sec-t" text-anchor="middle" style="font-size:12.5px;">② pushq %rax 后</text>
+  <text x="830" y="156" class="mono-sm" text-anchor="middle">先 %rsp-8，再写</text>
+  <rect x="774" y="170" width="112" height="44" rx="6" fill="#eff6ff" stroke="#0369a1" stroke-width="1.2"/>
+  <text x="830" y="188" class="mono-sm" text-anchor="middle">0x108</text>
+  <text x="830" y="206" class="mono" text-anchor="middle">旧栈顶元素</text>
+  <rect x="774" y="218" width="112" height="44" rx="6" fill="#dcfce7" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="830" y="236" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">0x100 (新栈顶)</text>
+  <text x="830" y="254" class="mono" text-anchor="middle" style="fill:#165e5a;">0x123</text>
+  <text x="830" y="284" class="mono" text-anchor="middle" style="fill:#165e5a;">%rsp = 0x100</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M 892 214 L 944 214" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+  <text x="918" y="204" class="mono-sm" text-anchor="middle" style="fill:#6d28d9;">popq</text>
+
+  <!-- Column 3: After popq -->
+  <text x="1008" y="138" class="sec-p" text-anchor="middle" style="font-size:12.5px;">③ popq %rdx 后</text>
+  <text x="1008" y="156" class="mono-sm" text-anchor="middle">先读，再 %rsp+8</text>
+  <rect x="952" y="170" width="112" height="44" rx="6" fill="#eff6ff" stroke="#0369a1" stroke-width="1.6"/>
+  <text x="1008" y="188" class="mono-sm" text-anchor="middle" style="fill:#0369a1;">0x108 (栈顶)</text>
+  <text x="1008" y="206" class="mono" text-anchor="middle">旧栈顶元素</text>
+  <rect x="952" y="218" width="112" height="44" rx="6" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+  <text x="1008" y="236" class="mono-sm" text-anchor="middle" style="fill:#b45309;">0x100 (已越界)</text>
+  <text x="1008" y="254" class="mono" text-anchor="middle" style="fill:#94a3b8;">0x123 残留</text>
+  <text x="1008" y="284" class="mono" text-anchor="middle" style="fill:#6d28d9;">%rdx = 0x123</text>
+
+  <!-- Direction note -->
+  <text x="652" y="314" class="small" text-anchor="middle">↑ 高地址 (栈底方向)</text>
+  <text x="830" y="314" class="small" text-anchor="middle" style="fill:#165e5a;font-weight:700;">↓ 低地址 (增长方向)</text>
+  <text x="1008" y="314" class="mono-sm" text-anchor="middle">%rsp = 0x108</text>
+
+  <!-- Equivalence box -->
+  <rect x="594" y="334" width="474" height="120" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="612" y="358" class="mono" style="fill:#165e5a;">pushq S  ⇔  subq $8, %rsp ;  movq S, (%rsp)</text>
+  <text x="612" y="382" class="mono" style="fill:#6d28d9;">popq  D  ⇔  movq (%rsp), D ; addq $8, %rsp</text>
+  <text x="612" y="410" class="small">• popq 不会清零原栈顶字节，逻辑栈边界完全由 %rsp 定义</text>
+  <text x="612" y="432" class="small">• 栈中元素同样可用普通寻址访问，例如 <tspan class="mono-sm" fill="#203749">movq 8(%rsp), %rdx</tspan> 读次栈顶</text>
+
+  <!-- Footer -->
+  <rect x="30" y="484" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="509" class="foot" text-anchor="middle">核心心智：%rsp 是栈顶地址，(%rsp) 才是栈顶保存的值——看清有没有括号，就看懂了半壁 x86-64 汇编</text>
+</svg>

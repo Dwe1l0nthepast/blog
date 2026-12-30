@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+  <title id="title">x86-64 条件码机制与条件跳转 vs 条件移动对比</title>
+  <desc id="desc">左侧展示算术指令、cmp 与 test 如何写入 CF/ZF/SF/OF 四个条件码，再由 setcc、jcc 和 cmovcc 消费，并区分有符号 SF^OF 与无符号 CF；右侧对比条件跳转形成的控制依赖（依赖分支预测，误预测清空流水线）与条件移动 cmovcc 形成的直线数据依赖及其三大安全禁区。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#be123c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 14px; fill: #b45309; }
+    .sec-r { font-weight: 700; font-size: 13.5px; fill: #be123c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.8px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="560" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">条件码生产-消费链路 与「条件跳转 vs 条件移动」架构权衡</text>
+  <text x="32" y="61" class="sub">左：一次 cmp 同时写齐 4 个标志位，后续指令决定按有符号还是无符号解读；右：控制依赖怕猜错，数据依赖怕副作用与空指针</text>
+
+  <!-- ==================== LEFT: CONDITION CODES ==================== -->
+  <rect x="30" y="80" width="510" height="410" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="510" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="510" height="12" fill="#0369a1"/>
+  <text x="285" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">4 个单比特状态位如何驱动全部判断</text>
+
+  <!-- Producers -->
+  <rect x="50" y="128" width="224" height="56" rx="8" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="162" y="149" class="mono" text-anchor="middle" style="fill:#0369a1;">cmp S1, S2</text>
+  <text x="162" y="170" class="small" text-anchor="middle">试算 S2 - S1（不改操作数）</text>
+
+  <rect x="296" y="128" width="224" height="56" rx="8" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="408" y="149" class="mono" text-anchor="middle" style="fill:#165e5a;">test S1, S2</text>
+  <text x="408" y="170" class="small" text-anchor="middle">试算 S1 &amp; S2（不改操作数）</text>
+
+  <!-- Down arrow -->
+  <path d="M 285 186 L 285 208" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+  <!-- 4 flags -->
+  <rect x="50" y="212" width="108" height="62" rx="8" fill="#1e293b"/>
+  <text x="104" y="236" class="badge-w" text-anchor="middle" style="font-size:15px;fill:#93c5fd;">CF</text>
+  <text x="104" y="258" class="small" text-anchor="middle" style="fill:#cbd5e1;">无符号进/借位</text>
+
+  <rect x="170" y="212" width="108" height="62" rx="8" fill="#1e293b"/>
+  <text x="224" y="236" class="badge-w" text-anchor="middle" style="font-size:15px;fill:#86efac;">ZF</text>
+  <text x="224" y="258" class="small" text-anchor="middle" style="fill:#cbd5e1;">结果为零</text>
+
+  <rect x="290" y="212" width="108" height="62" rx="8" fill="#1e293b"/>
+  <text x="344" y="236" class="badge-w" text-anchor="middle" style="font-size:15px;fill:#fcd34d;">SF</text>
+  <text x="344" y="258" class="small" text-anchor="middle" style="fill:#cbd5e1;">结果最高位</text>
+
+  <rect x="410" y="212" width="110" height="62" rx="8" fill="#1e293b"/>
+  <text x="465" y="236" class="badge-w" text-anchor="middle" style="font-size:15px;fill:#fda4af;">OF</text>
+  <text x="465" y="258" class="small" text-anchor="middle" style="fill:#cbd5e1;">补码有符号溢出</text>
+
+  <!-- Down arrow -->
+  <path d="M 285 276 L 285 298" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+  <!-- 3 consumers -->
+  <rect x="50" y="302" width="148" height="64" rx="8" fill="#f8fafc" stroke="#64748b"/>
+  <text x="124" y="324" class="mono" text-anchor="middle" style="fill:#0369a1;">setcc D</text>
+  <text x="124" y="344" class="small" text-anchor="middle">写 1 字节 0/1</text>
+  <text x="124" y="359" class="mono-sm" text-anchor="middle">常接 movzbl 清高位</text>
+
+  <rect x="210" y="302" width="148" height="64" rx="8" fill="#f8fafc" stroke="#64748b"/>
+  <text x="284" y="324" class="mono" text-anchor="middle" style="fill:#b45309;">jcc Label</text>
+  <text x="284" y="344" class="small" text-anchor="middle">条件成立改 %rip</text>
+  <text x="284" y="359" class="mono-sm" text-anchor="middle">不成立则顺序落入</text>
+
+  <rect x="370" y="302" width="150" height="64" rx="8" fill="#f8fafc" stroke="#64748b"/>
+  <text x="445" y="324" class="mono" text-anchor="middle" style="fill:#165e5a;">cmovcc S, R</text>
+  <text x="445" y="344" class="small" text-anchor="middle">条件成立才 R ← S</text>
+  <text x="445" y="359" class="mono-sm" text-anchor="middle">不改 %rip 无分支</text>
+
+  <!-- Signed vs Unsigned key -->
+  <rect x="50" y="382" width="470" height="90" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.2"/>
+  <text x="66" y="404" class="sec-a" style="font-size:12.5px;">核心区分：同一条 cmp，靠后续消费者选择解释</text>
+  <text x="66" y="426" class="small">• <tspan class="mono-sm" fill="#203749">有符号 (l / le / g / ge)</tspan>：用 <tspan class="mono-sm" fill="#b45309">SF ^ OF</tspan> 修正溢出导致的符号位翻转</text>
+  <text x="66" y="448" class="small">• <tspan class="mono-sm" fill="#203749">无符号 (b / be / a / ae)</tspan>：用 <tspan class="mono-sm" fill="#0369a1">CF</tspan> 借位与 <tspan class="mono-sm" fill="#165e5a">ZF</tspan> 判断大小</text>
+  <text x="66" y="466" class="small" style="fill:#64748b;">• 注意：leaq 与普通 mov 不修改条件码；中间插 add/sub 会覆盖它们</text>
+
+  <!-- ==================== RIGHT: BRANCH VS CMOV ==================== -->
+  <rect x="560" y="80" width="530" height="410" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="560" y="80" width="530" height="34" rx="12" fill="#165e5a"/>
+  <rect x="560" y="102" width="530" height="12" fill="#165e5a"/>
+  <text x="825" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">控制转移（jcc）vs 数据转移（cmovcc）</text>
+
+  <!-- Branch Box -->
+  <rect x="580" y="130" width="236" height="222" rx="9" fill="#fefaf2" stroke="#b45309" stroke-width="1.4"/>
+  <text x="698" y="152" class="sec-a" text-anchor="middle" style="font-size:13.5px;">方案 A：条件跳转 (jcc)</text>
+  <text x="698" y="170" class="small" text-anchor="middle">控制依赖 · 只算选中的一路</text>
+
+  <rect x="646" y="182" width="104" height="26" rx="5" fill="#b45309"/>
+  <text x="698" y="199" class="badge-w" text-anchor="middle">cmp + jge .L2</text>
+
+  <path d="M 672 208 L 638 232" fill="none" stroke="#0369a1" stroke-width="1.6" marker-end="url(#arr-b)"/>
+  <path d="M 724 208 L 758 232" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr-a)"/>
+
+  <rect x="594" y="236" width="94" height="36" rx="5" fill="#ffffff" stroke="#0369a1"/>
+  <text x="641" y="258" class="mono-sm" text-anchor="middle">then: y - x</text>
+
+  <rect x="708" y="236" width="94" height="36" rx="5" fill="#ffffff" stroke="#b45309"/>
+  <text x="755" y="258" class="mono-sm" text-anchor="middle">.L2: x - y</text>
+
+  <text x="594" y="294" class="small">✔ 容易预测时极快，安全隔离副作用</text>
+  <text x="594" y="314" class="small" style="fill:#be123c;font-weight:700;">✘ 随机分支猜错：清空整条流水线</text>
+  <text x="594" y="334" class="mono-sm" style="fill:#b45309;">T_avg = T_OK + p × T_MP</text>
+
+  <!-- CMOV Box -->
+  <rect x="834" y="130" width="236" height="222" rx="9" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="952" y="152" class="sec-t" text-anchor="middle" style="font-size:13.5px;">方案 B：条件移动 (cmov)</text>
+  <text x="952" y="170" class="small" text-anchor="middle">数据依赖 · 直线算两路再选值</text>
+
+  <rect x="854" y="182" width="196" height="24" rx="5" fill="#ffffff" stroke="#165e5a"/>
+  <text x="952" y="198" class="mono-sm" text-anchor="middle">1. %rax = y-x ; %rdx = x-y</text>
+
+  <path d="M 952 206 L 952 220" fill="none" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+
+  <rect x="854" y="224" width="196" height="24" rx="5" fill="#ffffff" stroke="#165e5a"/>
+  <text x="952" y="240" class="mono-sm" text-anchor="middle">2. cmpq %rsi, %rdi</text>
+
+  <path d="M 952 248 L 952 262" fill="none" stroke="#165e5a" stroke-width="1.6" marker-end="url(#arr-t)"/>
+
+  <rect x="854" y="266" width="196" height="26" rx="5" fill="#165e5a"/>
+  <text x="952" y="283" class="badge-w" text-anchor="middle">3. cmovge %rdx, %rax</text>
+
+  <text x="848" y="314" class="small" style="fill:#165e5a;font-weight:700;">✔ 消除误预测清空，耗时与数据无关</text>
+  <text x="848" y="334" class="small">✘ 仍需等数据就绪，算两路有开销</text>
+
+  <!-- 3 Prohibitions for CMOV -->
+  <rect x="580" y="368" width="490" height="104" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3"/>
+  <text x="596" y="390" class="sec-r">绝不能强行用 cmov 的三大禁区（两路会提前执行！）：</text>
+  <text x="596" y="413" class="small">1. <tspan style="font-weight:700;fill:#203749;">分支带副作用</tspan>（如 <tspan class="mono-sm">lt_cnt++</tspan> / 写内存 / 调函数）→ 会把两条路的副作用全做一遍</text>
+  <text x="596" y="435" class="small">2. <tspan style="font-weight:700;fill:#203749;">某路可能崩溃</tspan>（如 <tspan class="mono-sm">xp ? *xp : 0</tspan>）→ 空指针提前解引用直接触发段错误</text>
+  <text x="596" y="457" class="small">3. <tspan style="font-weight:700;fill:#203749;">候选计算极昂贵</tspan> → 浪费的算力可能比容易预测的分支还慢</text>
+
+  <!-- Footer -->
+  <rect x="30" y="506" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="531" class="foot" text-anchor="middle">工程权衡：「无分支」不等于「必然更快」——分支随机难猜且两路纯计算很便宜时，cmov 才是真正的性能利器</text>
+</svg>

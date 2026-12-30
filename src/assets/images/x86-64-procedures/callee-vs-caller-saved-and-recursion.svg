@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+  <title id="title">Caller-Saved / Callee-Saved 寄存器责任划分与递归调用的多层栈帧</title>
+  <desc id="desc">左侧展示调用链 A → P → Q 中被调用者保存寄存器（%rbx/%rbp/%r12-%r15）与调用者保存寄存器的双向契约及 LIFO 保存恢复顺序；右侧展示递归函数 rfact(3) → rfact(2) → rfact(1) 如何共享同一份只读机器代码，却依靠栈上各自独立的返回地址与 %rbx 备份互不干扰。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 13.5px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 13.5px; fill: #165e5a; }
+    .sec-p { font-weight: 700; font-size: 13.5px; fill: #6d28d9; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.4px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="560" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">寄存器保存契约（Caller vs Callee Saved）与递归的多层活动记录</text>
+  <text x="32" y="61" class="sub">16 个物理寄存器由全程序共享；ABI 用双向保存责任协调嵌套调用，并自然支撑起同一份代码的递归执行</text>
+
+  <!-- ==================== LEFT: CALLER VS CALLEE SAVED ==================== -->
+  <rect x="30" y="80" width="520" height="410" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="520" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="520" height="12" fill="#0369a1"/>
+  <text x="290" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">System V 寄存器分家与 A → P → Q 相对角色</text>
+
+  <!-- Callee-saved box -->
+  <rect x="50" y="128" width="480" height="72" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="66" y="150" class="sec-t">被调用者保存（Callee-Saved · 共 6 个）</text>
+  <text x="66" y="172" class="mono" style="fill:#165e5a;">%rbx   %rbp   %r12   %r13   %r14   %r15</text>
+  <text x="66" y="191" class="small">被调者若要动它们，必须先 pushq 保存，返回前按 LIFO 逆序 popq 恢复</text>
+
+  <!-- Caller-saved box -->
+  <rect x="50" y="210" width="480" height="72" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <text x="66" y="232" class="sec-b" style="fill:#b45309;">调用者保存（Caller-Saved · 共 9 个，含返回值与参数）</text>
+  <text x="66" y="254" class="mono" style="fill:#b45309;">%rax  %rdi  %rsi  %rdx  %rcx  %r8  %r9  %r10  %r11</text>
+  <text x="66" y="273" class="small">被调者可随意覆写；调用者若跨 call 仍需旧值，需自行转移或存栈（%rsp 属特殊栈指针）</text>
+
+  <!-- A -> P -> Q chain -->
+  <text x="50" y="306" class="sec-b" style="font-size:13px;">为什么 P 既依赖 Q 保护 %rbx，又必须自己 push/pop %rbx？</text>
+
+  <rect x="50" y="318" width="132" height="90" rx="8" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="116" y="339" class="mono" text-anchor="middle" style="fill:#0369a1;">调用者 A</text>
+  <text x="116" y="362" class="mono-sm" text-anchor="middle">%rbx = 99</text>
+  <text x="116" y="382" class="small" text-anchor="middle">期望 P 返回后</text>
+  <text x="116" y="398" class="small" text-anchor="middle">%rbx 仍为 99</text>
+
+  <path d="M 182 362 L 210 362" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+
+  <rect x="214" y="318" width="152" height="90" rx="8" fill="#dcfce7" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="290" y="339" class="mono" text-anchor="middle" style="fill:#165e5a;">中间层 P</text>
+  <text x="290" y="360" class="small" text-anchor="middle">1. push %rbx (存 99)</text>
+  <text x="290" y="378" class="small" text-anchor="middle">2. %rbx = Q(y) = 20</text>
+  <text x="290" y="396" class="small" text-anchor="middle">3. pop %rbx (还 99)</text>
+
+  <path d="M 366 362 L 394 362" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <rect x="398" y="318" width="132" height="90" rx="8" fill="#f3e8ff" stroke="#6d28d9"/>
+  <text x="464" y="339" class="mono" text-anchor="middle" style="fill:#6d28d9;">被调者 Q</text>
+  <text x="464" y="362" class="mono-sm" text-anchor="middle">对 P 承诺：</text>
+  <text x="464" y="382" class="small" text-anchor="middle">返回 P 时保持</text>
+  <text x="464" y="398" class="small" text-anchor="middle">%rbx = 20 不变</text>
+
+  <rect x="50" y="422" width="480" height="54" rx="7" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="66" y="443" class="small">• 角色是相对的：P 对 A 是被调者（守旧 99），对 Q 是调用者（托付 20）</text>
+  <text x="66" y="463" class="small">• 混合分家折中性能：短函数优先用 caller-saved 零压栈，跨调用长值放 callee-saved</text>
+
+  <!-- ==================== RIGHT: RECURSION ACTIVATIONS ==================== -->
+  <rect x="570" y="80" width="520" height="410" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="570" y="80" width="520" height="34" rx="12" fill="#6d28d9"/>
+  <rect x="570" y="102" width="520" height="12" fill="#6d28d9"/>
+  <text x="830" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">递归解剖 rfact(3)：一份静态代码 + 三层独立栈状态</text>
+
+  <!-- Shared Static Code -->
+  <rect x="590" y="128" width="206" height="236" rx="9" fill="#1e293b"/>
+  <text x="693" y="150" class="badge-w" text-anchor="middle" style="fill:#d8b4fe;">唯一一份静态 .text 代码</text>
+  <text x="604" y="176" class="mono-sm" style="fill:#93c5fd;">rfact:</text>
+  <text x="604" y="196" class="mono-sm" style="fill:#e2e8f0;">  pushq %rbx</text>
+  <text x="604" y="214" class="mono-sm" style="fill:#86efac;">  movq  %rdi, %rbx</text>
+  <text x="604" y="232" class="mono-sm" style="fill:#e2e8f0;">  movl  $1, %eax</text>
+  <text x="604" y="250" class="mono-sm" style="fill:#e2e8f0;">  cmpq  $1, %rdi</text>
+  <text x="604" y="268" class="mono-sm" style="fill:#fcd34d;">  jle   .L35  # 基准</text>
+  <text x="604" y="286" class="mono-sm" style="fill:#e2e8f0;">  leaq  -1(%rdi),%rdi</text>
+  <text x="604" y="304" class="mono-sm" style="fill:#fda4af;">  call  rfact</text>
+  <text x="604" y="322" class="mono-sm" style="fill:#86efac;">  imulq %rbx, %rax</text>
+  <text x="604" y="340" class="mono-sm" style="fill:#e2e8f0;">.L35: popq %rbx; ret</text>
+
+  <!-- Arrow code -> stack -->
+  <path d="M 796 244 L 826 244" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arr-p)"/>
+
+  <!-- 3 Stack Activations -->
+  <rect x="832" y="128" width="238" height="72" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="844" y="148" class="mono" style="fill:#0369a1;">层 1：rfact(3)（高地址）</text>
+  <text x="844" y="168" class="small">保存调用者旧 %rbx + 返回调用者</text>
+  <text x="844" y="187" class="mono-sm" style="fill:#0369a1;">回来时：%rbx=3 × %rax=2 → 6</text>
+
+  <rect x="832" y="210" width="238" height="72" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="844" y="230" class="mono" style="fill:#165e5a;">层 2：rfact(2)</text>
+  <text x="844" y="250" class="small">保存外层 %rbx=3 + 返回 rfact(3)</text>
+  <text x="844" y="269" class="mono-sm" style="fill:#165e5a;">回来时：%rbx=2 × %rax=1 → 2</text>
+
+  <rect x="832" y="292" width="238" height="72" rx="8" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="844" y="312" class="mono" style="fill:#6d28d9;">层 3：rfact(1)（当前栈顶）</text>
+  <text x="844" y="332" class="small">保存外层 %rbx=2 + 返回 rfact(2)</text>
+  <text x="844" y="351" class="mono-sm" style="fill:#6d28d9;">命中基准 n≤1 → %rax=1 先返回！</text>
+
+  <!-- Bottom note -->
+  <rect x="590" y="378" width="480" height="98" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.2"/>
+  <text x="606" y="400" class="small" style="font-weight:700;fill:#b45309;">递归得以正常工作的两个关键支点：</text>
+  <text x="606" y="422" class="small">1. <tspan class="mono-sm" fill="#203749">%rdi</tspan> 要改写为 <tspan class="mono-sm">n-1</tspan> 传给下层，故每层把自己的 <tspan class="mono-sm">n</tspan> 存入 callee-saved <tspan class="mono-sm" fill="#165e5a">%rbx</tspan></text>
+  <text x="606" y="444" class="small">2. 命中基准情况停止压栈后，按 <tspan style="font-weight:700;fill:#6d28d9;">LIFO 逆序</tspan> 逐层弹出：%rbx 完美复原为该层专属的 n</text>
+  <text x="606" y="464" class="small">3. 缺失可达基准或深度过深 → 持续压栈耗尽线程栈空间（Stack Overflow）</text>
+
+  <!-- Footer -->
+  <rect x="30" y="506" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="531" class="foot" text-anchor="middle">递归没有任何专用 CPU 指令——它只是普通 call/ret、运行时栈与 callee-saved 契约的完美自然产物</text>
+</svg>

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc">
+  <title id="title">源码可移植与二进制不兼容的成因，以及位向量集合与掩码运算</title>
+  <desc id="desc">左侧展示同一份 C 源码 sum(x, y) 在不同 ISA、位数、操作系统和 ABI 条件下编译出截然不同的机器码字节序列；右侧展示位向量如何逐位并行无进位地实现集合交集、并集、补集和异或掩码操作。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-p" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#6d28d9"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="540" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">机器只认字节流：代码的平台相关性 与 位向量的硬件并行魔力</text>
+  <text x="32" y="61" class="sub">左：同一段 C 代码在不同目标平台编译为完全不同的字节序列；右：位运算逐位独立无进位，天然表达集合与权限掩码</text>
+
+  <!-- ==================== LEFT: SOURCE VS MACHINE CODE ==================== -->
+  <rect x="30" y="80" width="520" height="390" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="520" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="520" height="12" fill="#0369a1"/>
+  <text x="290" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">源码可移植 ≠ 二进制兼容：同一个 sum(x, y) 的四种命运</text>
+
+  <!-- C Source Box -->
+  <rect x="52" y="130" width="210" height="72" rx="8" fill="#1e293b"/>
+  <text x="66" y="152" class="mono" style="fill:#93c5fd;">int sum(int x, int y) {</text>
+  <text x="66" y="172" class="mono" style="fill:#e2e8f0;">    return x + y;</text>
+  <text x="66" y="192" class="mono" style="fill:#93c5fd;">}</text>
+
+  <rect x="282" y="130" width="248" height="72" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="296" y="151" class="sec-b" style="font-size:12.5px;">编译期补齐的四类目标条件</text>
+  <text x="296" y="171" class="small">• 目标 ISA (x86 / ARM / SPARC)</text>
+  <text x="296" y="190" class="small">• 32/64 位模式 · OS/ABI · 编译器优化</text>
+
+  <!-- Branch arrows -->
+  <path d="M 156 202 L 156 226 L 290 226" fill="none" stroke="#0369a1" stroke-width="1.8"/>
+  <path d="M 290 226 L 290 242" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+  <!-- 4 Platform outputs -->
+  <rect x="52" y="248" width="478" height="44" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="62" y="258" width="110" height="24" rx="5" fill="#0369a1"/>
+  <text x="117" y="274" class="badge-w" text-anchor="middle">Linux 32 (IA32)</text>
+  <text x="184" y="274" class="mono">55 89 e5 8b 45 0c 03 45 08 c9 c3</text>
+
+  <rect x="52" y="300" width="478" height="44" rx="7" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="62" y="310" width="110" height="24" rx="5" fill="#6d28d9"/>
+  <text x="117" y="326" class="badge-w" text-anchor="middle">Windows 32</text>
+  <text x="184" y="326" class="mono">55 89 e5 8b 45 0c 03 45 08 5d c3</text>
+
+  <rect x="52" y="352" width="478" height="44" rx="7" fill="#fefaf2" stroke="#b45309" stroke-width="1.2"/>
+  <rect x="62" y="362" width="110" height="24" rx="5" fill="#b45309"/>
+  <text x="117" y="378" class="badge-w" text-anchor="middle">Sun (SPARC)</text>
+  <text x="184" y="378" class="mono">81 c3 e0 08 90 02 00 09</text>
+
+  <rect x="52" y="404" width="478" height="44" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="62" y="414" width="110" height="24" rx="5" fill="#165e5a"/>
+  <text x="117" y="430" class="badge-w" text-anchor="middle">Linux x86-64</text>
+  <text x="184" y="430" class="mono" style="fill:#165e5a;">55 48 89 e5 89 7d fc 89 75 f8 ... c3</text>
+
+  <!-- ==================== RIGHT: BIT VECTOR & SET OPS ==================== -->
+  <rect x="570" y="80" width="520" height="390" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="570" y="80" width="520" height="34" rx="12" fill="#165e5a"/>
+  <rect x="570" y="102" width="520" height="12" fill="#165e5a"/>
+  <text x="830" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">位向量（Bit Vector）：逐位独立无进位，直接表达集合与掩码</text>
+
+  <!-- Bit index header -->
+  <text x="720" y="138" class="mono-sm" text-anchor="middle">bit 7  6  5  4  3  2  1  0</text>
+  <text x="955" y="138" class="small" text-anchor="middle" style="font-weight:700;fill:#203749;">对应集合（全集 {0..7}）</text>
+
+  <!-- Vector A -->
+  <rect x="590" y="148" width="480" height="40" rx="7" fill="#eff6ff" stroke="#0369a1" stroke-width="1.2"/>
+  <text x="615" y="173" class="mono" style="fill:#0369a1;">a =</text>
+  <text x="720" y="173" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;fill:#0369a1;">01101001</text>
+  <text x="955" y="173" class="mono" text-anchor="middle" style="fill:#0369a1;">A = { 0, 3, 5, 6 }</text>
+
+  <!-- Vector B -->
+  <rect x="590" y="196" width="480" height="40" rx="7" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.2"/>
+  <text x="615" y="221" class="mono" style="fill:#6d28d9;">b =</text>
+  <text x="720" y="221" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;fill:#6d28d9;">01010101</text>
+  <text x="955" y="221" class="mono" text-anchor="middle" style="fill:#6d28d9;">B = { 0, 2, 4, 6 }</text>
+
+  <!-- Divider -->
+  <line x1="590" y1="248" x2="1070" y2="248" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5 3"/>
+
+  <!-- Results -->
+  <rect x="590" y="258" width="480" height="42" rx="7" fill="#eef8f6" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="604" y="284" class="mono" style="fill:#165e5a;">a &amp; b</text>
+  <text x="720" y="284" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;fill:#165e5a;">01000001</text>
+  <text x="955" y="284" class="small" text-anchor="middle" style="font-weight:700;fill:#165e5a;">交集 A ∩ B = {0, 6}（掩码筛选）</text>
+
+  <rect x="590" y="308" width="480" height="42" rx="7" fill="#f8fafc" stroke="#64748b" stroke-width="1.2"/>
+  <text x="604" y="334" class="mono">a | b</text>
+  <text x="720" y="334" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;">01111101</text>
+  <text x="955" y="334" class="small" text-anchor="middle">并集 A ∪ B（置位开启标志）</text>
+
+  <rect x="590" y="358" width="480" height="42" rx="7" fill="#fefaf2" stroke="#b45309" stroke-width="1.2"/>
+  <text x="604" y="384" class="mono" style="fill:#b45309;">a ^ b</text>
+  <text x="720" y="384" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;fill:#b45309;">00111100</text>
+  <text x="955" y="384" class="small" text-anchor="middle" style="fill:#b45309;">对称差（翻转 / 校验 / a^b^a=b）</text>
+
+  <rect x="590" y="408" width="480" height="44" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1.2"/>
+  <text x="604" y="434" class="mono" style="fill:#be123c;">~a</text>
+  <text x="720" y="434" class="mono" text-anchor="middle" style="font-size:15px;letter-spacing:4px;fill:#be123c;">10010110</text>
+  <text x="955" y="434" class="small" text-anchor="middle" style="fill:#be123c;">全集补集（注意结果严格依赖位宽）</text>
+
+  <!-- Footer -->
+  <rect x="30" y="484" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="509" class="foot" text-anchor="middle">本质统一：在硬件眼中，整数、字符串、权限掩码与机器指令全部都是字节序列；不同语义取决于解读它们的上下文规则</text>
+</svg>

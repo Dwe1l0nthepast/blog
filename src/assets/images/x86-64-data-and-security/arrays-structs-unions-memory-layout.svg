@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">二维数组行主序、结构体填充对齐与联合体共享存储对比</title>
+  <desc id="desc">上半部分展示二维数组 int A[5][3] 按行主序平铺为一维内存的布局，并对比 A+1 的整行步长与 A[i]+1 的单元素步长；下半部分左侧展示含内部填充与尾部填充的 struct Mixed 24 字节布局，右侧展示 union U3 所有成员从偏移 0 重叠共享 8 字节存储。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 13.5px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 13.5px; fill: #165e5a; }
+    .sec-p { font-weight: 700; font-size: 13.5px; fill: #6d28d9; }
+    .sec-a { font-weight: 700; font-size: 13.5px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.2px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">复合数据结构的内存真相：行主序二维数组、结构体对齐填充与联合体</text>
+  <text x="32" y="61" class="sub">物理内存永远是一维线性字节流；数组下标、结构体字段名与联合成员在编译期全部化为「基址 + 偏移 + 访问宽度」</text>
+
+  <!-- ==================== TOP: ROW-MAJOR 2D ARRAY ==================== -->
+  <rect x="30" y="78" width="1060" height="190" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="78" width="1060" height="32" rx="12" fill="#0369a1"/>
+  <rect x="30" y="98" width="1060" height="12" fill="#0369a1"/>
+  <text x="560" y="99" class="badge-w" text-anchor="middle">嵌套数组 int A[5][3]（行主序连续存储）：&amp;D[i][j] = x_D + sizeof(T) × (C × i + j)</text>
+
+  <!-- Row 0 -->
+  <rect x="52" y="132" width="96" height="44" rx="5" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="100" y="152" class="mono" text-anchor="middle" style="fill:#0369a1;">A[0][0]</text>
+  <text x="100" y="169" class="mono-sm" text-anchor="middle">+0</text>
+
+  <rect x="152" y="132" width="96" height="44" rx="5" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="200" y="152" class="mono" text-anchor="middle" style="fill:#0369a1;">A[0][1]</text>
+  <text x="200" y="169" class="mono-sm" text-anchor="middle">+4</text>
+
+  <rect x="252" y="132" width="96" height="44" rx="5" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="300" y="152" class="mono" text-anchor="middle" style="fill:#0369a1;">A[0][2]</text>
+  <text x="300" y="169" class="mono-sm" text-anchor="middle">+8</text>
+
+  <!-- Row 1 -->
+  <rect x="358" y="132" width="96" height="44" rx="5" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="406" y="152" class="mono" text-anchor="middle" style="fill:#165e5a;">A[1][0]</text>
+  <text x="406" y="169" class="mono-sm" text-anchor="middle">+12</text>
+
+  <rect x="458" y="132" width="96" height="44" rx="5" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="506" y="152" class="mono" text-anchor="middle" style="fill:#165e5a;">A[1][1]</text>
+  <text x="506" y="169" class="mono-sm" text-anchor="middle">+16</text>
+
+  <rect x="558" y="132" width="96" height="44" rx="5" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="606" y="152" class="mono" text-anchor="middle" style="fill:#165e5a;">A[1][2]</text>
+  <text x="606" y="169" class="mono-sm" text-anchor="middle">+20</text>
+
+  <!-- Row 2 -->
+  <rect x="664" y="132" width="96" height="44" rx="5" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="712" y="152" class="mono" text-anchor="middle" style="fill:#6d28d9;">A[2][0]</text>
+  <text x="712" y="169" class="mono-sm" text-anchor="middle">+24</text>
+
+  <rect x="764" y="132" width="96" height="44" rx="5" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="812" y="152" class="mono" text-anchor="middle" style="fill:#6d28d9;">A[2][1]</text>
+  <text x="812" y="169" class="mono-sm" text-anchor="middle">+28</text>
+
+  <rect x="864" y="132" width="84" height="44" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="906" y="158" class="mono" text-anchor="middle">...</text>
+
+  <rect x="954" y="132" width="114" height="44" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+  <text x="1011" y="152" class="mono" text-anchor="middle" style="fill:#b45309;">A[4][2]</text>
+  <text x="1011" y="169" class="mono-sm" text-anchor="middle">+56 (共 60B)</text>
+
+  <!-- Stride callouts -->
+  <path d="M 100 182 L 100 198 L 406 198 L 406 184" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+  <text x="253" y="216" class="small" text-anchor="middle" style="fill:#0369a1;font-weight:700;">A + 1 跨一整行：+12 字节（类型 int (*)[3]，绝非 int **）</text>
+
+  <path d="M 406 182 L 406 198 L 506 198 L 506 184" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="646" y="216" class="small" text-anchor="middle" style="fill:#165e5a;font-weight:700;">A[1] + 1 跨一个 int：+4 字节（类型 int *）</text>
+
+  <text x="52" y="250" class="small">★ 为什么公式里乘的是列数 C 而非行数 R？因为跳过 i 行需要知道「每一行有多宽」；对变长数组 int A[n][n]，行宽变为运行时 4n</text>
+
+  <!-- ==================== BOTTOM LEFT: STRUCT PADDING ==================== -->
+  <rect x="30" y="286" width="540" height="226" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="30" y="286" width="540" height="32" rx="12" fill="#b45309"/>
+  <rect x="30" y="306" width="540" height="12" fill="#b45309"/>
+  <text x="300" y="307" class="badge-w" text-anchor="middle">结构体对齐（LP64）：内部填充 + 尾部填充（总大小 24 B）</text>
+
+  <text x="52" y="340" class="mono">struct Mixed { char c; double d; short s; };</text>
+  <text x="394" y="340" class="small" style="fill:#b45309;font-weight:700;">整体对齐 = max(1,8,2) = 8</text>
+
+  <!-- 24-byte bar (20px per byte => 480px total, x=52..532) -->
+  <rect x="52" y="356" width="20" height="52" rx="3" fill="#dbeafe" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="62" y="386" class="mono-sm" text-anchor="middle" style="fill:#0369a1;">c</text>
+
+  <rect x="74" y="356" width="138" height="52" rx="3" fill="#fef3c7" stroke="#b45309" stroke-dasharray="4 3"/>
+  <text x="143" y="378" class="small" text-anchor="middle" style="fill:#b45309;font-weight:700;">内部填充 7B</text>
+  <text x="143" y="396" class="mono-sm" text-anchor="middle">offset 1..7</text>
+
+  <rect x="214" y="356" width="158" height="52" rx="3" fill="#dcfce7" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="293" y="378" class="mono" text-anchor="middle" style="fill:#165e5a;">double d (8B)</text>
+  <text x="293" y="396" class="mono-sm" text-anchor="middle">offset 8..15</text>
+
+  <rect x="374" y="356" width="40" height="52" rx="3" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="394" y="386" class="mono-sm" text-anchor="middle" style="fill:#6d28d9;">s</text>
+
+  <rect x="416" y="356" width="116" height="52" rx="3" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 3"/>
+  <text x="474" y="378" class="small" text-anchor="middle" style="fill:#dc2626;font-weight:700;">尾部填充 6B</text>
+  <text x="474" y="396" class="mono-sm" text-anchor="middle">offset 18..23</text>
+
+  <!-- Byte ruler -->
+  <text x="54" y="424" class="mono-sm">0</text>
+  <text x="214" y="424" class="mono-sm">8</text>
+  <text x="372" y="424" class="mono-sm">16</text>
+  <text x="414" y="424" class="mono-sm">18</text>
+  <text x="518" y="424" class="mono-sm">24</text>
+
+  <text x="52" y="454" class="small">• 尾部填充让结构体数组 <tspan class="mono-sm" fill="#203749">Mixed arr[N]</tspan> 的每一项都满足 8 字节对齐</text>
+  <text x="52" y="476" class="small">• 按对齐量降序声明 <tspan class="mono-sm" fill="#165e5a">{ double d; short s; char c; }</tspan> 可缩至 16B（注意会改 ABI）</text>
+  <text x="52" y="498" class="small">• 填充字节内容未定义，禁止用 <tspan class="mono-sm">memcmp</tspan> 比较结构体或直接落盘/发网络</text>
+
+  <!-- ==================== BOTTOM RIGHT: UNION OVERLAP ==================== -->
+  <rect x="590" y="286" width="500" height="226" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="590" y="286" width="500" height="32" rx="12" fill="#6d28d9"/>
+  <rect x="590" y="306" width="500" height="12" fill="#6d28d9"/>
+  <text x="840" y="307" class="badge-w" text-anchor="middle">联合体 union U3：全员从偏移 0 重叠共享 8 字节</text>
+
+  <text x="610" y="340" class="mono">union U3 { char c; int i[2]; double v; };</text>
+
+  <!-- Shared 8 bytes ruler -->
+  <text x="698" y="362" class="mono-sm">0</text>
+  <text x="744" y="362" class="mono-sm">1</text>
+  <text x="876" y="362" class="mono-sm">4</text>
+  <text x="1054" y="362" class="mono-sm">8</text>
+
+  <!-- Member c -->
+  <text x="610" y="387" class="mono" style="fill:#0369a1;">p-&gt;c</text>
+  <rect x="698" y="369" width="46" height="26" rx="4" fill="#dbeafe" stroke="#0369a1" stroke-width="1.4"/>
+  <text x="721" y="386" class="mono-sm" text-anchor="middle" style="fill:#0369a1;">1B</text>
+  <rect x="746" y="369" width="318" height="26" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+
+  <!-- Member i[2] -->
+  <text x="610" y="421" class="mono" style="fill:#165e5a;">p-&gt;i[2]</text>
+  <rect x="698" y="403" width="180" height="26" rx="4" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="788" y="420" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">i[0] (+0..3)</text>
+  <rect x="882" y="403" width="182" height="26" rx="4" fill="#dcfce7" stroke="#165e5a" stroke-width="1.4"/>
+  <text x="973" y="420" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">i[1] (+4..7)</text>
+
+  <!-- Member v -->
+  <text x="610" y="455" class="mono" style="fill:#6d28d9;">p-&gt;v</text>
+  <rect x="698" y="437" width="366" height="26" rx="4" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="881" y="454" class="mono-sm" text-anchor="middle" style="fill:#6d28d9;">double v（完整占用 +0..7 共 8 字节）</text>
+
+  <text x="610" y="486" class="small">• 写 <tspan class="mono-sm" fill="#203749">p-&gt;i[1]</tspan> 会直接覆盖 <tspan class="mono-sm" fill="#6d28d9">p-&gt;v</tspan> 的高 4 字节；联合不自动记录当前形态</text>
+  <text x="610" y="504" class="small">• 工程中须外包 <tspan class="mono-sm" fill="#165e5a">enum type</tspan> 构成 Tagged Union，跨类型位复制优选 <tspan class="mono-sm">memcpy</tspan></text>
+
+  <!-- Footer -->
+  <rect x="30" y="528" width="1060" height="38" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="552" class="foot" text-anchor="middle">编译期降维：结构体按声明顺序对齐排布，联合体按最大成员与最严对齐向上取整，机器码里只剩偏移量与宽度后缀</text>
+</svg>

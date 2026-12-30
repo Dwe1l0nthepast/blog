@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">多字节数据的端序排列与 32/64 位 ABI 数据模型对照</title>
+  <desc id="desc">上半部分对比 4 字节整数 0x01234567 在大端序与小端序中的递增地址排列，以及小端机器反汇编原始字节与解码数值的关系；下半部分对比典型 32 位 ILP32、64 位 Linux LP64 与 64 位 Windows LLP64 的核心 C 类型字节宽度。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-p { font-weight: 700; font-size: 14.5px; fill: #6d28d9; }
+    .sec-a { font-weight: 700; font-size: 13.5px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">字节序与数据模型：同一个整数在内存里怎么排？64 位程序里谁变宽了？</text>
+  <text x="32" y="61" class="sub">端序只改变“字节与地址的对应关系”，不改变数值本身；“64 位”首先定义指针宽度，具体 C 类型大小取决于平台 ABI</text>
+
+  <!-- ==================== TOP LEFT: BIG VS LITTLE ENDIAN ==================== -->
+  <rect x="30" y="80" width="660" height="252" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="30" y="80" width="660" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="660" height="12" fill="#0369a1"/>
+  <text x="360" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">同一个 4 字节整数 0x01234567（地址 0x100 ~ 0x103）的两种内存排列</text>
+
+  <!-- Header label -->
+  <text x="52" y="136" class="small" style="font-weight:700;fill:#203749;">逻辑数值视角：最高有效字节 (MSB) 0x01  →  0x23  →  0x45  →  0x67 最低有效字节 (LSB)</text>
+
+  <!-- Address headers -->
+  <text x="235" y="160" class="mono-sm" text-anchor="middle">0x100 (低地址)</text>
+  <text x="345" y="160" class="mono-sm" text-anchor="middle">0x101</text>
+  <text x="455" y="160" class="mono-sm" text-anchor="middle">0x102</text>
+  <text x="565" y="160" class="mono-sm" text-anchor="middle">0x103 (高地址)</text>
+
+  <!-- Big Endian Row -->
+  <rect x="48" y="170" width="124" height="54" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="110" y="193" class="sec-b" text-anchor="middle" style="font-size:13.5px;">大端 Big Endian</text>
+  <text x="110" y="212" class="small" text-anchor="middle">网络字节序 / 直观序</text>
+
+  <rect x="184" y="170" width="102" height="54" rx="8" fill="#dbeafe" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="235" y="196" class="mono" text-anchor="middle" style="font-size:16px;fill:#0369a1;">01</text>
+  <text x="235" y="215" class="small" text-anchor="middle" style="fill:#0369a1;">MSB 落低址</text>
+
+  <rect x="294" y="170" width="102" height="54" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="345" y="202" class="mono" text-anchor="middle" style="font-size:16px;">23</text>
+
+  <rect x="404" y="170" width="102" height="54" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="455" y="202" class="mono" text-anchor="middle" style="font-size:16px;">45</text>
+
+  <rect x="514" y="170" width="102" height="54" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="565" y="196" class="mono" text-anchor="middle" style="font-size:16px;fill:#165e5a;">67</text>
+  <text x="565" y="215" class="small" text-anchor="middle" style="fill:#165e5a;">LSB 落高址</text>
+
+  <text x="632" y="202" class="small" style="font-weight:700;fill:#0369a1;">&amp;x = 0x100</text>
+
+  <!-- Little Endian Row -->
+  <rect x="48" y="240" width="124" height="54" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="110" y="263" class="sec-t" text-anchor="middle" style="font-size:13.5px;">小端 Little Endian</text>
+  <text x="110" y="282" class="small" text-anchor="middle">x86-64 / 主流 ARM</text>
+
+  <rect x="184" y="240" width="102" height="54" rx="8" fill="#dcfce7" stroke="#165e5a" stroke-width="1.8"/>
+  <text x="235" y="266" class="mono" text-anchor="middle" style="font-size:16px;fill:#165e5a;">67</text>
+  <text x="235" y="285" class="small" text-anchor="middle" style="fill:#165e5a;">LSB 落低址</text>
+
+  <rect x="294" y="240" width="102" height="54" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="345" y="272" class="mono" text-anchor="middle" style="font-size:16px;">45</text>
+
+  <rect x="404" y="240" width="102" height="54" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+  <text x="455" y="272" class="mono" text-anchor="middle" style="font-size:16px;">23</text>
+
+  <rect x="514" y="240" width="102" height="54" rx="8" fill="#dbeafe" stroke="#0369a1" stroke-width="1.6"/>
+  <text x="565" y="266" class="mono" text-anchor="middle" style="font-size:16px;fill:#0369a1;">01</text>
+  <text x="565" y="285" class="small" text-anchor="middle" style="fill:#0369a1;">MSB 落高址</text>
+
+  <text x="632" y="272" class="small" style="font-weight:700;fill:#165e5a;">&amp;x = 0x100</text>
+
+  <text x="52" y="318" class="small" style="fill:#b45309;font-weight:700;">★ 注意：无论大端还是小端，对象首地址 &amp;x 永远是最低地址 0x100，读取后的抽象数值也永远是 0x01234567</text>
+
+  <!-- ==================== TOP RIGHT: DISASSEMBLY VISUAL REVERSAL ==================== -->
+  <rect x="710" y="80" width="380" height="252" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="710" y="80" width="380" height="34" rx="12" fill="#b45309"/>
+  <rect x="710" y="102" width="380" height="12" fill="#b45309"/>
+  <text x="900" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">为什么反汇编里看着像“倒着写”？</text>
+
+  <rect x="728" y="130" width="344" height="60" rx="8" fill="#1e293b"/>
+  <text x="742" y="152" class="mono-sm" style="fill:#94a3b8;">objdump 左侧（按地址递增打印原始字节）：</text>
+  <text x="742" y="176" class="mono" style="fill:#fcd34d;font-size:14px;">b8  78 56 34 12    <tspan fill="#e2e8f0">mov $0x12345678, %eax</tspan></text>
+
+  <rect x="728" y="204" width="150" height="60" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.3"/>
+  <text x="803" y="226" class="sec-a" text-anchor="middle" style="font-size:12.5px;">小端内存字节流</text>
+  <text x="803" y="249" class="mono" text-anchor="middle" style="fill:#b45309;">78 56 34 12</text>
+
+  <path d="M 882 234 L 916 234" fill="none" stroke="#b45309" stroke-width="2.2" marker-end="url(#arr-a)"/>
+
+  <rect x="922" y="204" width="150" height="60" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="997" y="226" class="sec-b" text-anchor="middle" style="font-size:12.5px;">解码后正常数值</text>
+  <text x="997" y="249" class="mono" text-anchor="middle" style="fill:#0369a1;">0x12345678</text>
+
+  <text x="730" y="288" class="small">1. 操作码 <tspan class="mono-sm" fill="#203749">b8</tspan> 与 4 字节立即数是独立字段</text>
+  <text x="730" y="308" class="small">2. 小端只作用于多字节字段内部，不会反转整条指令</text>
+
+  <!-- ==================== BOTTOM: ABI DATA MODELS ==================== -->
+  <rect x="30" y="352" width="1060" height="174" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+  <rect x="30" y="352" width="1060" height="34" rx="12" fill="#6d28d9"/>
+  <rect x="30" y="374" width="1060" height="12" fill="#6d28d9"/>
+  <text x="560" y="374" class="badge-w" text-anchor="middle" style="font-size:13px;">跨平台避坑指南：三大主流 ABI 数据模型的 C 类型字节宽度对照</text>
+
+  <!-- Table Header -->
+  <rect x="48" y="398" width="1024" height="28" rx="6" fill="#f3e8ff"/>
+  <text x="140" y="417" class="sec-p" text-anchor="middle" style="font-size:12.5px;">数据模型 / 平台</text>
+  <text x="315" y="417" class="mono" text-anchor="middle">char</text>
+  <text x="415" y="417" class="mono" text-anchor="middle">short</text>
+  <text x="515" y="417" class="mono" text-anchor="middle">int</text>
+  <text x="635" y="417" class="mono" text-anchor="middle" style="fill:#b45309;">long（易踩坑）</text>
+  <text x="765" y="417" class="mono" text-anchor="middle">long long</text>
+  <text x="895" y="417" class="mono" text-anchor="middle" style="fill:#0369a1;">指针 (void *)</text>
+  <text x="1015" y="417" class="mono" text-anchor="middle" style="fill:#165e5a;">uint32_t</text>
+
+  <!-- Row 1: ILP32 -->
+  <text x="140" y="450" class="small" text-anchor="middle" style="font-weight:700;fill:#203749;">ILP32 (32 位 Linux/Win)</text>
+  <text x="315" y="450" class="mono" text-anchor="middle">1 B</text>
+  <text x="415" y="450" class="mono" text-anchor="middle">2 B</text>
+  <text x="515" y="450" class="mono" text-anchor="middle">4 B</text>
+  <text x="635" y="450" class="mono" text-anchor="middle">4 B</text>
+  <text x="765" y="450" class="mono" text-anchor="middle">8 B</text>
+  <text x="895" y="450" class="mono" text-anchor="middle" style="fill:#0369a1;">4 B</text>
+  <text x="1015" y="450" class="mono" text-anchor="middle" style="fill:#165e5a;">4 B</text>
+  <line x1="48" y1="462" x2="1072" y2="462" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Row 2: LP64 -->
+  <text x="140" y="484" class="small" text-anchor="middle" style="font-weight:700;fill:#0369a1;">LP64 (64 位 Linux/macOS)</text>
+  <text x="315" y="484" class="mono" text-anchor="middle">1 B</text>
+  <text x="415" y="484" class="mono" text-anchor="middle">2 B</text>
+  <text x="515" y="484" class="mono" text-anchor="middle">4 B</text>
+  <rect x="605" y="468" width="60" height="22" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+  <text x="635" y="484" class="mono" text-anchor="middle" style="fill:#b45309;">8 B</text>
+  <text x="765" y="484" class="mono" text-anchor="middle">8 B</text>
+  <text x="895" y="484" class="mono" text-anchor="middle" style="fill:#0369a1;">8 B</text>
+  <text x="1015" y="484" class="mono" text-anchor="middle" style="fill:#165e5a;">4 B</text>
+  <line x1="48" y1="495" x2="1072" y2="495" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- Row 3: LLP64 -->
+  <text x="140" y="516" class="small" text-anchor="middle" style="font-weight:700;fill:#165e5a;">LLP64 (64 位 Windows)</text>
+  <text x="315" y="516" class="mono" text-anchor="middle">1 B</text>
+  <text x="415" y="516" class="mono" text-anchor="middle">2 B</text>
+  <text x="515" y="516" class="mono" text-anchor="middle">4 B</text>
+  <rect x="605" y="500" width="60" height="22" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1"/>
+  <text x="635" y="516" class="mono" text-anchor="middle" style="fill:#dc2626;">4 B</text>
+  <text x="765" y="516" class="mono" text-anchor="middle">8 B</text>
+  <text x="895" y="516" class="mono" text-anchor="middle" style="fill:#0369a1;">8 B</text>
+  <text x="1015" y="516" class="mono" text-anchor="middle" style="fill:#165e5a;">4 B</text>
+
+  <!-- Footer -->
+  <rect x="30" y="542" width="1060" height="42" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="568" class="foot" text-anchor="middle">工程铁律：固定宽度字段用 uint32_t / int64_t，对象大小用 size_t，绝不把指针塞进 int，网络协议务必逐字段指定字节序</text>
+</svg>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc">
+  <title id="title">x86-64 整数寄存器重叠视图与部分写入规则</title>
+  <desc id="desc">上半部分展示 x86-64 单个 64 位通用寄存器（以 %rax 与 %r8 为例）如何映射到 32 位、16 位和 8 位重叠子名称，以及全部 16 个寄存器的典型角色；下半部分展示写入 8/16 位保留高位而写入 32 位自动清零高 32 位的精确位变化与消除假依赖原因。</desc>
+  <defs>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-b { font-weight: 700; font-size: 14px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 14px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 14px; fill: #b45309; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 13px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 12px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="580" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">x86-64 通用寄存器的「俄罗斯套娃」视图与 32 位清零铁律</text>
+  <text x="32" y="61" class="sub">16 个 64 位寄存器各自嵌套着 32/16/8 位别名；写入 32 位子寄存器会自动清零高 32 位，消除乱序执行中的假依赖</text>
+
+  <!-- ==================== TOP: NESTED BIT VIEW ==================== -->
+  <rect x="30" y="80" width="1060" height="222" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="30" y="80" width="1060" height="34" rx="12" fill="#0369a1"/>
+  <rect x="30" y="102" width="1060" height="12" fill="#0369a1"/>
+  <text x="560" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">同一个物理寄存器的 4 层重叠视图（以 %rax 与新增寄存器 %r8 为例）</text>
+
+  <!-- Bit scale -->
+  <text x="72" y="136" class="mono-sm">bit 63</text>
+  <text x="546" y="136" class="mono-sm">bit 32</text>
+  <text x="588" y="136" class="mono-sm" style="fill:#165e5a;">bit 31</text>
+  <text x="802" y="136" class="mono-sm" style="fill:#6d28d9;">bit 15</text>
+  <text x="920" y="136" class="mono-sm" style="fill:#b45309;">bit 7</text>
+  <text x="1038" y="136" class="mono-sm">bit 0</text>
+
+  <!-- 64-bit bar -->
+  <rect x="70" y="144" width="990" height="44" rx="8" fill="#eff6ff" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="310" y="171" class="mono" text-anchor="middle" style="font-size:14.5px;fill:#0369a1;">%rax / %r8（完整 64 位 · quad word · 后缀 q）</text>
+
+  <!-- 32-bit nested -->
+  <rect x="584" y="148" width="472" height="36" rx="6" fill="#dcfce7" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="690" y="171" class="mono" text-anchor="middle" style="font-size:13px;fill:#165e5a;">%eax / %r8d (32位 · l)</text>
+
+  <!-- 16-bit nested -->
+  <rect x="800" y="152" width="252" height="28" rx="5" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="862" y="170" class="mono" text-anchor="middle" style="font-size:12px;fill:#6d28d9;">%ax / %r8w</text>
+
+  <!-- 8-bit nested -->
+  <rect x="926" y="155" width="122" height="22" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+  <text x="987" y="170" class="mono" text-anchor="middle" style="font-size:11.5px;fill:#b45309;">%al / %r8b</text>
+
+  <!-- 16 Registers compact summary strip -->
+  <rect x="70" y="204" width="990" height="82" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="88" y="226" class="sec-b" style="font-size:12.5px;">全部 16 个 64 位整数寄存器（注意：%rip 程序计数器独立于这 16 个之外）</text>
+
+  <text x="88" y="250" class="mono" style="fill:#0369a1;">历史 8 个：</text>
+  <text x="172" y="250" class="mono">%rax (返回值) · %rdi %rsi %rdx %rcx (前4参) · %rbx %rbp (被调保存) · %rsp (栈顶指针)</text>
+
+  <text x="88" y="274" class="mono" style="fill:#165e5a;">新增 8 个：</text>
+  <text x="172" y="274" class="mono">%r8  %r9 (第5/6参) · %r10 %r11 (调用者保存) · %r12 %r13 %r14 %r15 (被调保存)</text>
+
+  <!-- ==================== BOTTOM: PARTIAL WRITE RULES ==================== -->
+  <!-- Left: 8-bit / 16-bit write -->
+  <rect x="30" y="320" width="516" height="192" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+  <rect x="30" y="320" width="516" height="32" rx="12" fill="#b45309"/>
+  <rect x="30" y="340" width="516" height="12" fill="#b45309"/>
+  <text x="288" y="341" class="badge-w" text-anchor="middle">写入 8 位 / 16 位：只改低位，高位原封不动（历史包袱）</text>
+
+  <text x="50" y="376" class="mono-sm">初始 %rax：</text>
+  <rect x="148" y="358" width="376" height="26" rx="5" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="336" y="376" class="mono" text-anchor="middle">0x 1122 3344  5566 7788</text>
+
+  <text x="288" y="405" class="mono" text-anchor="middle" style="fill:#b45309;">执行 movb $0xFF, %al ↓</text>
+
+  <text x="50" y="434" class="mono-sm">写入后 %rax：</text>
+  <rect x="148" y="416" width="318" height="26" rx="5" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="307" y="434" class="mono" text-anchor="middle" style="fill:#64748b;">0x 1122 3344  5566 77</text>
+  <rect x="468" y="416" width="56" height="26" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+  <text x="496" y="434" class="mono" text-anchor="middle" style="fill:#b45309;">FF</text>
+
+  <text x="50" y="472" class="small">• 沿袭 8086 时代程序可见行为：高 56 位 / 48 位保持旧值不变</text>
+  <text x="50" y="494" class="small">• 代价：新结果仍依赖旧 %rax 高位，容易产生部分寄存器合并依赖</text>
+
+  <!-- Right: 32-bit write -->
+  <rect x="574" y="320" width="516" height="192" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.6"/>
+  <rect x="574" y="320" width="516" height="32" rx="12" fill="#165e5a"/>
+  <rect x="574" y="340" width="516" height="12" fill="#165e5a"/>
+  <text x="832" y="341" class="badge-w" text-anchor="middle">写入 32 位寄存器：自动清零高 32 位（AMD64 架构神来之笔）</text>
+
+  <text x="594" y="376" class="mono-sm">初始 %rax：</text>
+  <rect x="692" y="358" width="376" height="26" rx="5" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="880" y="376" class="mono" text-anchor="middle">0x 1122 3344  5566 7788</text>
+
+  <text x="832" y="405" class="mono" text-anchor="middle" style="fill:#165e5a;">执行 movl $0xAABBCCDD, %eax ↓</text>
+
+  <text x="594" y="434" class="mono-sm">写入后 %rax：</text>
+  <rect x="692" y="416" width="186" height="26" rx="5" fill="#dcfce7" stroke="#165e5a" stroke-width="1.5"/>
+  <text x="785" y="434" class="mono" text-anchor="middle" style="fill:#165e5a;">0x 0000 0000</text>
+  <rect x="882" y="416" width="186" height="26" rx="5" fill="#dbeafe" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="975" y="434" class="mono" text-anchor="middle" style="fill:#0369a1;">AABB CCDD</text>
+
+  <text x="594" y="472" class="small">• 彻底切断对旧高 32 位的假依赖（false dependency），利于寄存器重命名</text>
+  <text x="594" y="494" class="small">• 附带红利：无需单独设计 movzlq；注意这是零扩展而非符号扩展</text>
+
+  <!-- Footer -->
+  <rect x="30" y="526" width="1060" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="551" class="foot" text-anchor="middle">重要边界：32 位自动清零规则只对「寄存器目的操作数」生效；向内存执行 movl 只覆盖 4 字节，绝不触碰相邻内存</text>
+</svg>

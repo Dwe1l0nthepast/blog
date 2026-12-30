@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">栈缓冲区溢出破坏链、纵深防御机制（ASLR/Canary/NX）与变长栈帧 %rbp + leave</title>
+  <desc id="desc">左侧展示 echo 函数中 8 字节局部缓冲区 buf 越界向高地址蔓延，穿过额外栈空间和栈金丝雀 Canary 进而覆盖返回地址、劫持 ret 的过程，以及 ASLR、Canary、NX 三层防线；右侧展示含变长数组 p[n] 的 vframe 如何用 %rbp 锚定固定局部变量 -8(%rbp)，在运行时分配对齐空间，退出时由 leave 一步回收。</desc>
+  <defs>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 21px; fill: #203749; }
+    .sub { font-size: 13px; fill: #485e6c; }
+    .sec-r { font-weight: 700; font-size: 13.5px; fill: #be123c; }
+    .sec-b { font-weight: 700; font-size: 13.5px; fill: #0369a1; }
+    .sec-t { font-weight: 700; font-size: 13.5px; fill: #165e5a; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.2px; font-weight: 700; fill: #485e6c; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 12.8px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="38" class="title">当数据撞穿控制流：栈溢出与纵深防御 · 运行期变长栈帧（%rbp + leave）</text>
+  <text x="32" y="61" class="sub">左：无界写向高地址蔓延冲毁返回地址，ASLR / Canary / NX 分段设防；右：变长数组让 %rsp 漂移，%rbp 充当固定原点</text>
+
+  <!-- ==================== LEFT: BUFFER OVERFLOW & DEFENSES ==================== -->
+  <rect x="30" y="80" width="520" height="448" rx="12" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <rect x="30" y="80" width="520" height="34" rx="12" fill="#be123c"/>
+  <rect x="30" y="102" width="520" height="12" fill="#be123c"/>
+  <text x="290" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">栈溢出破坏路径（echo）与三道缓解防线</text>
+
+  <!-- Stack diagram with Canary -->
+  <rect x="134" y="130" width="234" height="42" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="251" y="149" class="mono" text-anchor="middle" style="fill:#be123c;">返回地址 (%rsp + 24..31)</text>
+  <text x="251" y="166" class="small" text-anchor="middle" style="fill:#be123c;">被覆写后，ret 把伪造地址装入 %rip</text>
+
+  <rect x="134" y="178" width="234" height="36" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="251" y="200" class="mono-sm" text-anchor="middle">额外对齐空间 (+16..23)</text>
+
+  <rect x="134" y="220" width="234" height="46" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+  <text x="251" y="240" class="mono" text-anchor="middle" style="fill:#b45309;">Stack Canary (+8..15)</text>
+  <text x="251" y="258" class="small" text-anchor="middle" style="fill:#b45309;">来自 %fs:40 · 返回前 xorq 校验</text>
+
+  <rect x="134" y="272" width="234" height="46" rx="6" fill="#eff6ff" stroke="#0369a1" stroke-width="1.6"/>
+  <text x="251" y="292" class="mono" text-anchor="middle" style="fill:#0369a1;">char buf[8] (%rsp + 0..7)</text>
+  <text x="251" y="310" class="small" text-anchor="middle">仅容纳 7 字符 + 1 字节 '\0'</text>
+
+  <!-- Overflow arrow climbing upward -->
+  <path d="M 110 306 L 110 144" fill="none" stroke="#dc2626" stroke-width="3" marker-end="url(#arr-r)"/>
+  <text x="98" y="218" class="sec-r" text-anchor="end" style="font-size:12px;">gets 越界写</text>
+  <text x="98" y="236" class="small" text-anchor="end" style="fill:#be123c;">向高地址蔓延</text>
+  <text x="98" y="254" class="mono-sm" text-anchor="end">≥ 8 字符即越界</text>
+
+  <!-- Canary trigger badge on right -->
+  <rect x="382" y="216" width="152" height="54" rx="7" fill="#1e293b"/>
+  <text x="458" y="238" class="badge-w" text-anchor="middle" style="fill:#fcd34d;">线性越界必经此关</text>
+  <text x="458" y="258" class="mono-sm" text-anchor="middle" style="fill:#fda4af;">__stack_chk_fail</text>
+
+  <!-- Defense in depth cards -->
+  <rect x="48" y="336" width="152" height="106" rx="8" fill="#eff6ff" stroke="#0369a1"/>
+  <text x="124" y="357" class="sec-b" text-anchor="middle" style="font-size:12.5px;">① ASLR 随机化</text>
+  <text x="124" y="378" class="small" text-anchor="middle">每次启动打乱栈/库</text>
+  <text x="124" y="396" class="small" text-anchor="middle">与映像基址</text>
+  <text x="124" y="418" class="mono-sm" text-anchor="middle" style="fill:#0369a1;">→ 让目标地址难猜</text>
+
+  <rect x="214" y="336" width="152" height="106" rx="8" fill="#fefaf2" stroke="#b45309"/>
+  <text x="290" y="357" class="sec-b" text-anchor="middle" style="font-size:12.5px;fill:#b45309;">② Stack Canary</text>
+  <text x="290" y="378" class="small" text-anchor="middle">缓冲与返回址之间</text>
+  <text x="290" y="396" class="small" text-anchor="middle">插随机哨兵值</text>
+  <text x="290" y="418" class="mono-sm" text-anchor="middle" style="fill:#b45309;">→ ret 前检测中止</text>
+
+  <rect x="380" y="336" width="152" height="106" rx="8" fill="#eef8f6" stroke="#165e5a"/>
+  <text x="456" y="357" class="sec-t" text-anchor="middle" style="font-size:12.5px;">③ NX / DEP 页权</text>
+  <text x="456" y="378" class="small" text-anchor="middle">栈页仅 RW- 权限</text>
+  <text x="456" y="396" class="small" text-anchor="middle">硬件禁止从中取指</text>
+  <text x="456" y="418" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">→ 注入代码跑不了</text>
+
+  <rect x="48" y="456" width="484" height="58" rx="7" fill="#fff1f2" stroke="#e11d48"/>
+  <text x="290" y="479" class="small" text-anchor="middle" style="fill:#be123c;font-weight:700;">根本防线仍在源码：三层机制只提高利用门槛，均不能消除原始越界写！</text>
+  <text x="290" y="500" class="small" text-anchor="middle">必须使用带容量上限的接口（如 fgets）并显式校验截断与 malloc(strlen+1)</text>
+
+  <!-- ==================== RIGHT: VARIABLE-SIZE STACK FRAME ==================== -->
+  <rect x="570" y="80" width="520" height="448" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="570" y="80" width="520" height="34" rx="12" fill="#165e5a"/>
+  <rect x="570" y="102" width="520" height="12" fill="#165e5a"/>
+  <text x="830" y="102" class="badge-w" text-anchor="middle" style="font-size:13px;">变长栈帧（vframe）：%rbp 固定原点 + leave 一步收回</text>
+
+  <!-- Return Address -->
+  <rect x="706" y="130" width="246" height="34" rx="6" fill="#fef3c7" stroke="#b45309"/>
+  <text x="829" y="152" class="mono" text-anchor="middle" style="fill:#b45309;">返回地址 (+8(%rbp))</text>
+
+  <!-- Saved %rbp (Anchor) -->
+  <rect x="706" y="170" width="246" height="40" rx="6" fill="#165e5a"/>
+  <text x="829" y="195" class="badge-w" text-anchor="middle" style="font-size:12.5px;">保存的调用者旧 %rbp（0(%rbp)）</text>
+
+  <!-- %rbp pointer -->
+  <path d="M 664 190 L 700 190" fill="none" stroke="#165e5a" stroke-width="2.4" marker-end="url(#arr-t)"/>
+  <rect x="588" y="174" width="76" height="32" rx="6" fill="#165e5a"/>
+  <text x="626" y="195" class="badge-w" text-anchor="middle">%rbp 原点</text>
+
+  <!-- Fixed local i -->
+  <rect x="706" y="216" width="246" height="42" rx="6" fill="#eff6ff" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="829" y="235" class="mono" text-anchor="middle" style="fill:#0369a1;">固定局部变量 i（-8(%rbp)）</text>
+  <text x="829" y="252" class="small" text-anchor="middle">无论下方分配多少，偏移恒定不变</text>
+
+  <!-- s1 boundary line -->
+  <line x1="696" y1="264" x2="964" y2="264" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="970" y="268" class="mono-sm">s1 (固定区底)</text>
+
+  <!-- e1 + p[n] + e2 -->
+  <rect x="706" y="272" width="246" height="24" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3 2"/>
+  <text x="829" y="288" class="mono-sm" text-anchor="middle">对齐余量 e1（不属于数组对象）</text>
+
+  <rect x="706" y="300" width="246" height="62" rx="6" fill="#f3e8ff" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="829" y="322" class="mono" text-anchor="middle" style="fill:#6d28d9;">变长数组 long *p[n]</text>
+  <text x="829" y="341" class="small" text-anchor="middle">有效大小 8n 字节 · 8 字节对齐起点 p</text>
+  <text x="829" y="356" class="mono-sm" text-anchor="middle">首地址动态存入 %rcx 访问</text>
+
+  <rect x="706" y="366" width="246" height="24" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3 2"/>
+  <text x="829" y="382" class="mono-sm" text-anchor="middle">对齐填充 e2（不可越界访问 p[n]）</text>
+
+  <!-- %rsp s2 pointer -->
+  <path d="M 664 390 L 700 390" fill="none" stroke="#0369a1" stroke-width="2.4" marker-end="url(#arr-b)"/>
+  <rect x="588" y="374" width="76" height="32" rx="6" fill="#0369a1"/>
+  <text x="626" y="395" class="badge-w" text-anchor="middle">%rsp (s2)</text>
+  <text x="970" y="394" class="mono-sm" style="fill:#0369a1;">运行时动态位置</text>
+
+  <!-- leave instruction breakdown -->
+  <rect x="590" y="418" width="480" height="96" rx="8" fill="#1e293b"/>
+  <text x="606" y="440" class="badge-w" style="fill:#86efac;">退出时无需记住 8n 多大，一条 leave 跨过整个可变帧：</text>
+  <text x="606" y="464" class="mono" style="fill:#93c5fd;">leave  ⇔  movq %rbp, %rsp   <tspan class="small" fill="#cbd5e1"># %rsp 直接跳回旧 %rbp 处</tspan></text>
+  <text x="606" y="486" class="mono" style="fill:#93c5fd;">          popq %rbp         <tspan class="small" fill="#cbd5e1"># 恢复调用者 %rbp，%rsp 指回返回地址</tspan></text>
+  <text x="606" y="505" class="small" style="fill:#fcd34d;">随后 ret 弹出返回地址完成返回（注意：对齐多分的字节绝不扩大 C 数组合法容量）</text>
+
+  <!-- Footer -->
+  <rect x="30" y="542" width="1060" height="42" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="568" class="foot" text-anchor="middle">贯穿整套体系的一条底线：汇编层面预留的整个栈帧或填充空间，永远不等于 C 语言对象允许合法读写的边界</text>
+</svg>

@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc">
+  <title id="title">C 与 C++ 混编及 extern "C"：符号修饰冲突、双向添加位置与通用头文件写法</title>
+  <desc id="desc">上半部分展示不加 extern "C" 时，gcc 编译 add.c 导出符号 add，g++ 编译 main.cpp 请求修饰名 _Z3addii，导致链接器报错 undefined reference；左下部分展示 C++ 调用 C 与 C 调用 C++ 两种方向下 extern "C" 分别加在 C++ 的声明端与定义端；右下部分展示使用 #ifdef __cplusplus 包裹的公共头文件统一模板。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#be123c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 22px; fill: #203749; }
+    .sub { font-size: 13.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 14.5px; fill: #165e5a; }
+    .sec-b { font-weight: 700; font-size: 14.5px; fill: #0369a1; }
+    .sec-r { font-weight: 700; font-size: 14.5px; fill: #be123c; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #203749; }
+    .mono-sm { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.5px; font-weight: 700; fill: #203749; }
+    .code-w { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; fill: #e2e8f0; }
+    .code-kw { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #38bdf8; }
+    .code-pp { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; font-weight: 700; fill: #f59e0b; }
+    .small { font-size: 11.8px; fill: #485e6c; }
+    .badge-w { font-size: 11px; font-weight: 700; fill: #ffffff; }
+    .foot { font-size: 13px; font-weight: 700; fill: #203749; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="620" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="40" class="title">C / C++ 混编与 extern "C"：符号修饰冲突、双向位置与统一头文件</text>
+  <text x="32" y="64" class="sub">C++ 支持函数重载会对符号改名（Name Mangling）；extern "C" 永远作用于 C++ 编译器那一侧，让符号名对齐 C</text>
+
+  <!-- ==================== TOP PANEL: WHY LINK ERROR HAPPENS ==================== -->
+  <rect x="32" y="82" width="1056" height="196" rx="12" fill="#ffffff" stroke="#fda4af" stroke-width="1.5"/>
+  <rect x="32" y="82" width="8" height="196" rx="4" fill="#be123c"/>
+  <text x="54" y="108" class="sec-r">① 不加 extern "C" 的报错现场：C 导出 add，C++ 却去找 _Z3addii</text>
+
+  <!-- Left: add.c -->
+  <rect x="54" y="122" width="290" height="140" rx="10" fill="#eef8f6" stroke="#99d5cd" stroke-width="1.4"/>
+  <rect x="66" y="132" width="104" height="22" rx="11" fill="#165e5a"/>
+  <text x="118" y="147" class="badge-w" text-anchor="middle">add.c（gcc）</text>
+  <text x="180" y="147" class="small">无函数重载</text>
+  <text x="66" y="176" class="mono-sm">int add(int a, int b) { ... }</text>
+  <rect x="66" y="192" width="266" height="56" rx="7" fill="#ffffff" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="78" y="212" class="small">add.o 符号表（nm add.o）：</text>
+  <text x="78" y="236" class="mono" style="fill:#165e5a;">0000000000000000  T  add</text>
+
+  <!-- Center: Linker mismatch -->
+  <rect x="394" y="122" width="332" height="140" rx="10" fill="#fff1f2" stroke="#be123c" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="560" y="148" class="mono" text-anchor="middle" style="fill:#be123c;">链接器 ld 按原始符号名精确比对</text>
+  <rect x="424" y="162" width="272" height="36" rx="8" fill="#ffffff" stroke="#fda4af" stroke-width="1.2"/>
+  <text x="560" y="185" class="mono" text-anchor="middle" style="fill:#be123c;">"add"  ≠  "_Z3addii"</text>
+  <rect x="414" y="210" width="292" height="38" rx="8" fill="#be123c"/>
+  <text x="560" y="234" class="badge-w" text-anchor="middle">✕ undefined reference to 'add(int, int)'</text>
+
+  <!-- Right: main.cpp -->
+  <rect x="776" y="122" width="290" height="140" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+  <rect x="788" y="132" width="120" height="22" rx="11" fill="#0369a1"/>
+  <text x="848" y="147" class="badge-w" text-anchor="middle">main.cpp（g++）</text>
+  <text x="918" y="147" class="small">启用名字修饰</text>
+  <text x="788" y="176" class="mono-sm">int add(int a, int b); // 未加</text>
+  <rect x="788" y="192" width="266" height="56" rx="7" fill="#ffffff" stroke="#0369a1" stroke-width="1.2"/>
+  <text x="800" y="212" class="small">main.o 符号表（nm main.o）：</text>
+  <text x="800" y="236" class="mono" style="fill:#0369a1;">                  U  _Z3addii</text>
+
+  <!-- Arrows to center -->
+  <path d="M 344 192 L 388 192" fill="none" stroke="#165e5a" stroke-width="2.2" marker-end="url(#arr-t)"/>
+  <path d="M 776 192 L 732 192" fill="none" stroke="#0369a1" stroke-width="2.2" marker-end="url(#arr-b)"/>
+
+  <!-- ==================== BOTTOM LEFT: BOTH DIRECTIONS ==================== -->
+  <rect x="32" y="296" width="518" height="252" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="32" y="296" width="8" height="252" rx="4" fill="#0369a1"/>
+  <text x="54" y="322" class="sec-b">② 两种混编方向：extern "C" 分别加在哪？</text>
+
+  <!-- Direction A: C++ calls C -->
+  <rect x="52" y="336" width="478" height="96" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.3"/>
+  <rect x="64" y="346" width="106" height="22" rx="11" fill="#0369a1"/>
+  <text x="117" y="361" class="badge-w" text-anchor="middle">方向 A：C++ 调 C</text>
+  <text x="182" y="361" class="small" style="font-weight:700;fill:#0369a1;">加在 C++ 的函数声明处</text>
+
+  <rect x="64" y="376" width="166" height="44" rx="7" fill="#ffffff" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="147" y="395" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">add.c（gcc，不改）</text>
+  <text x="147" y="412" class="small" text-anchor="middle">天然导出 T add</text>
+
+  <path d="M 294 398 L 236 398" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+  <text x="265" y="391" class="small" text-anchor="middle" style="fill:#0369a1;font-weight:700;">调用</text>
+
+  <rect x="298" y="376" width="220" height="44" rx="7" fill="#dbeafe" stroke="#0369a1" stroke-width="1.3"/>
+  <text x="408" y="395" class="mono-sm" text-anchor="middle" style="fill:#0369a1;">main.cpp：extern "C" 声明</text>
+  <text x="408" y="412" class="small" text-anchor="middle">改找 U add ✓</text>
+
+  <!-- Direction B: C calls C++ -->
+  <rect x="52" y="442" width="478" height="96" rx="10" fill="#eef8f6" stroke="#99d5cd" stroke-width="1.3"/>
+  <rect x="64" y="452" width="106" height="22" rx="11" fill="#165e5a"/>
+  <text x="117" y="467" class="badge-w" text-anchor="middle">方向 B：C 调 C++</text>
+  <text x="182" y="467" class="small" style="font-weight:700;fill:#165e5a;">加在 C++ 的函数定义/导出处</text>
+
+  <rect x="64" y="482" width="166" height="44" rx="7" fill="#ffffff" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="147" y="501" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">main.c（gcc，不改）</text>
+  <text x="147" y="518" class="small" text-anchor="middle">天然去找 U add</text>
+
+  <path d="M 230 504 L 290 504" fill="none" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <text x="260" y="497" class="small" text-anchor="middle" style="fill:#165e5a;font-weight:700;">调用</text>
+
+  <rect x="298" y="482" width="220" height="44" rx="7" fill="#dcfce7" stroke="#165e5a" stroke-width="1.3"/>
+  <text x="408" y="501" class="mono-sm" text-anchor="middle" style="fill:#165e5a;">add.cpp：extern "C" 定义</text>
+  <text x="408" y="518" class="small" text-anchor="middle">改导出 T add（链接用 g++）✓</text>
+
+  <!-- ==================== BOTTOM RIGHT: UNIFIED HEADER ==================== -->
+  <rect x="570" y="296" width="518" height="252" rx="12" fill="#ffffff" stroke="#99d5cd" stroke-width="1.5"/>
+  <rect x="570" y="296" width="8" height="252" rx="4" fill="#165e5a"/>
+  <text x="592" y="322" class="sec-t">③ 工程终极统一写法：公共头文件 add.h（双向完全相同）</text>
+
+  <!-- Code block -->
+  <rect x="590" y="336" width="276" height="202" rx="10" fill="#1e293b"/>
+  <text x="606" y="362" class="code-pp">#ifdef __cplusplus</text>
+  <text x="606" y="384" class="code-kw">extern "C" {</text>
+  <text x="606" y="406" class="code-pp">#endif</text>
+  <text x="606" y="438" class="code-w">int add(int a, int b);</text>
+  <text x="606" y="462" class="code-w">extern int g_factor;</text>
+  <text x="606" y="494" class="code-pp">#ifdef __cplusplus</text>
+  <text x="606" y="516" class="code-kw">}</text>
+  <text x="606" y="534" class="code-pp">#endif</text>
+
+  <!-- Right explanations -->
+  <rect x="880" y="336" width="188" height="94" rx="9" fill="#eef8f6" stroke="#99d5cd" stroke-width="1.3"/>
+  <rect x="892" y="346" width="114" height="22" rx="11" fill="#165e5a"/>
+  <text x="949" y="361" class="badge-w" text-anchor="middle">gcc 编译 .c 时</text>
+  <text x="892" y="388" class="small">未定义 __cplusplus</text>
+  <text x="892" y="408" class="small" style="font-weight:700;fill:#165e5a;">跳过 extern "C"</text>
+  <text x="892" y="424" class="small">避免 C 语法报错</text>
+
+  <rect x="880" y="444" width="188" height="94" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.3"/>
+  <rect x="892" y="454" width="122" height="22" rx="11" fill="#0369a1"/>
+  <text x="953" y="469" class="badge-w" text-anchor="middle">g++ 编译 .cpp 时</text>
+  <text x="892" y="496" class="small">自动定义 __cplusplus</text>
+  <text x="892" y="516" class="small" style="font-weight:700;fill:#0369a1;">生效 C 链接属性</text>
+  <text x="892" y="532" class="small">双向均对齐符号 add</text>
+
+  <!-- Footer -->
+  <rect x="32" y="564" width="1056" height="40" rx="10" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="560" y="589" class="foot" text-anchor="middle">铁律速记：纯 C 不认识 extern "C"，它永远只写给 C++ 编译器看；公共头文件包一层 #ifdef __cplusplus，C/C++ 双向通吃</text>
+</svg>

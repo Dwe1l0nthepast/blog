@@ -1,7 +1,8 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-02T12:05:30Z
-title: "C++ STL std::multimap 完全教程：一对多红黑树映射、equal_range 检索、与 map<K, vector<V>> 权衡及可取消定时器实战"
+modDatetime: 2027-01-02T12:59:00Z
+title: "C++ STL std::multimap 速查与实战手册：全量成员函数、equal_range 检索、定时调度与有序容器总览"
 featured: false
 draft: false
 tags:
@@ -16,266 +17,190 @@ series:
   group: STL 有序关联容器
   groupOrder: 5
   order: 4
-description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透有序一对多键值容器 std::multimap：系统梳理为何删去 operator[]/at()/try_emplace、insert 直接返 iterator、equal_range 遍历与精确单删技巧、与 std::map<K, std::vector<V>> 的工程选型权衡，并实战基于迭代器句柄与 C++17 extract 零分配改期的可取消定时器调度器，最后给出 STL 四大有序关联容器终极对照表。
+description: 面向日常查阅与实战的 std::multimap 完整中文函数手册：开篇提供全量成员与非成员函数一图速查表，重点梳理为何无 operator[]/at()/try_emplace、insert 返回 iterator、equal_range 检索与精准单删、与 map<K, vector<V>> 选型权衡，并附基于迭代器句柄与 extract 改期的可取消定时器实战及 STL 四大有序关联容器终极对照表。
 ---
 
-在上一篇 [`std::map` 完全教程](/blog/posts/cpp-stl-map-complete-guide/) 中，每个键（`Key`）只能唯一对应一个值。可一旦业务需要 **「一个键按顺序映射多个值」**——例如同一时间戳触发多个定时回调、同一作者名下多本著作、同一分数段的多名候选人——同一头文件 `<map>` 里的 **`std::multimap`**（**有序多重映射**）就是专门为此而生的标准工具。
+```cpp
+#include <map>
 
-对照 [cplusplus.com 的 `std::multimap` 参考文档](https://cplusplus.com/reference/map/multimap/)，它同样以 **红黑树** 为底层，存储 `std::pair<const Key, T>`，按 `Key` 严格排序且支持 $O(\log n)$ 范围查询；唯一的变化是允许**多个等价键共存**。
+template <
+    class Key,
+    class T,
+    class Compare = std::less<Key>,
+    class Alloc   = std::allocator<std::pair<const Key, T>>
+>
+class multimap;
+```
 
-但这个「允许键重复」让它的接口与 `std::map` 拉开了 **5 处不可忽视的区别**——在动手写代码前，先用一张表把 **`std::multimap<K, V>`**、[**`std::map<K, V>`**](/blog/posts/cpp-stl-map-complete-guide/) 与工程里常见的 **`std::map<K, std::vector<V>>`** 横向拆透：
-
-| 对比维度                      | `std::map<K, V>`       | **`std::multimap<K, V>`**                    | `std::map<K, std::vector<V>>`            |
-| :---------------------------- | :--------------------- | :------------------------------------------- | :--------------------------------------- |
-| **一对多映射**                | ❌ 键必须唯一          | ✅ **原生支持同键多值（C++11 保序插入）**    | ✅ 用内层 `vector` 装多个值              |
-| **`operator[]` / `at()`**     | ✅ 支持                | ❌ **刻意不提供**（单键对应多值有二义性）    | ✅ `m[k]` 直接拿到整个 `vector<V>&`      |
-| **`insert` / `emplace` 返回** | `pair<iterator, bool>` | **直接返回 `iterator`**（插入永不失败）      | 视操作而定                               |
-| **单条记录句柄稳定性**        | 极稳                   | **极稳（每个 `(k, v)` 有永不失效的迭代器）** | `vector` 扩容或删除会使内层指针/索引失效 |
-| **删空最后一条值时**          | 直接删节点             | **自动清除该键，绝不残留空桶**               | 需手动判断 `vec.empty()` 再删外层键      |
-| **同键海量值内存效率**        | —                      | 每条记录占 1 个红黑树节点（约 32B 额外头）   | **更省内存、缓存更连续**                 |
+- **底层结构**：与 [`std::map`](/blog/posts/cpp-stl-map-complete-guide/) 共用头文件 `<map>` 的**红黑树**，存储 `std::pair<const Key, T>`，**允许多个等价键映射到不同值**。
+- **核心复杂度**：插入 / 迭代器单删 / `find` / `lower_bound` / `upper_bound` / `equal_range` 均为 **$O(\log n)$** · `count(k)` / `erase(k)` 为 **$O(\log n + m)$**。
+- **迭代器类别**：双向迭代器；同一 `Key` 的所有条目按插入顺序（C++11 起）在树中相邻排列；**删除其他节点绝不令已有迭代器失效**（极适合当任务句柄）。
+- **一句话选型**：需要**按键有序 + 一对多映射 + 高频单条按迭代器取消/改期**（如定时器调度器、事件时间线、索引倒排）时使用；若同键下条目成批整体读写，用 `std::map<Key, std::vector<T>>` 缓存更友好。
 
 ## Table of contents
 
 ---
 
-## 一、类模板声明、底层特性与成员类型
+## 一、全量函数一图速查表
 
-### 1.1 类模板声明
+> 对照 [cplusplus.com — `std::multimap`](https://cplusplus.com/reference/map/multimap/)，标粗处为与 `std::map` 的关键接口差异。
 
-包含头文件 `<map>` 即可使用：
-
-```cpp
-#include <functional>
-#include <map>
-
-template <
-    class Key,                                            // multimap::key_type
-    class T,                                              // multimap::mapped_type
-    class Compare = std::less<Key>,                       // multimap::key_compare
-    class Alloc = std::allocator<std::pair<const Key, T>> // multimap::allocator_type
->
-class multimap;
-```
-
-- 节点类型依然是 **`std::pair<const Key, T>`**：`it->first` 为只读 `const Key`，`it->second` 可随时修改；
-- **C++11 保序保证**：不带 hint 的 `insert` / `emplace` 永远把新元素插在所有等价键的**末尾（`upper_bound`）**，同键多条记录严格保留插入先后顺序；
-- 成员类型与 `std::map` 完全一致（共 16 个传统类型别名 + C++17 `node_type`，包括 `mapped_type` 与仅比较 `.first` 的嵌套比较类 `value_compare`）。
-
-### 1.2 为什么 `std::multimap` 砍掉了 4 个 `std::map` 常用接口？
-
-初用 `std::multimap` 时最容易写错的编译报错，全都源于它刻意删去了以下 4 个只在「键唯一」下才有明确语义的接口：
-
-1. ❌ **没有 `mm[k]`**（不知道该返回同键下的哪一个值）；
-2. ❌ **没有 `mm.at(k)`**（同理）；
-3. ❌ **没有 `try_emplace()`**（不存在“键冲突就不插”的场景）；
-4. ❌ **没有 `insert_or_assign()`**（不存在“键存在就覆盖哪一条”的语义）。
+| 分类         | 函数 / 语法                                       | 返回值                             | 复杂度                        | 一句话说明                                                              |
+| :----------- | :------------------------------------------------ | :--------------------------------- | :---------------------------- | :---------------------------------------------------------------------- |
+| **构造赋值** | `multimap(...)` / `operator=`                     | — / `multimap&`                    | $O(1)$ / $O(n \log n)$        | 保留所有重复键值对，按 `Key` 排序                                       |
+| **元素访问** | **`operator[]` / `at()`**                         | **❌ 刻意不提供**                  | —                             | 一键对应多值，单值下标访问存在语义歧义                                  |
+| **迭代器**   | `begin`/`end`/`cbegin`/`cend`/`rbegin`/`rend`     | 双向迭代器（`pair<const Key, T>`） | $O(1)$                        | 按键有序遍历；`it->first` 只读，`it->second` 可改                       |
+| **容量查询** | `empty()` / `size()` / `max_size()`               | `bool` / `size_type`               | $O(1)$                        | `size()` 为全部键值对总数（含同键多条记录）                             |
+| **修改器**   | **`insert({k, v})`** / **`emplace(k, v)`**        | **`iterator`**（非 `pair`！）      | $O(\log n)$                   | **永远成功**，直接返回新元素迭代器；无 `try_emplace`/`insert_or_assign` |
+|              | `insert(hint, kv)` / `emplace_hint(h, ...)`       | `iterator`                         | 提示准确时摊还 $O(1)$         | 带提示插入                                                              |
+|              | `insert(first, last)` / `insert(ilist)`           | `void`                             | $O(k \log(n+k))$              | 批量插入全部条目                                                        |
+|              | **`erase(key)`**                                  | **`size_type`**（删掉的条数）      | **$O(\log n + m)$**           | **⚠️ 删除该键下的全部条目！**                                           |
+|              | **`erase(pos)`** / `erase(f, l)`                  | `iterator`（被删后继）             | 摊还 $O(1)$ / $O(k)$          | **按迭代器只删 1 条**（单删必用此重载）                                 |
+|              | `clear()` / `swap(other)`                         | `void`                             | $O(n)$ / $O(1)$               | 清空 / $O(1)$ 交换                                                      |
+|              | **`extract(key)`** / `extract(pos)`               | `node_type`                        | $O(\log n)$ / 摊还 $O(1)$     | **C++17** 按键仅摘 1 条；按句柄摘下后可零分配改 `nh.key()` 再插回       |
+|              | **`merge(source)`**                               | `void`                             | $O(m \log(n+m))$              | **C++17** 零分配**全部吸干** `source`（可来自 `map` 或 `multimap`）     |
+| **有序查询** | `find(k)`                                         | `iterator` / `const_iterator`      | $O(\log n)$                   | 返回匹配 `k` 的任意一条（未找到返 `end()`）                             |
+|              | `count(k)` / **`contains(k)`**                    | `size_type` / `bool`（C++20）      | $O(\log n + m)$ / $O(\log n)$ | 统计条数 / **判存在必用 `contains(k)` 或 `find != end`**                |
+|              | `lower_bound(k)` / `upper_bound(k)`               | `iterator`                         | $O(\log n)$                   | 定位该键全部条目的起点 / 尾后哨兵                                       |
+|              | **`equal_range(k)`**                              | `pair<iterator, iterator>`         | $O(\log n)$                   | **检索某键全部值的主力接口**，返回精确区间 `[lo, hi)`                   |
+| **观察器**   | `key_comp()` / `value_comp()` / `get_allocator()` | 比较器 / 配置器                    | $O(1)$                        | 观察器与配置器                                                          |
+| **非成员**   | `==` `!=` `<` `<=` `>` `>=` / `std::swap`         | `bool` / `void`                    | $O(n)$ / $O(1)$               | 逐键值对字典序比较 / 交换                                               |
+|              | `std::erase_if(mm, pred)`                         | `size_type`                        | $O(n)$                        | **C++20** 一行按条件（键或值）批量删除                                  |
 
 ---
 
-## 二、全量 API 速查与核心操作实测
+## 二、核心接口用法：`emplace`、`equal_range` 与精确单删
 
-### 2.1 接口与复杂度速查表
+- **插入**：由于无 `operator[]`，插入统一用 `mm.emplace(k, v)` 或 `mm.insert({k, v})`，返回值是**单个 `iterator`**（可用作后续 $O(1)$ 取消句柄）；
+- **查询某键下的全部值**：一律使用 **`auto [lo, hi] = mm.equal_range(k);`**；
+- **只删除某键下的某一条特定 `(k, target_val)`**：在 `equal_range(k)` 区间内遍历定位后再调用 `mm.erase(it)`，或直接用 C++20 `std::erase_if`；
+- **清空某键下的全部条目**：直接 `mm.erase(k)`。
 
-| 分类   | 成员函数                                          | 时间复杂度                     | 关键说明                                                                    |
-| :----- | :------------------------------------------------ | :----------------------------- | :-------------------------------------------------------------------------- |
-| 构造   | `(constructor)` / `operator=`                     | $O(n \log n)$                  | 保留全部同键条目（支持初始化列表与 C++17 CTAD）                             |
-| 迭代器 | `begin`/`end`、`rbegin`/`rend`、`c*`（8 个）      | $O(1)$                         | 双向迭代器，按 `Key` 升序遍历（同键按插入顺序）                             |
-| 容量   | `empty()`、`size()`、`max_size()`                 | $O(1)$                         | `size()` 为所有 `(k, v)` 条目的总条数                                       |
-| 修改   | `insert(...)` / `emplace(args...)`                | $O(\log n)$                    | **直接返回新节点 `iterator`**（非 `pair`）                                  |
-| 修改   | `insert(hint, val)` / `emplace_hint(...)`         | 命中提示摊还 $O(1)$            | 精准紧贴 `hint` 前插入时摊还 $O(1)$                                         |
-| 修改   | `erase(pos)` / `erase(first, last)`               | 摊还 $O(1)$ / $O(k + \log n)$  | **只删单条记录用 `erase(pos)`**，返回后继有效迭代器                         |
-| 修改   | **`erase(key)`**                                  | **$O(\log n + m)$**            | **删光该键对应的全部 $m$ 条记录**，返回删除总数                             |
-| 修改   | `extract(key / pos)` / `merge(other)`（C++17）    | $O(\log n)$ / $O(m \log(n+m))$ | **`extract` 只摘 1 条记录**（可零分配改 `nh.key()` 重插）；`merge` 全量迁移 |
-| 查询   | **`equal_range(key)`**                            | **$O(\log n)$**                | **核心检索接口**：返回同键全部条目的 `[lo, hi)` 精确区间                    |
-| 查询   | `find(key)` / `contains(key)`（C++20）            | $O(\log n)$                    | `find` 返回任意一条匹配记录；判存在首选 `contains`                          |
-| 查询   | `count(key)`                                      | **$O(\log n + m)$**            | 返回该键对应的总条数（切忌拿 `count > 0` 判存在）                           |
-| 查询   | `lower_bound(key)` / `upper_bound(key)`           | $O(\log n)$                    | 首个键 $\ge k$ 与首个键 $> k$ 的迭代器                                      |
-| 观察器 | `key_comp()` / `value_comp()` / `get_allocator()` | $O(1)$                         | 与 `std::map` 一致                                                          |
-
-### 2.2 实测代码：`emplace`、`equal_range` 检索、精确单删、C++17 `extract` 与透明比较器
-
-```cpp title="std::multimap 全核心操作与 C++14/C++17 特性实测"
+```cpp title="std::multimap 插入、equal_range 检索与按值精准单删"
 #include <iostream>
 #include <map>
 #include <string>
-#include <string_view>
 
 int main() {
-    // 开启 C++14 透明比较器 std::less<>，支持 string_view / 字面量零分配查找
-    std::multimap<std::string, std::string, std::less<>> authors;
+    std::multimap<std::string, std::string, std::less<>> books;
+    books.emplace("Knuth", "TAOCP Vol.1");
+    books.emplace("Knuth", "TAOCP Vol.2");
+    books.emplace("Knuth", "Concrete Mathematics");
+    books.emplace("Sutter", "Exceptional C++");
 
-    // 1. emplace 直接返回 iterator，同键按插入顺序排列
-    authors.emplace("Scott Meyers", "Effective C++");
-    authors.emplace("Scott Meyers", "Effective Modern C++");
-    authors.emplace("Bjarne Stroustrup", "The C++ Programming Language");
-    authors.emplace("Scott Meyers", "More Effective C++");
-
-    // 2. equal_range：遍历同一键对应的全部值，并演示原地修改 mapped_type
-    std::string_view target = "Scott Meyers";
-    auto [lo, hi] = authors.equal_range(target); // 零临时 std::string 构造！
-    std::cout << "Books by " << target << ":\n";
+    // 1. equal_range 遍历某作者全部著作
+    auto [lo, hi] = books.equal_range("Knuth");
+    std::cout << "Knuth's books:\n";
     for (auto it = lo; it != hi; ++it) {
-        if (it->second == "Effective C++") {
-            it->second += " (3rd Ed.)"; // ✅ value 可修改，key 只读
-        }
         std::cout << "  - " << it->second << '\n';
     }
 
-    // 3. 精确删除同键下的【某一条】特定记录（绝不要直接调 authors.erase("Scott Meyers")！）
-    for (auto it = lo; it != hi; ) {
-        if (it->second == "More Effective C++") {
-            it = authors.erase(it); // 只删这一条！
-        } else {
-            ++it;
+    // 2. 只删 Knuth 名下的 "TAOCP Vol.2"（不动另外两本）
+    for (auto it = lo; it != hi; ++it) {
+        if (it->second == "TAOCP Vol.2") {
+            books.erase(it);  // 只删单条！
+            break;
         }
     }
 
-    // 4. C++17 extract：零堆分配修改某一条记录的键并插回
-    if (auto it = authors.find(std::string_view("Bjarne Stroustrup")); it != authors.end()) {
-        auto nh = authors.extract(it);
-        nh.key() = "B. Stroustrup";
-        authors.insert(std::move(nh));
-    }
+    // 3. C++20 std::erase_if 按条件删
+    std::erase_if(books, [](const auto& kv) { return kv.first == "Sutter"; });
 
-    std::cout << "Final catalog (" << authors.size() << " entries):\n";
-    for (const auto& [author, book] : authors) {
-        std::cout << "  [" << author << "] " << book << '\n';
-    }
+    std::cout << "remaining count: " << books.size() << '\n';  // 2
     return 0;
 }
 ```
 
 ---
 
-## 三、经典工程实战：可 $O(1)$ 取消、零分配改期的定时任务调度器
+## 三、工程选型：`std::multimap<K, V>` vs `std::map<K, std::vector<V>>`
 
-什么时候 **`std::multimap`** 比 `std::priority_queue` 和 `std::map<K, std::vector<V>>` 都更优雅？
+| 对比维度           | `std::multimap<K, V>`                       | `std::map<K, std::vector<V>>`                 |
+| :----------------- | :------------------------------------------ | :-------------------------------------------- |
+| **缓存局部性**     | 每条记录独立树节点，内存偏碎                | **同键下的值连续存放，遍历极快且省节点内存**  |
+| **按句柄单条删除** | **✅ 摊还 $O(1)$**（红黑树迭代器永不失效）  | ❌ `vector` 扩容令指针/下标失效，删中间需搬移 |
+| **零分配改键**     | **✅ C++17 `extract()` 改 `nh.key()` 插回** | ❌ 需从旧 `vector` 移出再插入新键的 `vector`  |
+| **整体读写同键组** | 需 `equal_range` 逐节点跳指针               | **✅ `m[k]` 一步拿到整组 `vector`**           |
+| **适用结论**       | 定时器/调度器、高频单条取消或动态改键       | 分组聚合（Group By）、图邻接表、批量读写      |
 
-答案就是系统编程里极为经典的 **定时任务调度器（Timer Scheduler）**：
+---
 
-- **同一时刻可能挂载多个任务** → 键（到期时间戳 `expire_ms`）必须允许重复，且同时间戳按注册顺序触发；
-- **必须支持随时 $O(1)$ 取消任意未到期任务** → `std::multimap` 插入/删除其他节点时迭代器永不失效，因此直接把 `iterator` 包装为 `TimerHandle` 返回，取消时只需一行 `timers_.erase(handle)`；
-- **必须支持零分配改期（Reschedule）** → 借助 C++17 **`extract(handle)`** 把节点摘下改掉 `nh.key()` 再插回，全程 **0 次堆分配、0 次任务对象拷贝**；
-- **按时间顺序批量触发到期任务** → 只要 `timers_.begin()->first <= now_ms`，循环取出队头触发并弹出即可！
+## 四、高频实战：可取消、可零分配改期的定时器调度器
 
-```cpp title="std::multimap 系统实战：支持 O(1) 取消与零分配改期的定时器调度器"
-#include <cassert>
-#include <cstdint>
+`std::multimap<Timestamp, Callback>` 天然具备三大优势：最早到期任务永远在 `begin()`（$O(1)$ 窥视）；同毫秒允许挂载多个任务；利用 `emplace` 返回的**迭代器做句柄**，既可摊还 **$O(1)$ 取消**，又可用 C++17 **`extract(handle)` 零堆分配改期**：
+
+```cpp title="基于 std::multimap 句柄与 C++17 extract 改期的定时器调度器"
 #include <functional>
 #include <iostream>
 #include <map>
 #include <string>
-#include <vector>
+#include <utility>
 
 class TimerScheduler {
 public:
-    struct Task {
-        std::string name;
-        std::function<void()> callback;
-    };
+    using Map    = std::multimap<int, std::string>;  // {到期时间 ms, 任务名}
+    using Handle = Map::iterator;
 
-    using MapType = std::multimap<std::int64_t, Task>;
-    using Handle = MapType::iterator;
-
-    // 注册定时任务，返回稳定句柄（其他任务增删永不使之失效）
-    Handle schedule(std::int64_t expire_ms, std::string name, std::function<void()> cb) {
-        return timers_.emplace(expire_ms, Task{std::move(name), std::move(cb)});
+    Handle schedule(int at_ms, std::string task) {
+        return tasks_.emplace(at_ms, std::move(task));
     }
 
-    // 摊还 O(1) 精确取消单个任务（哪怕同一时间戳还有其他任务也不受影响！）
-    void cancel(Handle h) {
-        timers_.erase(h);
+    void cancel(Handle h) { tasks_.erase(h); }  // 摊还 O(1) 精准取消
+
+    Handle reschedule(Handle h, int new_ms) {
+        auto nh = tasks_.extract(h);  // C++17 零堆分配摘下节点
+        nh.key() = new_ms;            // 原地改到期时间
+        return tasks_.insert(std::move(nh));
     }
 
-    // C++17 零堆分配改期：不拷贝 Task，不释放红黑树节点！
-    Handle reschedule(Handle h, std::int64_t new_expire_ms) {
-        auto nh = timers_.extract(h);
-        nh.key() = new_expire_ms;
-        return timers_.insert(std::move(nh));
-    }
-
-    // 触发所有到期时间 <= now_ms 的任务
-    std::size_t poll(std::int64_t now_ms) {
-        std::size_t fired = 0;
-        while (!timers_.empty() && timers_.begin()->first <= now_ms) {
-            auto node = timers_.extract(timers_.begin()); // 摘出后再执行，防止回调重入污染迭代
-            node.mapped().callback();
-            ++fired;
+    void tick(int now_ms) {
+        while (!tasks_.empty() && tasks_.begin()->first <= now_ms) {
+            auto it = tasks_.begin();
+            std::cout << "[t=" << it->first << "] run: " << it->second << '\n';
+            tasks_.erase(it);
         }
-        return fired;
     }
-
-    std::size_t pending() const noexcept { return timers_.size(); }
 
 private:
-    MapType timers_;
+    Map tasks_;
 };
 
 int main() {
     TimerScheduler sched;
-    std::vector<std::string> log;
+    auto h1 = sched.schedule(100, "heartbeat");
+    auto h2 = sched.schedule(100, "sync_metrics");  // 同一时间点允许多个任务
+    auto h3 = sched.schedule(200, "cleanup");
 
-    auto h1 = sched.schedule(100, "heartbeat", [&] { log.push_back("heartbeat@100"); });
-    auto h2 = sched.schedule(100, "flush_log", [&] { log.push_back("flush_log@100"); });
-    auto h3 = sched.schedule(200, "timeout",   [&] { log.push_back("timeout@200"); });
-
-    // 取消同一毫秒（100ms）里的第 2 个任务；把 200ms 的任务改期提前到 50ms
-    sched.cancel(h2);
-    sched.reschedule(h3, 50);
+    sched.cancel(h2);                   // 取消 sync_metrics
+    h3 = sched.reschedule(h3, 50);      // 把 cleanup 提前到 t=50（零内存分配）
     (void)h1;
 
-    std::size_t count = sched.poll(120);
-    assert(count == 2);
-    assert(sched.pending() == 0);
-    assert((log == std::vector<std::string>{"timeout@200", "heartbeat@100"}));
-
-    std::cout << "TimerScheduler fired order: ";
-    for (const auto& s : log) std::cout << s << " -> ";
-    std::cout << "DONE\n";
+    sched.tick(150);  // 按序触发 t=50 cleanup, t=100 heartbeat
     return 0;
 }
 ```
 
-> [!TIP]
-> 注意 `poll()` 里用 `auto node = timers_.extract(timers_.begin());` 先将节点从红黑树里摘出再执行 `callback()`——这样即使回调函数内部反过来再次调用 `schedule()` 或 `cancel()`，也绝不会破坏正在遍历的树结构！
+---
+
+## 五、STL 四大有序关联容器终极对照表
+
+| 对比维度            | [`std::set`](/blog/posts/cpp-stl-set-complete-guide/) | [`std::multiset`](/blog/posts/cpp-stl-multiset-complete-guide/) | [`std::map`](/blog/posts/cpp-stl-map-complete-guide/) | **`std::multimap`**  |
+| :------------------ | :---------------------------------------------------- | :-------------------------------------------------------------- | :---------------------------------------------------- | :------------------- |
+| 头文件              | `<set>`                                               | `<set>`                                                         | `<map>`                                               | `<map>`              |
+| 存储内容            | 仅键 `Key`                                            | 仅键 `Key`                                                      | `pair<const Key, T>`                                  | `pair<const Key, T>` |
+| 允许重复键？        | ❌ 唯一                                               | ✅ 允许                                                         | ❌ 唯一                                               | ✅ 允许              |
+| `operator[]` / `at` | ❌                                                    | ❌                                                              | ✅                                                    | ❌                   |
+| `insert` 单元素返回 | `pair<it, bool>`                                      | **`iterator`**                                                  | `pair<it, bool>`                                      | **`iterator`**       |
+| `try_emplace` 等    | ❌                                                    | ❌                                                              | ✅（C++17）                                           | ❌                   |
+| `erase(key)` 行为   | 最多删 1 个                                           | **全删所有等价键**                                              | 最多删 1 个                                           | **全删该键全部条目** |
+| `count(key)` 复杂度 | $O(\log n)$                                           | **$O(\log n + m)$**                                             | $O(\log n)$                                           | **$O(\log n + m)$**  |
+| `merge(src)` 行为   | 冲突节点留在 `src`                                    | **全部吸干**                                                    | 冲突节点留在 `src`                                    | **全部吸干**         |
 
 ---
 
-## 四、避坑清单、现代 C++ 演进与 STL 四大有序关联容器终极对照
+## 参考资料
 
-### 4.1 使用 `std::multimap` 最容易踩的 4 个高频坑
-
-1. **习惯性写 `mm[k]` / `mm.at(k)`**：直接编译报错；插入用 `emplace(k, v)`，读取用 `equal_range(k)` 或 `find(k)`。
-2. **想删某一条记录却误调 `mm.erase(k)`**：`erase(key)` 会把该键关联的**全部记录**清光；删单条必须传入精准迭代器 `mm.erase(it)`。
-3. **用 `mm.count(k) > 0` 判断键是否存在**：当该键有 $m$ 条记录时复杂度为 $O(\log n + m)$；判存在一律改用 **C++20 `mm.contains(k)`** 或 **`mm.find(k) != mm.end()`**（严格 $O(\log n)$）。
-4. **同键挂成千上万条极小记录却不用 `std::map<K, std::vector<V>>`**：如果不需要单条迭代器稳定性、也不需要频繁随机删除中间条目，把同键的值打包进连续 `std::vector` 能大幅节省内存并提升 CPU 缓存命中率。
-
-### 4.2 现代 C++（C++11 ~ C++23）演进速查
-
-| 标准版本  | 新增特性                                               | 实用价值                                                    |
-| :-------- | :----------------------------------------------------- | :---------------------------------------------------------- |
-| **C++11** | 同键保序插入、`emplace`/`emplace_hint`、`erase` 返后继 | 等价键严格按插入顺序排列，循环删除更安全                    |
-| **C++14** | 透明比较器 `std::less<>` 异构查找                      | `equal_range(sv)` / `find("key")` 零临时 `std::string` 分配 |
-| **C++17** | CTAD、结构化绑定、`extract()`、`merge()`               | 零堆分配修改单条记录的键（如定时器改期），零拷贝跨树合并    |
-| **C++20** | `contains()`、`std::erase_if()`、`<=>`                 | $O(\log n)$ 判存在与一行按谓词安全删除                      |
-| **C++23** | `insert_range(rg)`、`std::from_range` 构造             | 直接从任意 Ranges 键值对视图批量构建或追加                  |
-
-### 4.3 收官总表：STL 四大红黑树有序关联容器一图定乾坤
-
-至此，基于红黑树的 STL 四大有序关联容器全部收官！对比选型只需记住两个维度（**是否带 Mapped Value** × **是否允许重复键**）：
-
-| 容器                                                                   | 键唯一性 | 是否带值（`mapped_type`） | `operator[]` / `at()` | `insert` 返回值        | `erase(key)` 影响 | 典型主场                                 |
-| :--------------------------------------------------------------------- | :------- | :------------------------ | :-------------------- | :--------------------- | :---------------- | :--------------------------------------- |
-| [**`std::set<K>`**](/blog/posts/cpp-stl-set-complete-guide/)           | ✅ 唯一  | ❌ 仅键                   | ❌                    | `pair<iterator, bool>` | 最多 1 个         | 有序去重、区间日程冲突检测、前驱后继查询 |
-| [**`std::multiset<K>`**](/blog/posts/cpp-stl-multiset-complete-guide/) | 允许重复 | ❌ 仅键                   | ❌                    | `iterator`             | **全部等价元素**  | 滑动窗口中位数、带重复值的可删除优先队列 |
-| [**`std::map<K, V>`**](/blog/posts/cpp-stl-map-complete-guide/)        | ✅ 唯一  | ✅ 键值对                 | ✅ 支持               | `pair<iterator, bool>` | 最多 1 条         | 有序字典、MVCC 时间版本快照、词频统计    |
-| **`std::multimap<K, V>`**（本文）                                      | 允许重复 | ✅ 键值对                 | ❌                    | `iterator`             | **全部等价条目**  | 可取消/零分配改期定时器、有序一对多索引  |
-
----
-
-### 参考资料
-
-- [cplusplus.com — `std::multimap` Class Template Reference](https://cplusplus.com/reference/map/multimap/)
-- [cplusplus.com — `std::multimap::insert` Reference](https://cplusplus.com/reference/map/multimap/insert/)
-- [cplusplus.com — `std::multimap::erase` Reference](https://cplusplus.com/reference/map/multimap/erase/)
-- [cplusplus.com — `std::multimap::equal_range` Reference](https://cplusplus.com/reference/map/multimap/equal_range/)
+1. [cplusplus.com — `std::multimap` 官方参考文档](https://cplusplus.com/reference/map/multimap/)
+2. [cplusplus.com — `std::multimap::equal_range` 参考](https://cplusplus.com/reference/map/multimap/equal_range/)
+3. [cplusplus.com — `std::multimap::insert` 参考](https://cplusplus.com/reference/map/multimap/insert/)
+4. 本专栏关联篇：[std::map 速查手册](/blog/posts/cpp-stl-map-complete-guide/)、[std::unordered_multimap 速查手册](/blog/posts/cpp-stl-unordered-multimap-complete-guide/)、[std::multiset 速查手册](/blog/posts/cpp-stl-multiset-complete-guide/)

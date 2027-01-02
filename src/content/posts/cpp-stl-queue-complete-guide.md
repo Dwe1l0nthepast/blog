@@ -1,7 +1,8 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-02T11:59:30Z
-title: "C++ STL std::queue 完全教程：FIFO 容器适配器、为何不能用 vector 做底层、BFS 最短路与线程安全任务队列实战"
+modDatetime: 2027-01-02T12:59:00Z
+title: "C++ STL std::queue 速查与实战手册：全量成员函数、底层容器契约、BFS 与线程安全队列"
 featured: false
 draft: false
 tags:
@@ -16,300 +17,239 @@ series:
   group: STL 容器适配器
   groupOrder: 4
   order: 2
-description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透 FIFO 容器适配器 std::queue：深入拆解底层容器 6 项操作契约与为何不能使用 std::vector 的模板延迟实例化细节，覆盖全量成员接口、front/back 原地修改与 emplace/swap/关系运算符，并结合两大核心实战——BFS 网格最短路径与基于 mutex + condition_variable 的线程安全生产者-消费者队列——总结高频避坑与 C++23 演进。
+description: 面向日常查阅与实战的 std::queue 完整中文函数手册：开篇提供全量成员与非成员函数一图速查表，逐类详解构造与底层容器契约（为何不能用 std::vector）、front/back/push/emplace/pop/swap 重载与返回值、无迭代器与清空技巧，并附 BFS 层序最短路与线程安全生产者-消费者队列两大实战模板。
 ---
-
-在上一篇 [`std::stack` 完全教程](/blog/posts/cpp-stl-stack-complete-guide/) 里，我们认识了遵循后进先出（LIFO）的栈适配器。今天继续深入容器适配器家族的第二位成员——遵循 **先进先出（FIFO，First-In, First-Out）** 纪律的 **`std::queue`**。
-
-对照 [cplusplus.com 的 `std::queue` 参考文档](https://cplusplus.com/reference/queue/queue/)，`std::queue` 同样自己不直接管理内存，而是把一个底层序列容器封装在内部，只开放 **「队尾入队（`push` / `emplace` → `push_back`）、队头出队（`pop` → `pop_front`）」** 的受限接口。
-
-与 `std::stack` 只需底层支持尾部操作不同，`std::queue` 要求底层容器同时高效支持头尾两端的 **6 个操作**：
-
-- `empty()`、`size()`、`front()`、`back()`、`push_back()`、`pop_front()`
-
-因此，STL 中只有 **`std::deque`**（默认）和 **`std::list`** 真正满足 `std::queue` 的契约——**`std::vector` 因为没有 `pop_front()`，无法作为 `std::queue` 的底层容器**！
-
-| 选型对比                            | 底层容器 / 机制         | 核心优势                                       | 适用场景 / 权衡                                        |
-| :---------------------------------- | :---------------------- | :--------------------------------------------- | :----------------------------------------------------- |
-| **`std::queue<T, std::deque<T>>`**  | ✅ 默认（分段连续数组） | 头尾 $O(1)$、比链表缓存友好、无节点双指针膨胀  | 绝大多数 BFS、任务队列与事件缓冲的首选                 |
-| **`std::queue<T, std::list<T>>`**   | 可选（双向链表）        | 单次入队/出队时间绝对稳定，绝无中控数组扩容    | 对尾延迟极端敏感或大对象频繁队列间搬移                 |
-| **`std::queue<T, std::vector<T>>`** | ❌ **不可行**           | —                                              | `vector` 缺少 `pop_front()`，调用 `pop()` 直接编译报错 |
-| **直接使用 `std::deque<T>`**        | 完整序列容器            | 除 FIFO 外还支持遍历查看、随机访问与 `clear()` | 需要查看队列中间状态或双端操作时使用                   |
-
-> [!NOTE]
-> 头文件 `<queue>` 中其实定义了两个适配器：本文讲解的是严格按入队顺序先进先出的 **`std::queue`**；如果需求是「按优先级高低出队（最大堆/最小堆）」，则应使用同一头文件中的 **`std::priority_queue`**。
-
-## Table of contents
-
----
-
-## 一、类模板声明、内部封装模型与成员类型
-
-### 1.1 类模板声明与源码级封装示意
-
-使用 `std::queue` 只需包含头文件 `<queue>`：
 
 ```cpp
-#include <deque>
 #include <queue>
 
 template <class T, class Container = std::deque<T>>
 class queue;
 ```
 
-和 `std::stack` 如出一辙，标准规定 `std::queue` 内部持有受保护成员 **`protected: Container c`**，对外接口全部是一行精准转发：
+- **底层结构**：FIFO（先进先出）容器适配器，内部持有受保护成员 `Container c`，默认封装 [`std::deque<T>`](/blog/posts/cpp-stl-deque-complete-guide/)，可替换为 [`std::list<T>`](/blog/posts/cpp-stl-list-complete-guide/)（**不能**用 `std::vector`）。
+- **核心复杂度**：队尾入队 `push`/`emplace` $O(1)$ · 队头出队 `pop` $O(1)$ · 访问首尾 `front`/`back` $O(1)$ · `size`/`empty` $O(1)$。
+- **迭代器支持**：**刻意不提供任何迭代器**（无 `begin()` / `end()`），强制维护「队尾进、队头出」的队列契约。
+- **一句话选型**：BFS 广度优先搜索、层序遍历、事件/任务缓冲队列的首选；若还需随机访问或从两端同时弹出，改用 [`std::deque`](/blog/posts/cpp-stl-deque-complete-guide/)。
 
-```cpp
-// 标准库 std::queue 的核心结构示意
-template <class T, class Container = std::deque<T>>
-class queue {
-protected:
-    Container c; // 底层容器（默认 std::deque<T>）
-
-public:
-    bool empty() const { return c.empty(); }
-    auto size() const { return c.size(); }
-    T& front() { return c.front(); }             // 队头（最早入队、下一个将出队）
-    const T& front() const { return c.front(); }
-    T& back() { return c.back(); }               // 队尾（最新刚入队的元素）
-    const T& back() const { return c.back(); }
-    void push(const T& val) { c.push_back(val); }
-    void push(T&& val) { c.push_back(std::move(val)); }
-    template <class... Args>
-    decltype(auto) emplace(Args&&... args) {
-        return c.emplace_back(std::forward<Args>(args)...);
-    }
-    void pop() { c.pop_front(); }                // 从底层容器头部弹出！
-    void swap(queue& other) noexcept(std::is_nothrow_swappable_v<Container>) {
-        using std::swap;
-        swap(c, other.c);
-    }
-};
-```
-
-### 1.2 成员类型（Member Types）与 `uses_allocator`
-
-同样不提供迭代器与 `allocator_type`，仅暴露 5 个成员类型（并特化了非成员类型特征 `std::uses_allocator<std::queue<T, Container>, Alloc>`）：
-
-| 成员类型          | 定义                           | 说明                                 |
-| :---------------- | :----------------------------- | :----------------------------------- |
-| `value_type`      | `Container::value_type`（`T`） | 元素类型                             |
-| `container_type`  | `Container`                    | 底层容器类型（默认 `std::deque<T>`） |
-| `reference`       | `Container::reference`         | C++11：元素左值引用（通常 `T&`）     |
-| `const_reference` | `Container::const_reference`   | C++11：只读元素引用（`const T&`）    |
-| `size_type`       | `Container::size_type`         | 无符号整型（通常 `std::size_t`）     |
+## Table of contents
 
 ---
 
-## 二、全量 API 速查与基础实测代码
+## 一、全量函数一图速查表
 
-### 2.1 全量成员函数与非成员重载速查表
+> 对照 [cplusplus.com — `std::queue`](https://cplusplus.com/reference/queue/queue/)，列出全部成员函数、非成员函数与成员类型，便于随时速查。
 
-相比 `std::stack`，`std::queue` 多了一个访问队尾元素的 `back()`（队头叫 `front()` 而非 `top()`）：
+| 分类         | 函数 / 语法                  | 底层转发调用              | 返回值                                      | 复杂度        | 一句话说明                                                |
+| :----------- | :--------------------------- | :------------------------ | :------------------------------------------ | :------------ | :-------------------------------------------------------- |
+| **构造赋值** | `queue(...)`                 | 构造 `c`                  | —                                           | $O(1)$/$O(n)$ | 默认 / 拷贝或移动底层容器 / 区间（C++23）/ 拷贝与移动构造 |
+|              | `operator=`                  | `c = other.c`             | `queue&`                                    | $O(n)$/$O(1)$ | 拷贝 / 移动赋值                                           |
+| **元素访问** | `q.front()`                  | `c.front()`               | `T&` / `const T&`                           | $O(1)$        | 访问**队头**（最早入队、下一个被弹出）元素，可原地修改    |
+|              | `q.back()`                   | `c.back()`                | `T&` / `const T&`                           | $O(1)$        | 访问**队尾**（最新入队）元素，可原地修改                  |
+| **容量查询** | `q.empty()`                  | `c.empty()`               | `bool`                                      | $O(1)$        | 判断队列是否为空（调用 `front`/`back`/`pop` 前必判）      |
+|              | `q.size()`                   | `c.size()`                | `size_type`                                 | $O(1)$        | 返回队列当前元素个数                                      |
+| **修改器**   | `q.push(val)`                | `c.push_back(val)`        | `void`                                      | $O(1)$        | 队尾入队已有对象（左值拷贝，右值移动）                    |
+|              | `q.emplace(args...)`         | `c.emplace_back(args...)` | `void` / C++17 **`decltype(auto)`**（`T&`） | $O(1)$        | 在队尾原地构造元素（C++11），C++17 起返回新队尾引用       |
+|              | `q.push_range(rg)`           | 批量尾插                  | `void`                                      | $O(k)$        | **C++23** 一次按序入队整个范围                            |
+|              | `q.pop()`                    | `c.pop_front()`           | **`void`**                                  | $O(1)$        | 析构并弹出**队头**元素（**不返回值**；**空队列是 UB**）   |
+|              | `q.swap(other)`              | `swap(c, other.c)`        | `void`                                      | $O(1)$        | 交换两队列底层容器（C++11，需底层容器类型一致）           |
+| **非成员**   | `==` `!=` `<` `<=` `>` `>=`  | 比较 `lhs.c` 与 `rhs.c`   | `bool`（C++20 `<=>`）                       | $O(n)$        | 按底层容器逐元素 / 字典序比较（从队头向队尾）             |
+|              | `std::swap(a, b)`            | `a.swap(b)`               | `void`                                      | $O(1)$        | 非成员交换（C++11）                                       |
+| **特化支持** | `std::uses_allocator<queue>` | —                         | `true_type`（底层支持时）                   | —             | 支持配置器透传（C++11）                                   |
 
-| 接口                        | 时间复杂度  | 说明                                                                |
-| :-------------------------- | :---------- | :------------------------------------------------------------------ |
-| `(constructor)`             | 取决于底层  | 默认空队列 / 从底层容器拷贝或移动构造 / 配置器重载 / C++23 区间构造 |
-| `empty()`                   | $O(1)$      | 判断队列是否为空                                                    |
-| `size()`                    | $O(1)$      | 返回队列中元素个数                                                  |
-| `front()`                   | $O(1)$      | 访问**队头**（最老元素）的可读写引用（**空队列调用是 UB**）         |
-| `back()`                    | $O(1)$      | 访问**队尾**（最新元素）的可读写引用（**空队列调用是 UB**）         |
-| `push(val)`                 | 摊还 $O(1)$ | 拷贝或移动插入到队尾（转发 `c.push_back()`）                        |
-| `emplace(args...)`          | 摊还 $O(1)$ | C++11：直接在队尾原地构造（C++17 返回新元素引用）                   |
-| `pop()`                     | $O(1)$      | 销毁并弹出**队头**元素，返回 `void`（**空队列调用是 UB**）          |
-| `swap(other)`               | $O(1)$      | C++11：交换两个同类型队列的底层容器（与非成员 `std::swap` 等价）    |
-| `==` `!=` `<` `<=` `>` `>=` | $O(n)$      | 非成员重载：按字典序比较底层容器（C++20 统一为 `<=>`）              |
+> [!NOTE]
+> **没有 `clear()`**：清空队列请用 **`q = {};`** 或 `std::queue<T>().swap(q);`（$O(1)$ 替换为空队列并归还底层块内存）。
 
-### 2.2 构造、队头队尾修改、`emplace` 与 `swap` 实测代码
+---
 
-```cpp title="std::queue 构造、底层切换、front/back 修改与 FIFO 消费"
+## 二、构造方式与底层容器契约详解
+
+### 2.1 底层容器 6 项契约与为何不能用 `std::vector`
+
+`std::queue` 要求底层容器提供 **`empty()`、`size()`、`front()`、`back()`、`push_back()`、`pop_front()`** 六个成员函数：
+
+| 底层容器选型                       | 是否合法？ | 核心原因与适用场景                                          |
+| :--------------------------------- | :--------- | :---------------------------------------------------------- |
+| **`std::queue<T, std::deque<T>>`** | ✅ 默认    | 头尾均 $O(1)$、比链表缓存友好、无节点双指针膨胀，通用首选   |
+| **`std::queue<T, std::list<T>>`**  | ✅ 可选    | 单次入队/出队绝对 $O(1)$ 无中控数组扩容，适合极端尾延迟场景 |
+| `std::queue<T, std::vector<T>>`    | ❌ 不行    | `vector` **没有 `pop_front()`**（头删是 $O(n)$ 搬迁）       |
+
+> [!WARNING]
+> **模板延迟实例化小坑**：写出 `std::queue<int, std::vector<int>> q; q.push(1);` 在编译期居然**不会立刻报错**！因为类模板成员函数只在被调用时才实例化——直到你写下 `q.pop();` 时编译器才会爆出 `vector has no member named 'pop_front'`。
+
+### 2.2 全部构造重载
+
+| 重载形式                  | 写法示例                                 | 说明                                             |
+| :------------------------ | :--------------------------------------- | :----------------------------------------------- |
+| 1. 默认构造               | `std::queue<int> q;`                     | 默认构造空 `std::deque<int>`                     |
+| 2. 拷贝底层容器构造       | `std::queue<int> q(dq);`                 | `dq.front()` 为队头、`dq.back()` 为队尾          |
+| 3. 移动底层容器构造       | `std::queue<int> q(std::move(dq));`      | $O(1)$ 零拷贝接管 `dq`                           |
+| 4. CTAD 推导（C++17）     | `std::queue q(lst);`                     | 若 `lst` 为 `std::list<int>`，推导为 `list` 底层 |
+| 5. 迭代器 / 范围（C++23） | `std::queue<int> q(v.begin(), v.end());` | 直接从任意迭代器区间或 `std::from_range` 构造    |
+
+---
+
+## 三、核心成员函数详解（`front` / `back` / `push` / `emplace` / `pop`）
+
+### 3.1 `front()` 与 `back()`
+
+- 与 `std::stack` 只有一个 `top()` 不同，`std::queue` 同时开放**队头 `front()`** 与 **队尾 `back()`** 两个读写引用入口；
+- **两者在空队列上调用均为 UB**，调用前务必确认 `!q.empty()`；
+- 当队列只有 1 个元素时，`&q.front() == &q.back()`。
+
+### 3.2 `push()`、`emplace()` 与 `pop()`
+
+- **`push(const T&)` / `push(T&&)`**：在队尾拷贝或移动插入已有对象；
+- **`emplace(Args&&...)`**：在队尾原地构造元素；C++17 起返回新队尾引用 `T&`，可直接链式补填字段；
+- **`pop()`**：析构并移除**队头**元素，返回 **`void`**（强异常安全理由与 [`std::stack::pop()`](/blog/posts/cpp-stl-stack-complete-guide/) 完全一致）。取走并出队的标准写法为 **`auto val = std::move(q.front()); q.pop();`**。
+
+```cpp title="std::queue 全量常用成员函数速查示例"
 #include <deque>
 #include <iostream>
 #include <list>
 #include <queue>
 #include <string>
+#include <utility>
 
-struct Job {
+struct Task {
     int id;
-    std::string desc;
-    Job(int i, std::string d) : id(i), desc(std::move(d)) {}
+    std::string name;
+    Task(int i, std::string n) : id(i), name(std::move(n)) {}
 };
 
 int main() {
-    // 1. 默认构造（底层 std::deque<int>）
-    std::queue<int> q1;
-    q1.push(10);
-    q1.push(20);
-    q1.push(30);
+    // 1. 构造与 emplace（C++17 返回新队尾引用）
+    std::queue<Task> q;
+    q.push(Task{1, "init"});
+    Task& back_ref = q.emplace(2, "fetch");
+    back_ref.name += "_async";  // 原地修改刚入队的队尾
 
-    // front() 与 back() 返回的都是可修改引用（对照 cplusplus.com 官方示例）
-    q1.front() += 5;  // 队头变为 15
-    q1.back() *= 2;   // 队尾变为 60
+    // 2. front / back 读写与安全出队
+    q.front().name = "bootstrap";
+    std::cout << "size=" << q.size()
+              << ", front=" << q.front().name
+              << ", back=" << q.back().name << '\n';
 
-    // 2. 从已有底层容器拷贝 / 移动构造（注意不能直接写 q{1, 2, 3}）
-    std::deque<int> dq{15, 20, 60};
-    std::queue<int> q2(std::move(dq));
-    std::cout << std::boolalpha << "(q1 == q2): " << (q1 == q2) << '\n';
-
-    // 3. 指定 std::list 作为底层容器 & C++17 CTAD 自动推导
-    std::list<int> raw_list{100, 200, 300};
-    std::queue list_q(raw_list); // CTAD 推导为 std::queue<int, std::list<int>>
-    std::cout << "list_q front=" << list_q.front()
-              << ", back=" << list_q.back() << '\n';
-
-    // 4. emplace 在队尾原地构造（C++17 返回新元素引用）
-    std::queue<Job> jobs;
-    jobs.emplace(1, "parse");
-    auto& newest = jobs.emplace(2, "compile");
-    newest.desc += "_cpp20";
-
-    // 5. swap 与标准 FIFO 出队循环
-    std::queue<int> q3({999});
-    q1.swap(q3);
-    std::cout << "after swap, q1.front()=" << q1.front()
-              << ", q3.size()=" << q3.size() << '\n';
-
-    std::cout << "jobs FIFO: ";
-    while (!jobs.empty()) {
-        std::cout << '[' << jobs.front().id << ':' << jobs.front().desc << "] ";
-        jobs.pop();
+    while (!q.empty()) {
+        Task cur = std::move(q.front());  // 先移出再 pop，防悬空引用
+        q.pop();
+        std::cout << "run #" << cur.id << " " << cur.name << '\n';
     }
-    std::cout << '\n';
+
+    // 3. 容器接管、切换 list 底层、比较与清空
+    std::deque<int> d1{1, 2, 3}, d2{1, 2, 4};
+    std::queue<int> qa(std::move(d1)), qb(std::move(d2));
+    std::cout << "qa < qb: " << (qa < qb) << '\n';
+
+    qa.swap(qb);
+    qa = {};  // O(1) 清空
+
+    std::queue<int, std::list<int>> ql;
+    ql.push(42);
+    std::cout << "ql.front=" << ql.front() << ", qa.empty=" << qa.empty() << '\n';
     return 0;
 }
 ```
 
 ---
 
-## 三、深度辨析：`vector` 为何不行、如何清空与 `pop()` 异常安全
+## 四、高频实战模板
 
-### 3.1 为什么 `std::queue<int, std::vector<int>>` 声明能编译，一调用 `pop()` 才报错？
+### 4.1 模板一：BFS 按层扩展求网格最短路径
 
-新手偶尔会好奇试写一句 `std::queue<int, std::vector<int>> q; q.push(1);`，惊讶地发现竟然能编译通过！但只要紧接着补上一句 `q.pop();`，编译器立刻炸出类似下面的错误：
+按层 BFS 的精髓是在每层开始时**先锁死 `const std::size_t level_size = q.size();`**，再循环处理恰好 `level_size` 个节点，这样无需在队列元素里额外存 `dist` 字段，逻辑清晰且零错层：
 
-```text
-error: 'pop_front': is not a member of 'std::vector<int>'
-```
-
-背后涉及两个非常经典的 C++ 机制：
-
-1. **类模板成员函数的按需延迟实例化**：编译器只会实例化你实际调用到的成员函数，没调 `pop()` 之前，它根本不去检查 `std::vector` 有没有 `pop_front()`；
-2. **STL 复杂度契约**：`std::vector` 刻意不提供 `pop_front()`，正是为了防止程序员在不知情的情况下把看似 $O(1)$ 的出队写成 $O(n)$ 的整体内存搬移。
-
-### 3.2 一行清空 `std::queue` 与 `pop()` 为何返回 `void`
-
-- **清空队列**：`std::queue` 同样没有 `clear()`，现代 C++ 推荐直接写 **`q = {};`**（或 `std::queue<T>().swap(q);`），一行干净释放底层容器；
-- **为何 `pop()` 返回 `void`**：与上一篇 [`std::stack`](/blog/posts/cpp-stl-stack-complete-guide/) 完全出于同一原因——**强异常安全保证**。若将出队与按值返回合并，拷贝构造抛异常会导致队头数据凭空永久丢失。因此必须先 `auto val = std::move(q.front());` 取走，再 `q.pop();`。
-
----
-
-## 四、两大经典实战：BFS 网格最短路径 + 线程安全任务队列
-
-### 4.1 算法主场：BFS（广度优先搜索）求迷宫最短步数
-
-在无权图和网格寻路问题中，**BFS（Breadth-First Search）** 借助 `std::queue` 的先进先出特性，按距离起点的步数 $0 \to 1 \to 2 \to \dots$ 逐层向外波纹式扩散——**第一次碰到终点时走过的步数，数学上严格保证是最短路径**！
-
-```cpp title="std::queue 实战 1：BFS 求二维网格最短路径"
+```cpp title="BFS 网格最短路径模板（锁死层宽 level_size）"
 #include <array>
-#include <cassert>
 #include <iostream>
 #include <queue>
+#include <utility>
 #include <vector>
-
-struct Pos {
-    int r;
-    int c;
-};
 
 int shortest_path(const std::vector<std::vector<int>>& grid) {
     const int rows = static_cast<int>(grid.size());
     const int cols = static_cast<int>(grid[0].size());
     if (grid[0][0] == 1 || grid[rows - 1][cols - 1] == 1) return -1;
 
-    std::vector<std::vector<int>> dist(rows, std::vector<int>(cols, -1));
-    std::queue<Pos> q;
+    std::vector<std::vector<bool>> vis(rows, std::vector<bool>(cols, false));
+    std::queue<std::pair<int, int>> q;
+    q.emplace(0, 0);
+    vis[0][0] = true;
 
-    // ⚠️ 关键纪律：入队的同时立刻标记已访问（dist != -1），绝不能等到出队再标记！
-    dist[0][0] = 0;
-    q.push({0, 0});
-
-    constexpr std::array<Pos, 4> dirs{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+    constexpr std::array<std::pair<int, int>, 4> dirs{{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}};
+    int steps = 0;
 
     while (!q.empty()) {
-        auto [r, c] = q.front();
-        q.pop();
+        const std::size_t level_size = q.size();  // 锁死当前层节点数
+        for (std::size_t k = 0; k < level_size; ++k) {
+            auto [r, c] = q.front();
+            q.pop();
+            if (r == rows - 1 && c == cols - 1) return steps;
 
-        if (r == rows - 1 && c == cols - 1) {
-            return dist[r][c];
-        }
-
-        for (auto [dr, dc] : dirs) {
-            int nr = r + dr;
-            int nc = c + dc;
-            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols &&
-                grid[nr][nc] == 0 && dist[nr][nc] == -1) {
-                dist[nr][nc] = dist[r][c] + 1;
-                q.push({nr, nc});
+            for (auto [dr, dc] : dirs) {
+                int nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols &&
+                    grid[nr][nc] == 0 && !vis[nr][nc]) {
+                    vis[nr][nc] = true;  // 务必在入队时标记访问，防止重复入队！
+                    q.emplace(nr, nc);
+                }
             }
         }
+        ++steps;
     }
     return -1;
 }
 
 int main() {
-    // 0 表示通路，1 表示障碍物
     std::vector<std::vector<int>> grid{
         {0, 0, 1, 0},
         {1, 0, 0, 0},
         {0, 0, 1, 0},
-        {0, 1, 0, 0},
+        {0, 0, 0, 0},
     };
-    int steps = shortest_path(grid);
-    assert(steps == 6);
-    std::cout << "BFS shortest steps = " << steps << '\n';
+    std::cout << "shortest steps = " << shortest_path(grid) << '\n';  // 6
     return 0;
 }
 ```
 
-### 4.2 工程并发主场：基于 `std::queue` 的线程安全生产者-消费者队列
+### 4.2 模板二：线程安全生产者-消费者队列（`mutex` + `condition_variable`）
 
-`std::queue` 本身**不是线程安全的**。在真实后端服务、线程池和异步日志系统中，最标准的工程用法是用 **`std::queue` + `std::mutex` + `std::condition_variable`** 封装一个带优雅停机（Graceful Shutdown）的阻塞任务队列——同时把 `front()` 与 `pop()` 合并到同一把锁内的 `wait_pop(T& out)`，彻底消除多线程竞态条件：
+`std::queue` 本身**不是线程安全的**。多线程场景下，注意经典的 **TOCTOU 竞态**：即使给 `empty()` 和 `pop()` 分别加锁，线程 A 看到 `!empty()` 后、调用 `pop()` 前，元素也可能被线程 B 抢走。正确设计是提供**原子化的阻塞 `wait_pop()`** 与**可优雅停机的 `close()`**：
 
-```cpp title="std::queue 实战 2：线程安全阻塞队列（生产者-消费者模型）"
-#include <cassert>
+```cpp title="可优雅关闭的线程安全任务队列模板"
 #include <condition_variable>
 #include <iostream>
 #include <mutex>
+#include <optional>
 #include <queue>
 #include <thread>
 #include <utility>
 
-template <typename T>
+template <class T>
 class ThreadSafeQueue {
 public:
-    void push(T value) {
+    bool push(T value) {
         {
-            std::lock_guard<std::mutex> lock(mtx_);
-            if (closed_) return;
-            queue_.push(std::move(value));
+            std::lock_guard<std::mutex> lk(mtx_);
+            if (closed_) return false;
+            q_.push(std::move(value));
         }
         cv_.notify_one();
+        return true;
     }
 
-    // 阻塞等待并原子弹出队头；队列关闭且已排空时返回 false
-    bool wait_pop(T& out) {
-        std::unique_lock<std::mutex> lock(mtx_);
-        cv_.wait(lock, [this] { return closed_ || !queue_.empty(); });
-        if (queue_.empty()) return false;
-
-        out = std::move(queue_.front());
-        queue_.pop();
-        return true;
+    std::optional<T> wait_pop() {
+        std::unique_lock<std::mutex> lk(mtx_);
+        cv_.wait(lk, [this] { return closed_ || !q_.empty(); });
+        if (q_.empty()) return std::nullopt;  // 已关闭且队列已排空
+        T val = std::move(q_.front());
+        q_.pop();
+        return val;
     }
 
     void close() {
         {
-            std::lock_guard<std::mutex> lock(mtx_);
+            std::lock_guard<std::mutex> lk(mtx_);
             closed_ = true;
         }
         cv_.notify_all();
@@ -318,68 +258,47 @@ public:
 private:
     std::mutex mtx_;
     std::condition_variable cv_;
-    std::queue<T> queue_;
+    std::queue<T> q_;
     bool closed_ = false;
 };
 
 int main() {
-    ThreadSafeQueue<int> tsq;
-    int total = 0;
+    ThreadSafeQueue<int> tq;
+    int sum = 0;
 
-    // 消费者线程：按 FIFO 顺序消费，直到队列关闭且消费完所有残余任务
     std::thread consumer([&] {
-        int val = 0;
-        while (tsq.wait_pop(val)) {
-            total += val;
+        while (auto item = tq.wait_pop()) {
+            sum += *item;
         }
     });
 
-    // 生产者线程：推入 1..100，然后优雅关闭
-    std::thread producer([&] {
-        for (int i = 1; i <= 100; ++i) {
-            tsq.push(i);
-        }
-        tsq.close();
-    });
-
-    producer.join();
+    for (int i = 1; i <= 10; ++i) tq.push(i);
+    tq.close();
     consumer.join();
 
-    assert(total == 5050);
-    std::cout << "ThreadSafeQueue consumed sum = " << total << '\n';
+    std::cout << "consumed sum = " << sum << '\n';  // 55
     return 0;
 }
 ```
 
 ---
 
-## 五、实战高频避坑清单与现代 C++ 演进速查
+## 五、高频避坑与现代 C++（C++17–23）速览
 
-### 5.1 使用 `std::queue` 最容易踩的 4 个高频坑
-
-1. **取走 `front()` 引用后马上 `pop()` → 悬空引用 UB**：
-   和 `std::stack::top()` 一样，`const auto& x = q.front(); q.pop();` 之后 `x` 指向已经被析构的内存！务必写成 **`auto x = std::move(q.front()); q.pop();`**。
-2. **对空队列调用 `front()`、`back()` 或 `pop()`**：
-   全部是未定义行为（绝不抛异常），操作前必须确认 **`!q.empty()`**。
-3. **直接花括号初始化 `std::queue<int> q{1, 2, 3};` 编译报错**：
-   `std::queue` 没有 `initializer_list` 构造函数，须写成 **`std::queue<int> q({1, 2, 3});`**（构造临时 `deque` 移交给 `queue`）。
-4. **BFS 里在「出队时」才标记 `visited`**：
-   同一层多个相邻节点会把同一个未出队的邻居**反复压入队列**，轻则超时（TLE）、重则把队列撑爆（MLE）。永远牢记：**入队那一刻立刻标记已访问！**
-
-### 5.2 现代 C++（C++11 ~ C++23）对 `std::queue` 的演进速查
-
-| 标准版本  | 新增特性                                            | 实用价值                                                                   |
-| :-------- | :-------------------------------------------------- | :------------------------------------------------------------------------- |
-| **C++11** | `emplace()`、`swap()`、移动构造、`uses_allocator`   | 支持队尾原地构造、$O(1)$ 交换与自定义配置器                                |
-| **C++17** | CTAD 与 `emplace()` 返回底层 `reference`            | `std::queue q(lst);` 自动推导底层容器；`auto& x = q.emplace(...)`          |
-| **C++20** | 三路比较 `<=>`                                      | 统一 6 个关系运算符的合成逻辑                                              |
-| **C++23** | 迭代器区间构造、`std::from_range`、`push_range(rg)` | 支持直接 `std::queue<int> q(v.begin(), v.end());` 或批量 `q.push_range(v)` |
+| 坑点 / 演进                    | 说明与正确做法                                                                                                   |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------- |
+| **空队列 `front()`/`pop()`**   | 直接 UB，务必先判 `!q.empty()`                                                                                   |
+| **BFS 出队时才标 `visited`**   | 同一节点会被多个邻居重复压入队列导致指数级爆炸；**必须在 `push`/`emplace` 时标访问**                             |
+| **`front()` 引用跨越 `pop()`** | `pop()` 后原队头已销毁；用 `auto v = std::move(q.front()); q.pop();`                                             |
+| **试图把 `vector` 作底层容器** | 缺少 `pop_front()`，且直到调用 `q.pop()` 才触发编译报错                                                          |
+| **头文件与 `priority_queue`**  | `std::queue` 与 [`std::priority_queue`](/blog/posts/cpp-stl-priority-queue-complete-guide/) 共用头文件 `<queue>` |
+| **C++17 / C++23 改进**         | C++17 `emplace()` 返回 `T&` + CTAD；C++23 新增迭代器对/`from_range` 构造与 `push_range()`                        |
 
 ---
 
-### 参考资料
+## 参考资料
 
-- [cplusplus.com — `std::queue` Class Template Reference](https://cplusplus.com/reference/queue/queue/)
-- [cplusplus.com — `std::queue::front` Reference](https://cplusplus.com/reference/queue/queue/front/)
-- [cplusplus.com — `std::queue::back` Reference](https://cplusplus.com/reference/queue/queue/back/)
-- [cplusplus.com — `std::queue::pop` Reference](https://cplusplus.com/reference/queue/queue/pop/)
+1. [cplusplus.com — `std::queue` 官方参考文档](https://cplusplus.com/reference/queue/queue/)
+2. [cplusplus.com — `std::queue::queue` 构造函数参考](https://cplusplus.com/reference/queue/queue/queue/)
+3. [cplusplus.com — `std::queue::emplace` 参考](https://cplusplus.com/reference/queue/queue/emplace/)
+4. 本专栏前序关联篇：[std::stack 速查手册](/blog/posts/cpp-stl-stack-complete-guide/)、[std::priority_queue 速查手册](/blog/posts/cpp-stl-priority-queue-complete-guide/)、[std::deque 速查手册](/blog/posts/cpp-stl-deque-complete-guide/)

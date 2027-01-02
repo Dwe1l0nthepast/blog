@@ -1,7 +1,8 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-02T12:04:30Z
-title: "C++ STL std::multiset 完全教程：允许重复键的红黑树、erase 删单与全删陷阱、equal_range 与滑动窗口中位数实战"
+modDatetime: 2027-01-02T12:59:00Z
+title: "C++ STL std::multiset 速查与实战手册：全量成员函数、删单与全删陷阱、equal_range 与中位数窗口"
 featured: false
 draft: false
 tags:
@@ -16,188 +17,150 @@ series:
   group: STL 有序关联容器
   groupOrder: 5
   order: 2
-description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，讲透允许重复键的有序关联容器 std::multiset：精准对标 std::set 拆解 5 处极易踩雷的接口与复杂度差异（insert 直接返 iterator、erase(key) 全删 vs erase(it) 单删、count 的 O(log n + m) 陷阱、equal_range 全量遍历、C++17 extract/merge 行为差异），并用双 multiset 滑动窗口中位数实战与 map 计数表选型对比收尾。
+description: 面向日常查阅与实战的 std::multiset 完整中文函数手册：开篇提供全量成员与非成员函数一图速查表，精准对标 std::set 拆解 5 处高频接口差异（insert 直接返 iterator、erase(key) 全删 vs erase(it) 单删、count 的 O(log n + m) 复杂度、equal_range 遍历与 C++17 extract/merge），并附滑动窗口中位数实战模板。
 ---
 
-在上一篇 [`std::set` 完全教程](/blog/posts/cpp-stl-set-complete-guide/) 中，我们见识了基于红黑树的有序唯一集合。但现实工程和算法题里，数据经常**允许重复**——例如成绩榜单里多个学生同分、定时任务里多个事件在同一毫秒到期、数据流窗口里出现重复数值——这时同一头文件 `<set>` 中的孪生兄弟 **`std::multiset`**（**有序多重集合**）就派上用场了。
+```cpp
+#include <set>
 
-对照 [cplusplus.com 的 `std::multiset` 参考文档](https://cplusplus.com/reference/set/multiset/)，它的底层同样是 **红黑树**（见 [红黑树深度剖析](/blog/posts/deep-dive-red-black-tree/)），元素同样按 `Compare` 严格有序、存入后同样只读（`const`）。它与 `std::set` 唯一的本质区别就是：**允许多个等价键（Multiple equivalent keys）同时存在**。
+template <
+    class Key,
+    class Compare = std::less<Key>,
+    class Alloc   = std::allocator<Key>
+>
+class multiset;
+```
 
-可千万别以为「只是多了重复键，用法和 `std::set` 完全一样」！正是这个看似微小的放开，带来了 **5 处极其关键的接口返回值、语义与复杂度差异**，新手几乎百发百中踩雷：
-
-| 差异维度                 | [`std::set<T>`](/blog/posts/cpp-stl-set-complete-guide/) | **`std::multiset<T>`**                                      | `std::map<T, size_t>`（有序计数表） |
-| :----------------------- | :------------------------------------------------------- | :---------------------------------------------------------- | :---------------------------------- |
-| **等价元素唯一性**       | 严格唯一                                                 | **允许任意多个等价元素共存**                                | 键唯一，用 `value` 计重复次数       |
-| **`insert(val)` 返回值** | `std::pair<iterator, bool>`                              | **直接返回 `iterator`**（插入永远成功！）                   | `pair<iterator, bool>`              |
-| **`erase(key)` 语义**    | 最多删 1 个（返回 0 或 1）                               | **删光所有等价元素！**（只删 1 个必须传迭代器 `erase(it)`） | 直接删整条计数记录                  |
-| **`count(key)` 复杂度**  | $O(\log n)$（返回 0 或 1）                               | **$O(\log n + m)$**（$m$ 为匹配个数，切忌用来判存在！）     | $O(\log n)$（直接查 `mp[k]`）       |
-| **`find(key)` 定位**     | 唯一匹配节点                                             | **任意一个**匹配节点（需首个请用 `lower_bound`）            | 唯一键节点                          |
-| **高重复度内存占用**     | —                                                        | 每个重复值单独占 1 个红黑树节点（约 32B/个）                | **极省内存**（同值共享 1 个节点）   |
+- **底层结构**：与 [`std::set`](/blog/posts/cpp-stl-set-complete-guide/) 同源的**红黑树**，**允许多个等价键共存**；元素存入后同样只读（`const`）。
+- **核心复杂度**：插入 / 单删 / 查找 $O(\log n)$ · 按键全删 `erase(k)` / `count(k)` 为 **$O(\log n + m)$**（$m$ 为匹配重复个数）· 取极值 `*begin()`/`*rbegin()` $O(1)$。
+- **迭代器类别**：只读双向迭代器；同一键的多个等价元素在树中**按中序相邻排列**（C++11 起新插入元素保证位于已有等价元素组的末尾）。
+- **一句话选型**：需要**有序 + 允许重复 + 支持任意值动态删除**（滑动窗口中位数、动态排行榜、可删堆）时首选；若只是统计每个值出现次数且重复极多，优先用 `std::map<Key, size_t>` 更省内存。
 
 ## Table of contents
 
 ---
 
-## 一、类模板声明、红黑树重复键布局与 C++11 插入顺序保证
+## 一、全量函数一图速查表
 
-### 1.1 类模板声明与模板参数
+> 对照 [cplusplus.com — `std::multiset`](https://cplusplus.com/reference/set/multiset/)，标粗处为与 `std::set` **语义或返回值不同**的关键接口。
 
-包含头文件 `<set>` 即可使用：
+| 分类         | 函数 / 语法                                       | 返回值                        | 复杂度                    | 一句话说明                                                   |
+| :----------- | :------------------------------------------------ | :---------------------------- | :------------------------ | :----------------------------------------------------------- |
+| **构造赋值** | `multiset(...)` / `operator=`                     | — / `multiset&`               | $O(1)$ / $O(n \log n)$    | 保留所有重复元素，按 `Compare` 排序                          |
+| **迭代器**   | `begin` / `end` / `cbegin` / `cend` / `r*`        | 只读双向迭代器                | $O(1)$                    | 中序有序遍历，等价重复元素彼此相邻                           |
+| **容量查询** | `empty()` / `size()` / `max_size()`               | `bool` / `size_type`          | $O(1)$                    | `size()` 统计**包含重复项的总节点数**                        |
+| **修改器**   | **`insert(val)`**                                 | **`iterator`**（非 `pair`！） | $O(\log n)$               | **永远成功**，直接返回新元素迭代器                           |
+|              | `insert(hint, val)`                               | `iterator`                    | 提示准确时摊还 $O(1)$     | 带提示插入                                                   |
+|              | `insert(first, last)` / `insert(ilist)`           | `void`                        | $O(k \log(n+k))$          | 批量插入，保留全部重复                                       |
+|              | **`emplace(args...)`**                            | **`iterator`**（非 `pair`！） | $O(\log n)$               | 原地构造插入，直接返回新元素迭代器（C++11）                  |
+|              | `emplace_hint(hint, args...)`                     | `iterator`                    | 提示准确时摊还 $O(1)$     | 带提示原地构造（C++11）                                      |
+|              | **`erase(key)`**                                  | **`size_type`**（删掉的总数） | **$O(\log n + m)$**       | **⚠️ 删除所有等于 `key` 的副本！**                           |
+|              | **`erase(pos)`** / `erase(f, l)`                  | `iterator`（被删后继）        | 摊还 $O(1)$ / $O(k)$      | **按迭代器只删这 1 个副本**（单删必用此重载！）              |
+|              | `clear()` / `swap(other)`                         | `void`                        | $O(n)$ / $O(1)$           | 清空全部节点 / $O(1)$ 交换红黑树                             |
+|              | **`extract(key)`** / `extract(pos)`               | `node_type`                   | $O(\log n)$ / 摊还 $O(1)$ | **C++17** 按键摘下**其中一个**节点（不是全部！）             |
+|              | **`merge(source)`**                               | `void`                        | $O(m \log(n+m))$          | **C++17** 零分配**全部吸干** `source` 中所有节点（含重复项） |
+| **有序查询** | `find(key)`                                       | `iterator`                    | $O(\log n)$               | 返回指向**任意一个**等价元素的迭代器（不保证是第一个！）     |
+|              | **`count(key)`**                                  | `size_type`                   | **$O(\log n + m)$**       | 统计等于 `key` 的副本数（**别用来判存在，用 `contains`！**） |
+|              | `contains(key)`                                   | `bool`                        | **$O(\log n)$**           | **C++20** 判存在首选（不线性扫描全部重复副本）               |
+|              | `lower_bound(key)` / `upper_bound(key)`           | `iterator`                    | $O(\log n)$               | 分别定位等价区间的**首节点**和**尾后哨兵**                   |
+|              | **`equal_range(key)`**                            | `pair<iterator, iterator>`    | $O(\log n)$               | 一次返回所有等于 `key` 的精确半开区间 `[lo, hi)`             |
+| **观察器**   | `key_comp()` / `value_comp()` / `get_allocator()` | 比较器 / 配置器               | $O(1)$                    | 观察当前比较器或配置器                                       |
+| **非成员**   | `==` `!=` `<` `<=` `>` `>=` / `std::swap`         | `bool` / `void`               | $O(n)$ / $O(1)$           | 按有序序列逐元素比较 / 交换                                  |
+|              | `std::erase_if(ms, pred)`                         | `size_type`                   | $O(n)$                    | **C++20** 按条件批量删除                                     |
+
+---
+
+## 二、与 `std::set` 的 5 大核心接口差异（必看防踩坑）
+
+### 2.1 `insert()` / `emplace()` 直接返回 `iterator`
+
+因为允许重复，单元素插入永远不会因冲突失败，返回值直接是 **`iterator`** 而非 `pair<iterator, bool>`。因此**不能**写 `auto [it, ok] = ms.insert(x);`（会编译报错）。
+
+### 2.2 头号大坑：`erase(key)` 全删 vs `erase(it)` 单删
+
+- `ms.erase(5);` —— 把树里**所有的 `5` 一锅端全删掉**，返回删除个数；
+- **只想删掉 1 个 `5` 的唯一正确写法**：
 
 ```cpp
-#include <functional>
-#include <set>
-
-template <
-    class T,                        // key_type / value_type
-    class Compare = std::less<T>,   // key_compare / value_compare
-    class Alloc = std::allocator<T> // allocator_type
->
-class multiset;
-```
-
-- 与 `std::set` 共享完全相同的 15 个成员类型（加 C++17 的 `node_type`）；
-- 所有迭代器（`iterator`、`const_iterator`）依然是**指向 `const T` 的双向迭代器**，不可通过 `*it = new_val` 原地修改键值；
-- 同样依靠 `Compare` 的等价关系（`!comp(a, b) && !comp(b, a)`）判断元素是否等价，而不是 `operator==`。
-
-### 1.2 C++11 隐藏保证：等价元素保持插入先后顺序
-
-在红黑树中序遍历序列里，所有等价元素必然紧挨着排在一起。从 **C++11** 起，标准明确保证：
-
-- 不带 hint 的 `ms.insert(val)` / `ms.emplace(...)` 会将新元素插入到**所有已存在等价元素的末尾（即 `upper_bound` 位置）**；
-- 这意味着如果结构体里除了排序键还有附带信息（例如按 `priority` 排序的任务结构体），**相同优先级的任务会天然保持先来先服务（FIFO）的相对顺序**！
-
----
-
-## 二、全量 API 速查与最致命陷阱：`erase(key)` vs `erase(it)`
-
-### 2.1 核心接口与复杂度速查
-
-| 分类   | 成员函数                                          | 时间复杂度                     | 与 `std::set` 的关键区别 / 说明                                    |
-| :----- | :------------------------------------------------ | :----------------------------- | :----------------------------------------------------------------- |
-| 构造   | `(constructor)` / `operator=`                     | $O(n \log n)$                  | 保留全部重复元素（支持 C++17 CTAD）                                |
-| 迭代器 | `begin`/`end`、`rbegin`/`rend`、`c*`（8 个）      | $O(1)$                         | 双向只读迭代器；`*begin()` 最小，`*rbegin()` 最大                  |
-| 容量   | `empty()`、`size()`、`max_size()`                 | $O(1)$                         | `size()` 包含所有重复元素的总个数                                  |
-| 修改   | `insert(val)` / `emplace(args...)`                | $O(\log n)$                    | **直接返回 `iterator`**（非 `pair`）                               |
-| 修改   | `insert(hint, val)` / `emplace_hint(...)`         | 命中提示摊还 $O(1)$            | C++11：紧插在 `hint` 前面时摊还 $O(1)$                             |
-| 修改   | `erase(pos)` / `erase(first, last)`               | 摊还 $O(1)$ / $O(k + \log n)$  | **单删一个副本必须用 `erase(pos)`**，返回后继有效迭代器            |
-| 修改   | **`erase(key)`**                                  | **$O(\log n + m)$**            | **删除全部 $m$ 个等价元素**，返回删除总数                          |
-| 修改   | `extract(key / pos)` / `merge(other)`（C++17）    | $O(\log n)$ / $O(m \log(n+m))$ | **`extract(key)` 只抽离 1 个节点**；`merge` 转移全部节点（含重复） |
-| 查询   | `find(key)` / `contains(key)`（C++20）            | $O(\log n)$                    | `find` 返回任意一个匹配迭代器；判存在首选 `contains`               |
-| 查询   | `count(key)`                                      | **$O(\log n + m)$**            | 返回等价元素总个数（与匹配数呈线性）                               |
-| 查询   | `lower_bound` / `upper_bound` / `equal_range`     | $O(\log n)$                    | `equal_range(key)` 精准框出全部等价元素的 `[lo, hi)` 区间          |
-| 观察器 | `key_comp()` / `value_comp()` / `get_allocator()` | $O(1)$                         | 与 `std::set` 一致                                                 |
-
-### 2.2 实测代码：`insert`、单删 vs 全删、C++17 `extract` 与 `merge`
-
-```cpp title="std::multiset 插入、erase 单删 vs 全删、C++17 extract 与 merge"
-#include <iostream>
-#include <set>
-
-void print_ms(const char* tag, const std::multiset<int>& ms) {
-    std::cout << tag << " (size=" << ms.size() << "): [";
-    bool first = true;
-    for (int x : ms) {
-        if (!first) std::cout << ", ";
-        first = false;
-        std::cout << x;
-    }
-    std::cout << "]\n";
-}
-
-int main() {
-    std::multiset<int> ms{30, 10, 30, 20, 30, 40};
-
-    // 1. insert / emplace 直接返回 iterator（绝不要写成 auto [it, ok] = ms.insert(...)！）
-    auto it_new = ms.insert(20);
-    std::cout << "inserted = " << *it_new << '\n';
-    print_ms("initial", ms); // [10, 20, 20, 30, 30, 30, 40]
-
-    // 2. ✅ 只删【一个】30：先 find 再判非 end() 后 erase(iterator)
-    if (auto it = ms.find(30); it != ms.end()) {
-        ms.erase(it);
-    }
-    print_ms("after erase ONE 30", ms); // [10, 20, 20, 30, 30, 40]
-
-    // 3. ⚠️ 按值 erase(key) 会删光【所有】剩余的 30！
-    auto removed = ms.erase(30);
-    std::cout << "erase(30) removed count = " << removed << '\n';
-    print_ms("after erase ALL 30", ms); // [10, 20, 20, 40]
-
-    // 4. C++17 extract(key)：只抽离【一个】匹配节点，零分配改键后插回！
-    if (auto nh = ms.extract(20); !nh.empty()) {
-        nh.value() = 25;
-        ms.insert(std::move(nh));
-    }
-    print_ms("after extract one 20 -> 25", ms); // [10, 20, 25, 40]
-
-    // 5. C++17 merge：把 other 全部节点（含重复）零拷贝并入 ms，other 彻底变空！
-    std::multiset<int> other{20, 25, 50};
-    ms.merge(other);
-    print_ms("after merge ms", ms);       // [10, 20, 20, 25, 25, 40, 50]
-    print_ms("after merge other", other); // []
-    return 0;
+if (auto it = ms.find(5); it != ms.end()) {
+    ms.erase(it);  // 传入迭代器，精准只删 1 个节点！
 }
 ```
 
-> [!TIP]
-> **零拷贝去重妙招（C++17）**：把一个 `std::multiset<T>` 合并进一个空的 `std::set<T>`——`std::set<int> uniq; uniq.merge(ms);`——不重复的节点全部零分配移入 `uniq`，所有多余的重复节点会自动留在原 `ms` 里！
+> [!WARNING]
+> **切勿裸写 `ms.erase(ms.find(5))` 而不判 `end()`**：若 `5` 不在 `ms` 中，`ms.find(5)` 返回 `ms.end()`，把 `end()` 传给 `erase()` 是直接的**未定义行为（UB）**！
 
----
+### 2.3 `count(key)` 的 $O(\log n + m)$ 复杂度陷阱
 
-## 三、查询操作精讲：`equal_range`、范围查询与 `count` 性能陷阱
+在 `std::set` 中 `count(k)` 永远是 $O(\log n)$；但在 `std::multiset` 中，`count(k)` 必须逐个统计全部 $m$ 个重复节点，复杂度为 **$O(\log n + m)$**。若 10 万个元素里有 9 万个相同值，用 `if (ms.count(k))` 判存在会直接退化为 **$O(n)$**！
 
-在 `std::multiset` 中，`equal_range(key)` 终于迎来了真正的高光时刻——它一次性返回 `{lower_bound(key), upper_bound(key)}`，正好覆盖所有等于 `key` 的连续元素区间 `[lo, hi)`：
+- 判是否存在：C++20 用 **`ms.contains(k)`**，C++11–17 用 **`ms.find(k) != ms.end()`**，严格 $O(\log n)$。
 
-```cpp title="equal_range 遍历全部重复项、contains 判存在与透明比较器"
+### 2.4 `equal_range(key)`：遍历或批量删除等价组的标准工具
+
+`find(key)` 只保证返回一个等价节点，**不保证**它是该等价组的第一个；若要按顺序遍历某键的全部等价副本，直接用 `equal_range(key)` 取出 `[first, second)`：
+
+```cpp title="单删 vs 全删、equal_range 遍历与 C++17 extract/merge 行为"
 #include <iostream>
-#include <iterator>
 #include <set>
-#include <string>
-#include <string_view>
 
 int main() {
-    std::multiset<int> ms{10, 30, 20, 30, 50, 30, 40};
+    std::multiset<int> ms{10, 20, 20, 20, 30};
 
-    // 1. equal_range：O(log n) 框出所有 30 的精确范围 [lo, hi)
-    auto [lo, hi] = ms.equal_range(30);
-    std::cout << "all 30s (" << std::distance(lo, hi) << " items): ";
-    for (auto it = lo; it != hi; ++it) {
-        std::cout << *it << ' ';
+    // 1. insert 直接返回 iterator
+    auto it_new = ms.insert(20);  // 现在有 4 个 20
+    std::cout << "inserted=" << *it_new << ", count(20)=" << ms.count(20) << '\n';
+
+    // 2. 精准单删 1 个 20（先 find 并判 end）
+    if (auto it = ms.find(20); it != ms.end()) {
+        ms.erase(it);  // 剩余 3 个 20
     }
+
+    // 3. equal_range 遍历全部等于 20 的元素
+    auto [lo, hi] = ms.equal_range(20);
+    std::cout << "all 20s: ";
+    for (auto it = lo; it != hi; ++it) std::cout << *it << ' ';
     std::cout << '\n';
 
-    // 2. 判存在请用 C++20 contains() 或 find() != end()（O(log n)），
-    //    不要用 count() > 0（当有大量重复元素时 count() 耗时 O(log n + m)！）
-#if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L)
-    std::cout << std::boolalpha << "contains 30? " << ms.contains(30) << '\n';
-#endif
-    std::cout << "count(30) = " << ms.count(30) << '\n';
+    // 4. C++17 extract(key) 仅摘下 1 个副本（不是全部）
+    if (auto nh = ms.extract(20); !nh.empty()) {
+        nh.value() = 25;
+        ms.insert(std::move(nh));  // 剩余 2 个 20，新增 1 个 25
+    }
 
-    // 3. C++14 透明比较器 std::less<>：零临时 string 分配查找
-    std::multiset<std::string, std::less<>> words{"go", "cpp", "cpp", "rust"};
-    std::string_view sv = "cpp";
-    auto [w_lo, w_hi] = words.equal_range(sv);
-    std::cout << "matches for 'cpp' = " << std::distance(w_lo, w_hi) << '\n';
+    // 5. erase(key) 全删剩余全部 20
+    std::size_t removed = ms.erase(20);
+    std::cout << "erased all 20s: " << removed << ", final: ";
+    for (int x : ms) std::cout << x << ' ';  // 10 25 30
+    std::cout << '\n';
     return 0;
 }
 ```
 
+### 2.5 C++17 `extract()` 与 `merge()` 的差异
+
+- `ms.extract(key)`：只摘下**单个**等价节点，剩余副本不动；
+- `ms.merge(other)`：由于目标允许重复，**零拷贝吸走 `other` 的全部节点**，`other` 必定变空（且 `other` 可以是 `std::set` 或 `std::multiset`）。
+
 ---
 
-## 四、经典硬核实战：双 `std::multiset` $O(n \log k)$ 求解「滑动窗口中位数」
+## 三、选型对比：`std::multiset<T>` vs `std::map<T, size_t>` vs `std::priority_queue`
 
-在上一篇 [`std::priority_queue` 教程](/blog/posts/cpp-stl-priority-queue-complete-guide/) 中我们提到：`std::priority_queue` 无法直接删除窗口滑出的任意旧元素，只能写繁琐的懒删除。
+| 需求场景                         | 推荐容器                                      | 理由                                                            |
+| :------------------------------- | :-------------------------------------------- | :-------------------------------------------------------------- |
+| 重复值极多，仅需有序与频次计数   | `std::map<T, std::size_t>`                    | 相同键合并为 1 个节点，大幅节省节点内存与树高                   |
+| 需要支持**任意元素删除**的有序堆 | **`std::multiset<T>`**                        | `priority_queue` 不支持任意删；`multiset` 支持 $O(\log n)$ 单删 |
+| 只取堆顶且极少按值删             | `std::priority_queue<T>`                      | 底层连续 `vector`，缓存命中率远超红黑树                         |
+| 键相同但**附属负载字段不同**     | `std::multiset<Item, Cmp>` 或 `std::multimap` | `map<T, size_t>` 无法区分等价键的不同载荷                       |
 
-而在面试名题 **滑动窗口中位数（Sliding Window Median）** 中，窗口内既有**重复数字**，又需要每次滑窗时**精确删除 1 个离开窗口的旧数字**、插入 1 个新数字并实时求中位数——用两个 `std::multiset`（**`low` 存较小的一半，`high` 存较大的一半**）写出来的代码既简洁又绝对 $O(\log k)$：
+---
 
-- 始终维持不变式：`low.size() == high.size()` 或 `low.size() == high.size() + 1`；
-- `low` 的最大值（`*low.rbegin()`）$\le$ `high` 的最小值（`*high.begin()`）；
-- 奇数窗口中位数直接是 `*low.rbegin()`，偶数窗口中位数是 `(*low.rbegin() + *high.begin()) / 2.0`！
+## 四、高频实战：滑动窗口中位数（双 `multiset` 对顶维护）
 
-```cpp title="std::multiset 经典实战：O(n log k) 滑动窗口中位数（含单副本精确删除）"
-#include <cassert>
-#include <cmath>
+维护两个有序多重集合：`lo` 存较小的一半（大小始终等于 `hi.size()` 或 `hi.size() + 1`），`hi` 存较大的一半。滑出窗口的旧元素通过 `erase(find(out))` 实现 **$O(\log k)$ 精准单删**，中位数 $O(1)$ 即刻可读：
+
+```cpp title="双 std::multiset 维护滑动窗口中位数（O(n log k)）"
+#include <iomanip>
 #include <iostream>
 #include <set>
 #include <vector>
@@ -205,108 +168,75 @@ int main() {
 class MedianWindow {
 public:
     void add(int x) {
-        if (low_.empty() || x <= *low_.rbegin()) {
-            low_.insert(x);
+        if (lo_.empty() || x <= *lo_.rbegin()) {
+            lo_.insert(x);
         } else {
-            high_.insert(x);
+            hi_.insert(x);
         }
         rebalance();
     }
 
-    void remove_one(int x) {
-        // ✅ 精确删除【一个】x：先找位置再用 erase(iterator)
-        if (auto it = low_.find(x); it != low_.end()) {
-            low_.erase(it);
-        } else if (auto it2 = high_.find(x); it2 != high_.end()) {
-            high_.erase(it2);
+    void remove(int x) {
+        if (auto it = lo_.find(x); it != lo_.end()) {
+            lo_.erase(it);  // 必须单删！绝不能用 lo_.erase(x)
+        } else if (auto it2 = hi_.find(x); it2 != hi_.end()) {
+            hi_.erase(it2);
         }
         rebalance();
     }
 
     double median() const {
-        if (low_.size() > high_.size()) {
-            return static_cast<double>(*low_.rbegin());
-        }
-        return (static_cast<double>(*low_.rbegin()) +
-                static_cast<double>(*high_.begin())) / 2.0;
+        if (lo_.size() > hi_.size()) return static_cast<double>(*lo_.rbegin());
+        return (static_cast<double>(*lo_.rbegin()) + static_cast<double>(*hi_.begin())) / 2.0;
     }
 
 private:
     void rebalance() {
-        // 维持 low_.size() == high_.size() 或 low_.size() == high_.size() + 1
-        while (low_.size() > high_.size() + 1) {
-            auto max_low = std::prev(low_.end());
-            high_.insert(*max_low);
-            low_.erase(max_low);
+        while (lo_.size() > hi_.size() + 1) {
+            auto nh = lo_.extract(std::prev(lo_.end()));  // C++17 零分配转移节点
+            hi_.insert(std::move(nh));
         }
-        while (low_.size() < high_.size()) {
-            auto min_high = high_.begin();
-            low_.insert(*min_high);
-            high_.erase(min_high);
+        while (lo_.size() < hi_.size()) {
+            auto nh = hi_.extract(hi_.begin());
+            lo_.insert(std::move(nh));
         }
     }
 
-    std::multiset<int> low_;  // 较小的一半，*low_.rbegin() 是左半最大
-    std::multiset<int> high_; // 较大的一半，*high_.begin() 是右半最小
+    std::multiset<int> lo_;  // 较小一半，最大值在 *lo_.rbegin()
+    std::multiset<int> hi_;  // 较大一半，最小值在 *hi_.begin()
 };
 
 int main() {
     std::vector<int> nums{1, 3, -1, -3, 5, 3, 6, 7};
-    const std::size_t k = 3;
-    MedianWindow win;
-    std::vector<double> ans;
-
+    constexpr std::size_t k = 3;
+    MedianWindow mw;
+    std::cout << std::fixed << std::setprecision(1);
     for (std::size_t i = 0; i < nums.size(); ++i) {
-        win.add(nums[i]);
-        if (i >= k) win.remove_one(nums[i - k]);
-        if (i + 1 >= k) ans.push_back(win.median());
+        mw.add(nums[i]);
+        if (i >= k) mw.remove(nums[i - k]);
+        if (i + 1 >= k) std::cout << mw.median() << ' ';
     }
-
-    // 预期中位数: [1, -1, -1, 3, 5, 6]
-    std::vector<double> expected{1.0, -1.0, -1.0, 3.0, 5.0, 6.0};
-    assert(ans.size() == expected.size());
-    for (std::size_t i = 0; i < ans.size(); ++i) {
-        assert(std::abs(ans[i] - expected[i]) < 1e-9);
-        std::cout << ans[i] << ' ';
-    }
-    std::cout << '\n';
+    std::cout << '\n';  // 1.0 -1.0 -1.0 3.0 5.0 6.0
     return 0;
 }
 ```
 
-> [!NOTE]
-> 在 C++17+ 中，`rebalance()` 里把边界节点从 `low_` 挪到 `high_` 甚至可以用 **`high_.insert(low_.extract(std::prev(low_.end())))`** 实现**零堆分配、零析构的红黑树节点直接转手**！
+---
+
+## 五、高频避坑速查
+
+| 坑点                                | 正确做法                                                                |
+| :---------------------------------- | :---------------------------------------------------------------------- |
+| **误用 `ms.erase(val)` 想删一个**   | 务必先 `auto it = ms.find(val); if (it != ms.end()) ms.erase(it);`      |
+| **误用 `ms.count(val)` 判存在**     | 大量重复时退化为 $O(n)$；改用 C++20 `ms.contains(val)` 或 `find != end` |
+| **把 `ms.end()` 直接传给 `erase`**  | `find` 找不到时返回 `end()`，必须先判 `it != ms.end()`                  |
+| **跨树迁移节点用 `erase`+`insert`** | 用 C++17 `extract(it)` + `insert(std::move(nh))` 零堆分配搬移           |
 
 ---
 
-## 五、实战高频避坑清单与现代 C++ 演进速查
+## 参考资料
 
-### 5.1 使用 `std::multiset` 最容易踩的 4 个高频坑
-
-1. **想删 1 个重复元素，顺手写了 `ms.erase(val)` 结果把全部副本一锅端**：
-   记住铁律：删全部写 `ms.erase(val)`；**只删 1 个永远写 `if (auto it = ms.find(val); it != ms.end()) ms.erase(it);`**。
-2. **用 `ms.count(val) > 0` 判断元素是否存在**：
-   `std::multiset::count` 复杂度是 $O(\log n + m)$；如果容器里塞了 10 万个 `0`，查一次 `ms.count(0)` 会把这 10 万个节点全遍历一遍！判存在务必用 **`ms.contains(val)`**（C++20）或 **`ms.find(val) != ms.end()`**（严格 $O(\log n)$）。
-3. **重复度极高时盲用 `std::multiset<T>` 导致内存暴涨**：
-   如果你的业务只有几百种不同键值，但每种键重复上万次，**`std::map<T, std::size_t>`（有序计数表）** 每个不同键只占 1 个红黑树节点，省内存几十倍，统计某键出现次数也从 $O(\log n + m)$ 直接降为 $O(\log n)$！
-4. **把 `std::multiset::find(k)` 当成一定返回「第一个」匹配元素**：
-   `find(k)` 只需返回红黑树搜索路径上**最先撞到的任意一个等价节点**；如果你需要稳定定位到同一批等价元素里的**第一个**（例如删掉最早插入的那个），请用 **`ms.lower_bound(k)`** 并检查 `it != ms.end() && !comp(k, *it)`！
-
-### 5.2 现代 C++（C++11 ~ C++23）演进速查
-
-| 标准版本  | 新增特性                                                   | 实用价值                                                           |
-| :-------- | :--------------------------------------------------------- | :----------------------------------------------------------------- |
-| **C++11** | 等价元素保序插入、`emplace`/`emplace_hint`、`erase` 返后继 | 同键元素按插入先后稳定排列                                         |
-| **C++14** | 透明比较器 `std::less<>` 异构查找                          | 用 `string_view` / `const char*` 零分配查询 `multiset<string>`     |
-| **C++17** | CTAD、`extract()`（单节点抽离）、`merge()`（全量迁移）     | 双堆/双红黑树间零堆分配节点转手，或直接合并进 `set` 实现零拷贝去重 |
-| **C++20** | `contains()`、`std::erase_if()`、`<=>`                     | 彻底告别拿 $O(\log n + m)$ 的 `count()` 判存在                     |
-| **C++23** | `insert_range(rg)`、`std::from_range` 构造                 | 直接用 Ranges 视图批量构建或追加元素                               |
-
----
-
-### 参考资料
-
-- [cplusplus.com — `std::multiset` Class Template Reference](https://cplusplus.com/reference/set/multiset/)
-- [cplusplus.com — `std::multiset::erase` Reference](https://cplusplus.com/reference/set/multiset/erase/)
-- [cplusplus.com — `std::multiset::count` Reference](https://cplusplus.com/reference/set/multiset/count/)
-- [cplusplus.com — `std::multiset::equal_range` Reference](https://cplusplus.com/reference/set/multiset/equal_range/)
+1. [cplusplus.com — `std::multiset` 官方参考文档](https://cplusplus.com/reference/set/multiset/)
+2. [cplusplus.com — `std::multiset::erase` 参考](https://cplusplus.com/reference/set/multiset/erase/)
+3. [cplusplus.com — `std::multiset::equal_range` 参考](https://cplusplus.com/reference/set/multiset/equal_range/)
+4. 本专栏关联篇：[std::set 速查手册](/blog/posts/cpp-stl-set-complete-guide/)、[std::priority_queue 速查手册](/blog/posts/cpp-stl-priority-queue-complete-guide/)、[std::unordered_multiset 速查手册](/blog/posts/cpp-stl-unordered-multiset-complete-guide/)

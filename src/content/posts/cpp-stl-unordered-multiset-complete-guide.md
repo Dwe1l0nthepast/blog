@@ -1,7 +1,8 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-02T12:06:15Z
-title: "C++ STL std::unordered_multiset 完全教程：同键聚簇哈希桶、单删与全删陷阱、equal_range 及与计数哈希表的选型权衡"
+modDatetime: 2027-01-02T12:59:00Z
+title: "C++ STL std::unordered_multiset 速查与实战手册：全量成员函数、聚簇桶、单删全删与计数表权衡"
 featured: false
 draft: false
 tags:
@@ -16,237 +17,179 @@ series:
   group: STL 无序关联容器
   groupOrder: 6
   order: 2
-description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透允许重复键的哈希无序集合 std::unordered_multiset：从同键聚簇桶结构与与 unordered_set 的 5 处核心差异讲起，系统梳理单删 erase(it) vs 全删 erase(key)、count 的 O(m) 性能陷阱、equal_range 全副本检索与 C++17 extract/merge，并通过带重复交集与带载荷结构体分组实战厘清它与 unordered_map 计数表的本质边界。
+description: 面向日常查阅与实战的 std::unordered_multiset 完整中文函数手册：开篇提供全量成员与非成员函数一图速查表，重点梳理与 unordered_set 的 5 处关键接口差异（insert 返回 iterator、erase(key) 全删 vs erase(it) 单删、count 的 O(m) 复杂度、equal_range 同键聚簇遍历、extract/merge 行为），并对比 unordered_map<K, size_t> 计数表的选型边界。
 ---
 
-在上一篇 [`std::unordered_set` 完全教程](/blog/posts/cpp-stl-unordered-set-complete-guide/) 中，我们掌握了基于拉链哈希表的无序唯一集合。如果在保持平均 $O(1)$ 哈希查找的同时**允许重复元素共存**，那么同一头文件 `<unordered_set>` 中的 **`std::unordered_multiset`**（**无序多重集合**）就是它的对偶兄弟。
+```cpp
+#include <unordered_set>
 
-对照 [cplusplus.com 的 `std::unordered_multiset` 参考文档](https://cplusplus.com/reference/unordered_set/unordered_multiset/)，它的底层同样是拉链法哈希表、前向只读迭代器（元素不可原地修改），且标准明确承诺：**所有等价的重复元素会被聚簇存放在同一个桶内并紧挨相邻**，从而让 `equal_range(k)` 能够一次性遍历全部副本。
+template <
+    class Key,
+    class Hash  = std::hash<Key>,
+    class Pred  = std::equal_to<Key>,
+    class Alloc = std::allocator<Key>
+>
+class unordered_multiset;
+```
 
-选型之前，先用一张表把 **`std::unordered_multiset`**、[`std::unordered_set`](/blog/posts/cpp-stl-unordered-set-complete-guide/)、[`std::multiset`](/blog/posts/cpp-stl-multiset-complete-guide/) 和 **`std::unordered_map<T, size_t>`（哈希计数表）** 彻底区分清楚：
-
-| 对比维度                | **`std::unordered_multiset<T>`**       | `std::unordered_set<T>` | [`std::multiset<T>`](/blog/posts/cpp-stl-multiset-complete-guide/) | `std::unordered_map<T, size_t>` |
-| :---------------------- | :------------------------------------- | :---------------------- | :----------------------------------------------------------------- | :------------------------------ |
-| **底层结构**            | **拉链法哈希表（同键聚簇）**           | 拉链法哈希表            | 红黑树                                                             | 拉链法哈希表                    |
-| **允许重复元素**        | ✅ **允许**                            | ❌ 严格唯一             | ✅ 允许                                                            | 通过 `value` 存重复次数         |
-| **是否有序**            | ❌ 无序                                | ❌ 无序                 | ✅ 严格有序（支持范围查）                                          | ❌ 无序                         |
-| **`insert` 返回值**     | **直接返回 `iterator`**                | `pair<iterator, bool>`  | 直接返回 `iterator`                                                | `pair<iterator, bool>`          |
-| **`erase(key)` 语义**   | **删光全部等价副本**                   | 最多删 1 个             | 删光全部等价副本                                                   | 删除整条计数记录                |
-| **`count(key)` 复杂度** | **平均 $O(m)$**（$m$ 为匹配副本数）    | 平均 $O(1)$             | $O(\log n + m)$                                                    | 平均 **$O(1)$**（直接读计数）   |
-| **高重复标量内存效率**  | 差（每个副本占独立节点且挤在同一桶！） | —                       | 差                                                                 | **极佳（同值仅占 1 个节点）**   |
-| **同键带不同附带载荷**  | ✅ **天然支持（保留每个完整对象）**    | ❌ 会去重丢弃           | ✅ 支持                                                            | ❌ 单个计数无法保存不同载荷     |
+- **底层结构**：与 [`std::unordered_set`](/blog/posts/cpp-stl-unordered-set-complete-guide/) 共用头文件 `<unordered_set>` 的**拉链法哈希表**，**允许重复元素共存**；标准保证**等价元素在桶内彼此紧邻聚簇存放**，元素存入后全程只读（`const`）。
+- **核心复杂度**：插入 / 迭代器单删 / `find` / `contains` 均摊 **$O(1)$** · `count(k)` / `erase(k)` 均摊 **$O(m)$**（$m$ 为该键的重复副本数）。
+- **迭代器类别**：只读前向迭代器（无 `--`、无 `rbegin()`/`rend()`）；提供桶内局部迭代器 `begin(n)`/`end(n)`。
+- **一句话选型**：只需**按主键快速聚合带不同附属载荷的重复对象**且无需有序时选用；如果元素只是纯数值/纯字符串且重复很多，优先用 **`std::unordered_map<Key, std::size_t>`** 计数表，省去大量重复节点内存！
 
 ## Table of contents
 
 ---
 
-## 一、类模板声明、同键聚簇布局与 `unordered_set` 的 5 处差异
+## 一、全量函数一图速查表
 
-### 1.1 类模板声明
+> 对照 [cplusplus.com — `std::unordered_multiset`](https://cplusplus.com/reference/unordered_set/unordered_multiset/)，标粗处为与 `std::unordered_set` 的关键语义与返回值差异。
 
-注意它**没有独立的头文件**，与 `std::unordered_set` 共享 `<unordered_set>`：
-
-```cpp
-#include <functional>
-#include <unordered_set>
-
-template <
-    class Key,                        // key_type / value_type
-    class Hash = std::hash<Key>,      // hasher
-    class Pred = std::equal_to<Key>,  // key_equal
-    class Alloc = std::allocator<Key> // allocator_type
->
-class unordered_multiset;
-```
-
-成员类型与 `std::unordered_set` 完全相同（15 个标准别名含 `hasher`、`key_equal`、`local_iterator` + C++17 `node_type`）；所有迭代器均为指向 `const Key` 的前向迭代器（无 `--`、无 `rbegin`/`rend`）。
-
-### 1.2 同键聚簇（Adjacent Grouping）机制
-
-即使两个不同的键碰巧哈希碰撞落进了同一个桶，标准库依然会确保**所有相等的键在链表里紧挨在一起**：
-
-```text
-Bucket #3 冲突链示意：
-[ "pig" ] -> [ "pig" ] -> [ "pig" ] -> [ "fox" ] -> null
-  ^                                      ^
-  |                                      |
-lo (equal_range("pig").first)          hi (equal_range("pig").second)
-```
-
-这直接解释了 `std::unordered_multiset` 相比 `std::unordered_set` 的 **5 处核心行为变化**：
-
-1. `insert` / `emplace` **直接返回 `iterator`**（插入永不失败，不再返回 `pair<iterator, bool>`）；
-2. `erase(key)` 会删除所有等于 `key` 的节点；**只删 1 个副本必须先 `find(key)` 再传迭代器 `erase(it)`**；
-3. `count(key)` 必须扫完该键的整段聚簇节点，平均复杂度为 **$O(m)$**（判存在请改用 C++20 **`contains(key)`** 或 `find(key) != end()`）；
-4. `equal_range(key)` 成为核心检索接口（返回 `[lo, hi)` 框出全部等价副本，未找到时返回 `{end(), end()}`）；
-5. C++17 **`extract(key)`** 只抽离 **1 个**匹配节点，而 **`merge()`** 会把另一集合的 **全部节点**（含重复项）零拷贝迁入！
+| 分类         | 函数 / 语法                                              | 返回值                        | 平均复杂度           | 一句话说明                                                    |
+| :----------- | :------------------------------------------------------- | :---------------------------- | :------------------- | :------------------------------------------------------------ |
+| **构造赋值** | `unordered_multiset(...)` / `operator=`                  | — / `unordered_multiset&`     | $O(1)$ / $O(n)$      | 保留全部重复元素                                              |
+| **迭代器**   | `begin`/`end`/`cbegin`/`cend`                            | 只读前向迭代器                | $O(1)$               | 全表遍历；等价元素相邻聚簇（无反向迭代器）                    |
+|              | `begin(n)`/`end(n)`/`cbegin(n)`/`cend(n)`                | `local_iterator`（只读）      | $O(1)$               | 遍历第 `n` 号桶冲突链                                         |
+| **容量查询** | `empty()` / `size()` / `max_size()`                      | `bool` / `size_type`          | $O(1)$               | `size()` 包含全部重复副本                                     |
+| **修改器**   | **`insert(val)`** / **`emplace(args...)`**               | **`iterator`**（非 `pair`！） | 均摊 $O(1)$          | **永远成功**，直接返回新元素迭代器                            |
+|              | `insert(hint, val)` / `emplace_hint(h, ...)`             | `iterator`                    | 均摊 $O(1)$          | 带提示插入                                                    |
+|              | `insert(first, last)` / `insert(ilist)`                  | `void`                        | 均摊 $O(k)$          | 批量插入，保留全部重复                                        |
+|              | **`erase(key)`**                                         | **`size_type`**（删掉总数）   | **均摊 $O(m)$**      | **⚠️ 删除该键的全部重复副本！**                               |
+|              | **`erase(pos)`** / `erase(first, last)`                  | `iterator`（被删后继）        | 均摊 $O(1)$ / $O(k)$ | **按迭代器只删 1 个副本**（单删必用此重载）                   |
+|              | `clear()` / `swap(other)`                                | `void`                        | $O(n)$ / $O(1)$      | 清空 / 交换表头                                               |
+|              | **`extract(key)`** / `extract(pos)`                      | `node_type`                   | 均摊 $O(1)$          | **C++17** 按键仅摘下 **1 个** 副本（不是全部）                |
+|              | **`merge(source)`**                                      | `void`                        | 均摊 $O(m)$          | **C++17** 零分配**全部吸干** `source`（含重复项）             |
+| **哈希查询** | `find(key)`                                              | `iterator`                    | 均摊 $O(1)$          | 返回任意一个匹配元素（未找到返 `end()`）                      |
+|              | **`count(key)`**                                         | `size_type`                   | **均摊 $O(m)$**      | 统计匹配副本数（**勿用来判存在**，大量重复会退化！）          |
+|              | **`contains(key)`**                                      | **`bool`**                    | **均摊 $O(1)$**      | **C++20** 判存在首选（遇到首个匹配即停，不数全量副本）        |
+|              | **`equal_range(key)`**                                   | `pair<iterator, iterator>`    | 均摊 $O(1)$          | 一次取出该键全部紧邻聚簇副本的半开区间 `[lo, hi)`             |
+| **桶与策略** | `bucket_count`/`max_bucket_count`/`bucket_size`/`bucket` | `size_type`                   | $O(1)$ / $O(k)$      | 查询桶数量、指定桶长度与键所在桶号                            |
+|              | `load_factor`/`max_load_factor`/`rehash`/`reserve`       | `float` / `void`              | $O(1)$ / $O(n)$      | 监控负载因子、按元素数 `reserve(n)` 或按桶数 `rehash(b)` 扩容 |
+| **观察器**   | `hash_function()` / `key_eq()` / `get_allocator()`       | 哈希 / 判等 / 配置器          | $O(1)$               | 观察器与配置器                                                |
+| **非成员**   | `==` `!=` / `std::swap` / `std::erase_if`                | `bool` / `void` / `size_type` | $O(n)$ / $O(1)$      | 比较各等价键及其重数是否完全一致 / 交换 / C++20 按条件删      |
 
 ---
 
-## 二、全量 API 速查与核心操作实测
+## 二、与 `std::unordered_set` 的 5 大核心差异（速查）
 
-| 分类     | 成员函数                                                                                                         | 平均复杂度      | 说明                                                    |
-| :------- | :--------------------------------------------------------------------------------------------------------------- | :-------------- | :------------------------------------------------------ |
-| 构造     | `(constructor)` / `operator=`                                                                                    | $O(n)$          | 保留全部重复项（支持初始桶数、初始化列表与 C++17 CTAD） |
-| 容量     | `empty()`、`size()`、`max_size()`                                                                                | $O(1)$          | `size()` 为包含所有重复副本的总元素个数                 |
-| 迭代器   | `begin()`/`end()`、`cbegin()`/`cend()`（含桶重载 `begin(i)`）                                                    | $O(1)$          | 前向只读迭代器                                          |
-| 查找     | `find(k)` / C++20 **`contains(k)`**                                                                              | **$O(1)$**      | `find` 返回任意一个匹配副本；判存在首选 `contains(k)`   |
-| 查找     | `count(k)` / **`equal_range(k)`**                                                                                | **$O(m)$**      | `equal_range` 返回全部等价元素的 `[lo, hi)` 区间        |
-| 修改     | `insert(...)`、`emplace(...)`、`emplace_hint(...)`                                                               | **$O(1)$**      | 直接返回新元素 `iterator`                               |
-| 修改     | `erase(pos)` / **`erase(key)`** / `erase(first, last)`                                                           | $O(1)$ / $O(m)$ | 单删用 `erase(pos)`；按值 `erase(key)` 全删             |
-| 修改     | `clear()`、`swap(other)`、C++17 `extract()` / `merge()`                                                          | $O(n)$ / $O(1)$ | `extract(k)` 只摘 1 个；`merge` 全量迁移                |
-| 桶与策略 | `bucket_count()`、`bucket_size(i)`、`bucket(k)`、`load_factor()`、`max_load_factor()`、`rehash(n)`、`reserve(n)` | $O(1)$ / $O(n)$ | 插入前优先 `reserve(N)` 防中途反复 rehash               |
-| 观察器   | `hash_function()`、`key_eq()`、`get_allocator()`                                                                 | $O(1)$          | 获取哈希器、相等谓词与配置器                            |
+1. **`insert` / `emplace` 直接返回 `iterator`**：不会失败，不返回 `pair<it, bool>`；
+2. **`erase(key)` 全删 vs `erase(it)` 单删**：只想删除 1 个副本必须先 `auto it = ums.find(k);` 确认 `it != ums.end()` 后再 `ums.erase(it);`；
+3. **`count(key)` 耗时 $O(m)$**：当同一元素重复数万次时，用 `ums.count(k)` 判存在很慢；C++20 一律用 `ums.contains(k)`（C++11–17 用 `ums.find(k) != ums.end()`）；
+4. **`equal_range(key)` 利用同键聚簇**：因为标准要求等价元素在桶链中相邻存放，`for (auto [it, end] = ums.equal_range(k); it != end; ++it)` 可一次性无遗漏遍历全部副本；
+5. **C++17 `extract` / `merge`**：`extract(key)` 只摘 1 个副本；`merge(src)` 把源容器（`unordered_set` 或 `unordered_multiset`）节点**全部零分配吸干**。
 
-```cpp title="std::unordered_multiset 核心操作：equal_range、单删 vs 全删与 C++17 extract/merge"
+```cpp title="std::unordered_multiset 单删、全删、equal_range 与 extract/merge 速查"
 #include <iostream>
-#include <iterator>
-#include <string>
 #include <unordered_set>
 
 int main() {
-    std::unordered_multiset<std::string> farm;
-    farm.reserve(10);
-    farm.insert({"cow", "pig", "pig", "chicken", "pig", "cow"});
+    std::unordered_multiset<int> ums{10, 20, 20, 20, 30};
+    ums.reserve(16);
 
-    // 1. equal_range：遍历某个键的全部聚簇副本
-    auto [lo, hi] = farm.equal_range("pig");
-    std::cout << "pigs (" << std::distance(lo, hi) << "): ";
+    // 1. insert 直接返回 iterator
+    auto it_new = ums.insert(20);  // 现有 4 个 20
+    std::cout << "inserted=" << *it_new << ", count(20)=" << ums.count(20) << '\n';
+
+    // 2. 精准单删 1 个 20（判 end 防 UB）
+    if (auto it = ums.find(20); it != ums.end()) {
+        ums.erase(it);  // 剩余 3 个 20
+    }
+
+    // 3. equal_range 遍历全部 20
+    auto [lo, hi] = ums.equal_range(20);
+    std::cout << "20s: ";
     for (auto it = lo; it != hi; ++it) std::cout << *it << ' ';
     std::cout << '\n';
 
-    // 2. ✅ 只删【一个】"pig"：find + erase(iterator)
-    if (auto it = farm.find("pig"); it != farm.end()) {
-        farm.erase(it);
+    // 4. extract(key) 仅摘 1 个；merge 全部吸干
+    if (auto nh = ums.extract(20); !nh.empty()) {
+        nh.value() = 25;
+        ums.insert(std::move(nh));  // 剩 2 个 20，多 1 个 25
     }
-    std::cout << "after erasing ONE pig, count(\"pig\") = " << farm.count("pig") << '\n';
+    std::unordered_multiset<int> other{20, 40};
+    ums.merge(other);  // other 全部搬入 ums，变为 empty
 
-    // 3. ⚠️ 按键 erase("pig") 会删光全部剩余的 "pig"
-    auto removed = farm.erase("pig");
-    std::cout << "erase(\"pig\") removed = " << removed
-              << ", contains(\"pig\")? " << std::boolalpha << farm.contains("pig") << '\n';
-
-    // 4. C++17 extract(key)：只摘下【一个】"cow" 零分配改键为 "sheep"
-    if (auto nh = farm.extract("cow"); !nh.empty()) {
-        nh.value() = "sheep";
-        farm.insert(std::move(nh));
-    }
-    std::cout << "cows left = " << farm.count("cow")
-              << ", sheeps = " << farm.count("sheep") << '\n';
-
-    // 5. C++17 零分配去重：直接 merge 进 std::unordered_set（不重复的移走，重复的留在原地）
-    std::unordered_set<std::string> unique_animals;
-    unique_animals.merge(farm);
-    std::cout << "unique count = " << unique_animals.size()
-              << ", duplicates left in farm = " << farm.size() << '\n';
+    // 5. erase(key) 全删所有 20
+    std::size_t removed = ums.erase(20);
+    std::cout << "erased all 20s=" << removed
+              << ", other.empty=" << other.empty()
+              << ", contains(25)=" << ums.contains(25) << '\n';
     return 0;
 }
 ```
 
 ---
 
-## 三、两大经典实战：带重复交集 + 带载荷结构体分组（何时它不可替代？）
+## 三、选型权衡：`unordered_multiset<T>` vs `unordered_map<T, size_t>`
 
-### 3.1 算法实战：平均 $O(n + m)$ 求两数组带重复交集
+| 场景                                         | 推荐方案                                                          | 原因                                                              |
+| :------------------------------------------- | :---------------------------------------------------------------- | :---------------------------------------------------------------- |
+| 纯值频次统计、词频、带重复数组交集           | **`std::unordered_map<T, std::size_t>`**                          | 同值只占 1 个节点，内存和冲突链长度比 `unordered_multiset` 小得多 |
+| 对象**按某字段判等**，但**其他载荷字段不同** | **`std::unordered_multiset<Obj, H, Eq>`** 或 `unordered_multimap` | 计数器无法保留每个同键对象各自携带的不同载荷字段                  |
+| 需要有序遍历或 `lower_bound`                 | [`std::multiset`](/blog/posts/cpp-stl-multiset-complete-guide/)   | 哈希表不支持范围查询与排序                                        |
 
-给定两个可能含重复元素的数组，求出它们的交集（每个元素出现的次数等于它在两数组中出现次数的较小值）。把较短数组放进 `std::unordered_multiset`，再扫较长数组逐个匹配并**单副本 `erase(it)`**：
+---
 
-### 3.2 工程关键辨析：什么时候不能用 `std::unordered_map<T, size_t>` 替代它？
+## 四、高频实战：按主键哈希聚簇带载荷的重复记录
 
-如果元素只是纯 `int` 或纯 `std::string` 且重复极多，**`std::unordered_map<T, std::size_t>`（频率表）永远比 `std::unordered_multiset<T>` 更省内存、也避免单桶长链**。
+假设日志记录按 `user_id` 判等价，但每条记录携带不同的 `action` 载荷——这正是 `unordered_map<int, size_t>` 无法替代、而 `unordered_multiset` 配合 `equal_range()` 极度顺手的典型场景：
 
-但一旦元素是**按主键哈希判等、同时携带不同附带数据（Payload）的对象**（例如按 `tag` 归类的一批不同 `Event` 对象），计数表压根存不下每个实例独有的载荷——这时 **`std::unordered_multiset`**（或者 `std::unordered_multimap`）才真正展现其不可替代的价值！
-
-```cpp title="实战 1：两数组带重复交集 + 实战 2：按主键哈希的带载荷对象多重集"
-#include <cassert>
+```cpp title="std::unordered_multiset 按主键聚簇不同载荷记录"
+#include <cstddef>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <unordered_set>
-#include <vector>
 
-// 实战 1：平均 O(n + m) 求两数组带重复元素的交集
-std::vector<int> intersect_with_duplicates(const std::vector<int>& a,
-                                           const std::vector<int>& b) {
-    if (a.size() > b.size()) return intersect_with_duplicates(b, a);
-
-    std::unordered_multiset<int> bag;
-    bag.reserve(a.size());
-    bag.insert(a.begin(), a.end());
-
-    std::vector<int> res;
-    for (int x : b) {
-        if (auto it = bag.find(x); it != bag.end()) {
-            res.push_back(x);
-            bag.erase(it); // ✅ 只消掉 1 个副本！
-        }
-    }
-    return res;
-}
-
-// 实战 2：带独立载荷的对象——仅按 tag 哈希和判等，不能被简单计数表替代
-struct Alert {
-    std::string tag;
-    std::string message; // 同 tag 的不同告警携带不同消息！
+struct Event {
+    int user_id;
+    std::string action;
 };
 
-struct AlertHash {
-    std::size_t operator()(const Alert& a) const noexcept {
-        return std::hash<std::string>{}(a.tag);
+struct EventKeyHash {
+    std::size_t operator()(const Event& e) const noexcept {
+        return std::hash<int>{}(e.user_id);
     }
 };
 
-struct AlertEq {
-    bool operator()(const Alert& a, const Alert& b) const noexcept {
-        return a.tag == b.tag;
+struct EventKeyEqual {
+    bool operator()(const Event& a, const Event& b) const noexcept {
+        return a.user_id == b.user_id;
     }
 };
 
 int main() {
-    auto inter = intersect_with_duplicates({4, 9, 5, 9}, {9, 4, 9, 8, 4});
-    assert(inter.size() == 3); // 包含一个 4 和两个 9
-    std::cout << "intersection size = " << inter.size() << '\n';
+    std::unordered_multiset<Event, EventKeyHash, EventKeyEqual> log;
+    log.reserve(16);
+    log.emplace(Event{101, "login"});
+    log.emplace(Event{202, "view"});
+    log.emplace(Event{101, "purchase"});
+    log.emplace(Event{101, "logout"});
 
-    std::unordered_multiset<Alert, AlertHash, AlertEq> alerts;
-    alerts.insert({"disk", "sda1 90% full"});
-    alerts.insert({"net",  "eth0 packet drop"});
-    alerts.insert({"disk", "nvme0 temp high"});
-
-    auto [lo, hi] = alerts.equal_range(Alert{"disk", ""});
-    std::cout << "disk alerts:\n";
-    for (auto it = lo; it != hi; ++it) {
-        std::cout << "  - " << it->message << '\n';
-    }
+    auto [lo, hi] = log.equal_range(Event{101, ""});
+    std::cout << "user 101 events: ";
+    for (auto it = lo; it != hi; ++it) std::cout << it->action << ' ';
+    std::cout << '\n';
     return 0;
 }
 ```
 
 ---
 
-## 四、实战高频避坑清单与现代 C++ 演进速查
+## 五、高频避坑速查
 
-### 4.1 使用 `std::unordered_multiset` 最容易踩的 4 个高频坑
-
-1. **想删 1 个元素却写了 `ums.erase(val)`**：把所有副本一次性清零！务必先 `find(val)` 再判非 `end()` 后调 `erase(it)`。
-2. **用 `ums.count(val) > 0` 判断存在性**：当某个键有 $m$ 个副本时耗时 $O(m)$；判存在一律改用 **C++20 `ums.contains(val)`** 或 **`ums.find(val) != ums.end()`**（平均 $O(1)$）。
-3. **对高重复标量盲用 `std::unordered_multiset`，导致单桶长链与内存浪费**：
-   同一键的 10 万个副本必然全部挤在同一条桶链里，既消耗几 MB 节点内存，又让 `count` / `erase(key)` / `operator==` 严重变慢！纯标量高重复计数场景果断改用 **`std::unordered_map<T, std::size_t>`**。
-4. **对无序容器随意使用 `ums.erase(it1, it2)` 删区间**：
-   只有当 `[it1, it2)` 来自 **`equal_range(k)`** 时范围删除才有确定含义；任意两个无序迭代器之间夹着哪些元素完全不可预测！同时牢记 rehash 会使所有迭代器失效（但已有元素的指针与引用依然有效）。
-
-### 4.2 现代 C++（C++11 ~ C++23）演进速查
-
-| 标准版本  | 新增特性                                               | 实用价值                                                          |
-| :-------- | :----------------------------------------------------- | :---------------------------------------------------------------- |
-| **C++11** | 引入 `<unordered_set>` 中的 `std::unordered_multiset`  | 补齐平均 $O(1)$ 无序多重集合                                      |
-| **C++17** | CTAD、`extract()`（单副本抽离）、`merge()`（全量迁移） | 零堆分配单节点改键；`merge` 进 `unordered_set` 一行零拷贝去重     |
-| **C++20** | **`contains()`**、透明哈希异构查找、`std::erase_if()`  | 彻底替代 $O(m)$ `count() > 0` 判存在；支持 `string_view` 零分配查 |
-| **C++23** | `insert_range(rg)`、`std::from_range` 构造             | 直接从 Ranges 视图批量建表或插入                                  |
+| 坑点                               | 正确做法                                                          |
+| :--------------------------------- | :---------------------------------------------------------------- |
+| **误调 `ums.erase(k)` 想删一个**   | 先 `auto it = ums.find(k); if (it != ums.end()) ums.erase(it);`   |
+| **用 `ums.count(k)` 判存在**       | 重复多时耗时 $O(m)$；改用 `ums.contains(k)` 或 `find(k) != end()` |
+| **重复量巨大仍硬存百万个重复节点** | 纯计数场景改用 `std::unordered_map<Key, std::size_t>` 内存降百倍  |
+| **批量导入前忘记预分配**           | 先调 `ums.reserve(N)`，消除中途多次 Rehash 与迭代器失效           |
 
 ---
 
-### 参考资料
+## 参考资料
 
-- [cplusplus.com — `std::unordered_multiset` Class Template Reference](https://cplusplus.com/reference/unordered_set/unordered_multiset/)
-- [cplusplus.com — `std::unordered_multiset::erase` Reference](https://cplusplus.com/reference/unordered_set/unordered_multiset/erase/)
-- [cplusplus.com — `std::unordered_multiset::equal_range` Reference](https://cplusplus.com/reference/unordered_set/unordered_multiset/equal_range/)
-- [cplusplus.com — `std::unordered_multiset::count` Reference](https://cplusplus.com/reference/unordered_set/unordered_multiset/count/)
+1. [cplusplus.com — `std::unordered_multiset` 官方参考文档](https://cplusplus.com/reference/unordered_set/unordered_multiset/)
+2. [cplusplus.com — `std::unordered_multiset::erase` 参考](https://cplusplus.com/reference/unordered_set/unordered_multiset/erase/)
+3. [cplusplus.com — `std::unordered_multiset::equal_range` 参考](https://cplusplus.com/reference/unordered_set/unordered_multiset/equal_range/)
+4. 本专栏关联篇：[std::unordered_set 速查手册](/blog/posts/cpp-stl-unordered-set-complete-guide/)、[std::multiset 速查手册](/blog/posts/cpp-stl-multiset-complete-guide/)、[std::unordered_map 速查手册](/blog/posts/cpp-stl-unordered-map-complete-guide/)

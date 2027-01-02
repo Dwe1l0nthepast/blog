@@ -1,7 +1,8 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-02T12:00:00Z
-title: "C++ STL std::priority_queue 完全教程：二叉堆底层原理、大小顶堆与自定义比较器、Top-K 与 Dijkstra 懒删除实战"
+modDatetime: 2027-01-02T12:59:00Z
+title: "C++ STL std::priority_queue 速查与实战手册：全量成员函数、大小顶堆比较器、O(n) 建堆与懒删除"
 featured: false
 draft: false
 tags:
@@ -16,213 +17,184 @@ series:
   group: STL 容器适配器
   groupOrder: 4
   order: 3
-description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，彻底讲透二叉堆容器适配器 std::priority_queue：从底层 vector + make_heap/push_heap/pop_heap 算法机制切入，一次厘清“为何 std::less 是大顶堆而 std::greater 是小顶堆”的比较器直觉，完整演示 4 种自定义排序写法、O(n) 建堆与只读 top() 限制，并通过 Top-K 与 Dijkstra 懒删除两大核心实战总结 move-only 陷阱与 STL 三大容器适配器终极对比。
+description: 面向日常查阅与实战的 std::priority_queue 完整中文函数手册：开篇提供全量成员与非成员函数一图速查表，逐类详解 O(n) 区间建堆与构造重载、为何 std::less 是大顶堆而 std::greater 是小顶堆、4 种自定义比较器写法、top()/push()/emplace()/pop() 细节与 move-only 陷阱，并附 Top-K 与 Dijkstra 懒删除两大实战模板。
 ---
 
-继 [`std::stack`](/blog/posts/cpp-stl-stack-complete-guide/)（LIFO）和 [`std::queue`](/blog/posts/cpp-stl-queue-complete-guide/)（FIFO）之后，今天我们迎来 C++ STL 容器适配器三剑客的最后一位——定义在头文件 `<queue>` 中的 **`std::priority_queue`**（**优先队列**）。
+```cpp
+#include <queue>
 
-对照 [cplusplus.com 的 `std::priority_queue` 参考文档](https://cplusplus.com/reference/queue/priority_queue/)，它的出队顺序不再取决于「谁先进来或谁后进来」，而是永远保证：**优先级最高的元素始终浮在堆顶（`top()`），随时可在 $O(1)$ 时间内查看，并在 $O(\log n)$ 时间内弹出或插入新元素**。
+template <
+    class T,
+    class Container = std::vector<T>,
+    class Compare   = std::less<typename Container::value_type>
+>
+class priority_queue;
+```
 
-虽然它和 `stack` / `queue` 同属容器适配器，但细节上有 **4 处极为鲜明的差异**：
-
-1. **默认底层容器是 `std::vector<T>`**（而不是 `std::deque<T>`）——因为二叉堆需要随机访问迭代器做父子节点下标换算，`vector` 的连续内存缓存效率最高；
-2. **仅支持 `std::vector` 与 `std::deque`**（`std::list` 因缺乏随机访问迭代器而不可用）；
-3. **`top()` 只能返回只读常量引用 `const_reference`**——禁止原地篡改堆顶元素以免静默破坏堆结构；
-4. **不提供 `==` / `<` 关系运算符重载**——因为同一批元素对应的合法堆数组排布并不唯一。
-
-先用一张总览表把 STL **三大容器适配器** 的核心差异一次钉牢：
-
-| 对比维度         | [`std::stack`](/blog/posts/cpp-stl-stack-complete-guide/) | [`std::queue`](/blog/posts/cpp-stl-queue-complete-guide/) | **`std::priority_queue`**                  |
-| :--------------- | :-------------------------------------------------------- | :-------------------------------------------------------- | :----------------------------------------- |
-| **头文件**       | `<stack>`                                                 | `<queue>`                                                 | **`<queue>`**                              |
-| **出队语义**     | LIFO（后进先出）                                          | FIFO（先进先出）                                          | **按优先级最高者出队（默认大顶堆）**       |
-| **默认底层容器** | `std::deque<T>`                                           | `std::deque<T>`                                           | **`std::vector<T>`**                       |
-| **可选底层容器** | `deque` / `vector` / `list`                               | `deque` / `list`                                          | **`vector` / `deque`（需随机访问迭代器）** |
-| **访问入口**     | `top()`（可修改引用）                                     | `front()` / `back()`（可修改引用）                        | **`top()`（仅 `const` 只读引用！）**       |
-| **`push`/`pop`** | $O(1)$ / $O(1)$                                           | $O(1)$ / $O(1)$                                           | **$O(\log n)$ / $O(\log n)$**              |
-| **关系运算符**   | ✅ `==` `!=` `<` 等                                       | ✅ `==` `!=` `<` 等                                       | ❌ **不提供**                              |
+- **底层结构**：基于 **二叉堆**（Binary Heap）的容器适配器，默认封装 [`std::vector<T>`](/blog/posts/cpp-stl-vector-complete-guide/)（也可换 [`std::deque<T>`](/blog/posts/cpp-stl-deque-complete-guide/)，不可用 `std::list`），内部用 `std::make_heap` / `std::push_heap` / `std::pop_heap` 维护堆序。
+- **核心复杂度**：取堆顶 `top` $O(1)$ · 入堆 `push`/`emplace` $O(\log n)$ · 出堆 `pop` $O(\log n)$ · **区间/容器构造建堆 $O(n)$**。
+- **迭代器与比较**：无迭代器、无 `==`/`<` 关系运算符；**`top()` 仅返回 `const T&`**（禁止原地改值破坏堆性质）。
+- **一句话选型**：只需持续取「当前最大/最小值」（Top-K、多路归并、Dijkstra 最短路、定时任务调度）时首选；若需遍历全部有序元素或按值删除任意元素，改用 [`std::multiset`](/blog/posts/cpp-stl-multiset-complete-guide/)。
 
 ## Table of contents
 
 ---
 
-## 一、类模板声明、二叉堆底层原理与成员类型
+## 一、全量函数一图速查表
 
-### 1.1 类模板声明与三大模板参数
+> 对照 [cplusplus.com — `std::priority_queue`](https://cplusplus.com/reference/queue/priority_queue/)，列出全部成员函数、非成员函数与 STL 容器适配器对比。
 
-```cpp
-#include <functional> // std::less, std::greater
-#include <queue>      // std::priority_queue
-#include <vector>     // std::vector
+| 分类         | 函数 / 语法                  | 底层堆算法转发                        | 返回值            | 复杂度          | 一句话说明                                                    |
+| :----------- | :--------------------------- | :------------------------------------ | :---------------- | :-------------- | :------------------------------------------------------------ |
+| **构造赋值** | `priority_queue(...)`        | 构造 `c` + `std::make_heap`           | —                 | $O(1)$/$O(n)$   | 默认 / 自定义比较器 / 接管容器 $O(n)$ 建堆 / 区间 $O(n)$ 建堆 |
+|              | `operator=`                  | `c = other.c; comp = other.comp;`     | `priority_queue&` | $O(n)$/$O(1)$   | 拷贝 / 移动赋值                                               |
+| **元素访问** | `pq.top()`                   | `c.front()`                           | **`const T&`**    | $O(1)$          | **只读**返回堆顶（优先级最高）元素；**空堆调用是 UB**         |
+| **容量查询** | `pq.empty()`                 | `c.empty()`                           | `bool`            | $O(1)$          | 判断是否为空                                                  |
+|              | `pq.size()`                  | `c.size()`                            | `size_type`       | $O(1)$          | 返回元素个数                                                  |
+| **修改器**   | `pq.push(val)`               | `c.push_back(val); push_heap(...)`    | `void`            | $O(\log n)$     | 拷贝/移动插入元素并上滤维护堆序                               |
+|              | `pq.emplace(args...)`        | `c.emplace_back(...); push_heap(...)` | **`void`**        | $O(\log n)$     | 原地构造后上滤（**注意：C++17 也返回 `void`，不返回引用！**） |
+|              | `pq.push_range(rg)`          | 批量追加 + `make_heap` / `push_heap`  | `void`            | $O(k + \log n)$ | **C++23** 批量入堆                                            |
+|              | `pq.pop()`                   | `pop_heap(...); c.pop_back();`        | **`void`**        | $O(\log n)$     | 将堆顶换至末尾弹出并下滤修复堆（不返回值；**空堆是 UB**）     |
+|              | `pq.swap(other)`             | `swap(c, other.c); swap(comp, ...)`   | `void`            | $O(1)$          | 交换两优先队列（C++11，需 `T`/`Container`/`Compare` 全一致）  |
+| **非成员**   | `std::swap(a, b)`            | `a.swap(b)`                           | `void`            | $O(1)$          | 非成员交换（C++11）                                           |
+|              | **关系运算符 `==` / `<` 等** | **❌ 刻意不提供**                     | —                 | —               | 同一批元素可有多种合法堆排布，逐元素比较无语义                |
 
-template <
-    class T,
-    class Container = std::vector<T>,
-    class Compare = std::less<typename Container::value_type>
->
-class priority_queue;
-```
-
-三个模板参数含义清晰：
-
-1. **`T`（`value_type`）**：元素类型；
-2. **`Container`（`container_type`）**：底层容器，默认 `std::vector<T>`，必须提供随机访问迭代器及 `empty()`、`size()`、`front()`、`push_back()`、`pop_back()` 5 个接口；
-3. **`Compare`（C++17 别名 `value_compare`）**：二元严格弱序比较器，默认 **`std::less<T>`**（对应**大顶堆**）。
-
-### 1.2 底层原理：`vector` 数组映射完全二叉树 + `<algorithm>` 堆算法
-
-`std::priority_queue` 内部保存两个 `protected` 成员：`Container c` 和 `Compare comp`。它并没有自己写复杂的树指针，而是用 `std::vector` 紧凑地按层存放一棵 **完全二叉树（Binary Heap）**，并直接调用 `<algorithm>` 中的三大标准堆算法来维护堆序性质：
-
-```text
-逻辑上的大顶堆（每个父节点 >= 子节点）        底层 std::vector 连续存储（零指针开销）
-             [90]  (下标 0)
-            /    \                            下标:   0    1    2    3    4    5
-         [70]    [80]  (1, 2)                 元素: [ 90 | 70 | 80 | 30 | 50 | 20 ]
-        /    \   /
-      [30] [50][20]  (3, 4, 5)                父节点: (i - 1) / 2
-                                              左孩子: 2 * i + 1
-                                              右孩子: 2 * i + 2
-```
-
-三大核心操作对应的标准库底层调用一目了然：
-
-- **区间建堆 / 容器建堆**：调用 **`std::make_heap(c.begin(), c.end(), comp)`**，采用自底向上的 Floyd 建堆法，总时间复杂度严格为 **$O(n)$**（比逐个 `push` 的 $O(n \log n)$ 更快！）；
-- **入堆 `push()` / `emplace()`**：先 `c.push_back(...)` / `c.emplace_back(...)` 放到数组末尾，再调 **`std::push_heap(c.begin(), c.end(), comp)`** 向上调整（上滤 Sift-Up），耗时 **$O(\log n)$**；
-- **出堆 `pop()`**：先调 **`std::pop_heap(c.begin(), c.end(), comp)`**（把堆顶最大值换到末尾并把新堆顶向下调整下滤 Sift-Down），再调 `c.pop_back()` 销毁末尾元素，耗时 **$O(\log n)$**；
-- **查看堆顶 `top()`**：直接返回 `c.front()`（只读常量引用），耗时 **$O(1)$**。
-
-### 1.3 成员类型（Member Types）与 `uses_allocator`
-
-| 成员类型          | 定义                           | 说明                                      |
-| :---------------- | :----------------------------- | :---------------------------------------- |
-| `value_type`      | `Container::value_type`（`T`） | 元素类型                                  |
-| `container_type`  | `Container`                    | 底层容器类型（默认 `std::vector<T>`）     |
-| `value_compare`   | `Compare`                      | C++17：比较器类型                         |
-| `reference`       | `Container::reference`         | C++11：元素引用                           |
-| `const_reference` | `Container::const_reference`   | C++11：只读元素引用（`top()` 的返回类型） |
-| `size_type`       | `Container::size_type`         | 无符号整型（通常 `std::size_t`）          |
-
-同样不提供迭代器与 `allocator_type`，并特化了 `std::uses_allocator<std::priority_queue<T, Container, Compare>, Alloc>`。
+> [!NOTE]
+> **为何 `priority_queue::emplace()` 在 C++17 仍返回 `void`？** 因为 `push_heap` 会把刚构造的新元素上滤到堆中任意位置，它不再固定停在尾部，也就不应返回指向堆内部的可修改引用（修改会破坏堆序）。
 
 ---
 
-## 二、彻底搞懂比较器：为什么 `std::less` 是大顶堆、`std::greater` 是小顶堆？
+## 二、大小顶堆与 4 种自定义比较器速查
 
-这是初学者使用 `std::priority_queue` 时**最容易写反的头号痛点**！
+### 2.1 一句话记住「为什么 `std::less` 是大顶堆」
 
-对比一下最直观的心理模型：
+`Compare(a, b)` 的含义是：**「`a` 的优先级是否低于 `b`（`a` 应排在 `b` 下面）」**。
 
-- 在 `std::sort(v.begin(), v.end(), comp)` 里：`comp(a, b)` 返回 `true` 意味着「`a` 排在 `b` 前面」，所以 `std::less`（`a < b`）让最小值排在最前面（升序）；
-- 在 `std::priority_queue` 里，`comp(a, b)` 依然表示「`a` 排在 `b` 前面（优先级更低）」，但 **优先队列每次弹出的永远是排在序列「最后面（优先级最高）」的那个元素**！
+- 默认 `std::less<T>`：`a < b` 为 `true` → 较大的 `b` 优先级更高 → **大顶堆（Max-Heap）**；
+- 传 `std::greater<T>`：`a > b` 为 `true` → 较小的 `b` 优先级更高 → **小顶堆（Min-Heap）**。
 
-记住一句万能口诀，从此绝不写反：
+> [!TIP]
+> **防写反口诀**：想让 **小的浮在堆顶**，比较器写 **`a > b`**（`std::greater`）；想让 **大的浮在堆顶**，比较器写 **`a < b`**（`std::less`）——正好与 `std::sort` 的直觉**相反**！
 
-> **把 `comp(a, b)` 读作「`a` 是否应该沉在 `b` 下面（`a` 优先级低于 `b`）」**：
->
-> - `std::less<T>`（`a < b`）：小的沉在下面 → **大的浮在堆顶 → 大顶堆（默认）**；
-> - `std::greater<T>`（`a > b`）：大的沉在下面 → **小的浮在堆顶 → 小顶堆**！
+### 2.2 四种自定义比较器写法速查
 
-### 4 种常用比较器写法全景演示
+| 写法                     | 适用场景                         | 模板实参写法                                                                              |
+| :----------------------- | :------------------------------- | :---------------------------------------------------------------------------------------- |
+| 1. `std::greater<T>`     | 内置类型 / `std::pair` 小顶堆    | `std::priority_queue<int, std::vector<int>, std::greater<int>> pq;`                       |
+| 2. 重载 `operator<`      | 结构体有唯一自然优先级           | 在 `struct` 内写 `bool operator<(const S& rhs) const`                                     |
+| 3. 函数对象 `struct Cmp` | **工程最推荐**（零开销、易复用） | `std::priority_queue<Task, std::vector<Task>, TaskCmp> pq;`                               |
+| 4. Lambda + `decltype`   | 局部临时自定义 / 捕获外部状态    | `auto cmp = [](...){...}; std::priority_queue<T, std::vector<T>, decltype(cmp)> pq(cmp);` |
 
-```cpp title="大顶堆、小顶堆、O(n) 区间建堆与 4 种自定义比较器写法"
+```cpp title="大顶堆、小顶堆、结构体仿函数与 Lambda 比较器全示例"
 #include <functional>
 #include <iostream>
 #include <queue>
 #include <string>
 #include <vector>
 
-struct Task {
-    int priority; // 约定数值越大优先级越高
+struct Job {
+    int priority;  // 数值越小越紧急
+    int seq;
     std::string name;
-
-    // 写法 2：直接为自定义结构体提供 operator<，配合默认 std::less<Task> 即可！
-    bool operator<(const Task& other) const {
-        return priority < other.priority; // priority 小的沉底 -> 大的在堆顶
-    }
 };
 
-// 写法 3（工程最推荐）：独立仿函数比较器（零状态、易内联、支持多种排序规则）
-struct MinPriorityCmp {
-    bool operator()(const Task& a, const Task& b) const {
-        return a.priority > b.priority; // priority 大的沉底 -> 数值最小的在堆顶
+// 写法 3：推荐的独立仿函数（让 priority 小的浮到堆顶）
+struct JobUrgentFirst {
+    bool operator()(const Job& a, const Job& b) const noexcept {
+        if (a.priority != b.priority) return a.priority > b.priority;  // 小的优先
+        return a.seq > b.seq;                                          // 同优先级先来先出
     }
 };
 
 int main() {
-    // 1. 默认大顶堆 + O(n) 区间建堆（比循环 push 更快！）
-    std::vector<int> raw{30, 100, 25, 40, 80};
-    std::priority_queue<int> max_heap(raw.begin(), raw.end());
-    std::cout << "max_heap.top() = " << max_heap.top() << '\n'; // 100
+    // 1. 默认大顶堆
+    std::priority_queue<int> max_hp;
+    for (int x : {3, 1, 5, 2}) max_hp.push(x);
 
-    // 2. 小顶堆：注意必须显式写出第 2 个模板参数 std::vector<int>！
-    std::priority_queue<int, std::vector<int>, std::greater<int>> min_heap(
-        raw.begin(), raw.end());
-    std::cout << "min_heap.top() = " << min_heap.top() << '\n'; // 25
+    // 2. 标准小顶堆（注意：第 2 参数 Container 不可省略！）
+    std::priority_queue<int, std::vector<int>, std::greater<int>> min_hp;
+    for (int x : {3, 1, 5, 2}) min_hp.push(x);
 
-    // 3. 利用 Task::operator< 的默认大顶堆 + emplace 原地构造
-    std::priority_queue<Task> task_max;
-    task_max.emplace(1, "low_job");
-    task_max.emplace(10, "urgent_job");
-    task_max.emplace(5, "mid_job");
-    std::cout << "highest task = " << task_max.top().name << '\n'; // urgent_job
+    // 3. 仿函数比较器
+    std::priority_queue<Job, std::vector<Job>, JobUrgentFirst> jobs;
+    jobs.emplace(2, 1, "log");
+    jobs.emplace(1, 2, "alert");
+    jobs.emplace(1, 1, "panic");
 
-    // 4. 仿函数比较器：按 priority 从小到大出堆
-    std::priority_queue<Task, std::vector<Task>, MinPriorityCmp> task_min;
-    task_min.emplace(10, "urgent_job");
-    task_min.emplace(1, "low_job");
-    std::cout << "lowest task = " << task_min.top().name << '\n'; // low_job
+    // 4. Lambda 比较器（带捕获时必须把 cmp 传给构造函数）
+    std::vector<int> weight{50, 10, 30};
+    auto by_weight_min = [&weight](int i, int j) { return weight[i] > weight[j]; };
+    std::priority_queue<int, std::vector<int>, decltype(by_weight_min)> idx_pq(by_weight_min);
+    idx_pq.push(0); idx_pq.push(1); idx_pq.push(2);
 
-    // 5. Lambda 比较器：注意类型写 decltype(cmp)
-    // （C++11/17 必须把 cmp 传给构造函数；C++20 无捕获 Lambda 可默认构造，传入也完全兼容）
-    auto by_name_asc = [](const Task& a, const Task& b) {
-        return a.name > b.name; // 字典序大的沉底 -> 字典序最小的在堆顶
-    };
-    std::priority_queue<Task, std::vector<Task>, decltype(by_name_asc)> by_name(
-        by_name_asc);
-    by_name.emplace(1, "zebra");
-    by_name.emplace(2, "alpha");
-    std::cout << "alphabetical first = " << by_name.top().name << '\n'; // alpha
+    std::cout << "max=" << max_hp.top() << ", min=" << min_hp.top()
+              << ", first_job=" << jobs.top().name
+              << ", min_weight_idx=" << idx_pq.top() << '\n';
     return 0;
 }
 ```
 
-> [!CAUTION]
-> **严格弱序红线**：自定义比较器**绝对不能使用 `<=` 或 `>=`**！当两个元素相等时，`comp(x, x)` 必须返回 `false`。写错成 `<=` 在 Debug 模式下会直接触发断言崩溃，在 Release 模式下可能引发越界访问或死循环！
-
 ---
 
-## 三、全量 API 速查表
+## 三、构造重载与 $O(n)$ 建堆 vs $O(n \log n)$ 逐个插入
 
-`std::priority_queue` 的全部成员函数与非成员重载十分精简：
+### 3.1 全部构造重载速查
 
-| 接口               | 时间复杂度           | 说明                                                                  |
-| :----------------- | :------------------- | :-------------------------------------------------------------------- |
-| `(constructor)`    | 区间/容器建堆 $O(n)$ | 默认空堆 / 传入比较器与已有容器 / 迭代器区间建堆 / 配置器重载         |
-| `empty()`          | $O(1)$               | 判断堆是否为空                                                        |
-| `size()`           | $O(1)$               | 返回堆中元素个数                                                      |
-| `top()`            | $O(1)$               | 返回堆顶元素的 **`const` 只读引用**（**空堆调用是 UB**）              |
-| `push(val)`        | $O(\log n)$          | 拷贝或移动入堆并 `push_heap` 上滤                                     |
-| `emplace(args...)` | $O(\log n)$          | 原地构造入堆并上滤（**注意：即使 C++17+ 也返回 `void`**，防破坏堆序） |
-| `pop()`            | $O(\log n)$          | `pop_heap` 下滤并销毁堆顶，返回 `void`（**空堆调用是 UB**）           |
-| `swap(other)`      | $O(1)$               | 同时交换底层容器 `c` 与比较器 `comp`（与非成员 `std::swap` 等价）     |
+| 重载形式                   | 写法示例                                                    | 复杂度         | 说明                                                    |
+| :------------------------- | :---------------------------------------------------------- | :------------- | :------------------------------------------------------ |
+| 1. 默认 / 传比较器         | `priority_queue<...> pq;` / `pq(cmp);`                      | $O(1)$         | 空堆；Lambda 无默认构造（C++20 前）或有捕获时必传 `cmp` |
+| 2. 拷贝 / 移动底层容器构造 | `priority_queue<int> pq(std::less<int>{}, std::move(vec));` | **$O(n)$**     | 零拷贝接管 `vec` 并原地执行 `std::make_heap`            |
+| 3. 迭代器区间构造          | `priority_queue<int> pq(vec.begin(), vec.end());`           | **$O(n)$**     | 拷贝区间后一次 `std::make_heap`（比循环 `push` 快！）   |
+| 4. 区间 + 比较器 + 容器    | `priority_queue<int> pq(f, l, cmp, std::move(init_vec));`   | **$O(n + m)$** | 先追加区间到 `init_vec` 再整体建堆                      |
+| 5. C++23 范围构造          | `priority_queue<int> pq(std::from_range, vec);`             | **$O(n)$**     | 配合 `<ranges>` 一次建堆                                |
 
 > [!TIP]
-> 为什么 `stack::emplace` 和 `queue::emplace` 在 C++17 起都返回了新元素引用，唯独 **`priority_queue::emplace` 依然返回 `void`**？原因和 `top()` 只返回 `const_reference` 一模一样——一旦把堆内元素的可变引用暴露出去，外部改动它的值就会神不知鬼不觉地破坏整棵堆的结构！
+> **已有全量数据时，永远优先用「区间构造」或「`std::move(vec)` 构造」**：Floyd 自底向上 `make_heap` 仅需线性 **$O(n)$** 时间且免去多次 `vector` 扩容；而循环 `push()` $n$ 次不仅慢到 $O(n \log n)$，还可能触发多次扩容搬迁。同样可用 `vec.reserve(N)` + `std::move(vec)` 给 `priority_queue` 预留容量。
 
 ---
 
-## 四、两大经典算法实战
+## 四、`top()` 只读限制与 Move-Only（`unique_ptr`）陷阱
 
-### 4.1 海量数据流 Top-K：为什么求「最大的 $K$ 个」要用小顶堆？
+因为 `priority_queue::top()` **只有 `const_reference top() const` 重载**：
 
-假设有 1 亿个数流式到来，只需找出其中**最大的 $K$ 个**（比如 $K = 10$）：
+1. **禁止原地修改**：防止调用者修改元素的优先级字段却未触发重新调整，导致堆结构静默损坏；
+2. **`std::unique_ptr` 等只移类型无法直接移出**：`auto p = std::move(pq.top());` 对 `const std::unique_ptr<T>&` 会退化为调用拷贝构造，**直接编译失败**！
+   - 若确实要存放只移资源：推荐在外面用 `std::vector<std::unique_ptr<T>>` 直接手动调 `std::push_heap` / `std::pop_heap`（或用 `std::shared_ptr` / 下标索引代替）。
 
-- 如果用大顶堆存全部 $n$ 个数：内存 $O(n)$、时间 $O(n \log n)$，数据一多直接爆内存；
-- **最优解**：只维护一个**大小不超过 $K$ 的小顶堆（Min-Heap）**！堆顶永远是当前 Top-K 里的「守门员（第 $K$ 大）」。每来一个新数，只要比守门员大（或者先入堆再把超出的堆顶踢掉），就把门槛抬高——总时间仅 **$O(n \log k)$**，内存仅 **$O(k)$**！
+---
 
-```cpp title="std::priority_queue 实战 1：小顶堆 O(n log k) 求解 Top-K"
+## 五、底层二叉堆模型与三大容器适配器总览
+
+### 5.1 二叉堆数组下标映射
+
+在 0-indexed 的 `std::vector<T> c` 中，任意下标 `i` 满足：
+
+- 父节点：`(i - 1) / 2`（`i > 0`）
+- 左孩子：`2 * i + 1`，右孩子：`2 * i + 2`
+- 堆顶永远在 **`c[0]`**（`c.front()`），因此无需任何节点指针，CPU 缓存命中率远超链式堆。
+
+### 5.2 STL 三大容器适配器横向速查
+
+| 对比维度       | [`std::stack`](/blog/posts/cpp-stl-stack-complete-guide/) | [`std::queue`](/blog/posts/cpp-stl-queue-complete-guide/) | **`std::priority_queue`**        |
+| :------------- | :-------------------------------------------------------- | :-------------------------------------------------------- | :------------------------------- |
+| 头文件         | `<stack>`                                                 | `<queue>`                                                 | `<queue>`                        |
+| 调度策略       | LIFO（后进先出）                                          | FIFO（先进先出）                                          | 按优先级（默认最大先出）         |
+| 默认底层容器   | `std::deque<T>`                                           | `std::deque<T>`                                           | **`std::vector<T>`**             |
+| 允许的底层容器 | `deque` / `vector` / `list`                               | `deque` / `list`                                          | **`vector` / `deque`**           |
+| 元素访问入口   | `top()`（可改）                                           | `front()`、`back()`（可改）                               | **`top()`（仅只读 `const T&`）** |
+| `push`/`pop`   | $O(1)$ / $O(1)$                                           | $O(1)$ / $O(1)$                                           | **$O(\log n)$ / $O(\log n)$**    |
+| 关系运算符     | ✅ 支持                                                   | ✅ 支持                                                   | **❌ 不提供**                    |
+
+---
+
+## 六、高频实战模板
+
+### 6.1 模板一：海量数据 Top-K（维护大小为 $k$ 的小顶堆）
+
+求 $n$ 个数中最大的 $k$ 个：维护容量上限为 $k$ 的**小顶堆**（堆顶是前 $k$ 大的“守门员”），时间复杂度 **$O(n \log k)$**、空间仅 **$O(k)$**：
+
+```cpp title="Top-K 最大 k 个元素（小顶堆 O(n log k)）"
 #include <algorithm>
-#include <cassert>
 #include <functional>
 #include <iostream>
 #include <queue>
@@ -230,49 +202,38 @@ int main() {
 
 std::vector<int> top_k_largest(const std::vector<int>& nums, std::size_t k) {
     if (k == 0) return {};
-    // 维护大小为 k 的小顶堆：堆顶是当前入选的 k 个数里最小的那个「门槛值」
-    std::priority_queue<int, std::vector<int>, std::greater<int>> min_heap;
-
+    std::priority_queue<int, std::vector<int>, std::greater<int>> min_hp;
     for (int x : nums) {
-        if (min_heap.size() < k) {
-            min_heap.push(x);
-        } else if (x > min_heap.top()) {
-            min_heap.pop();
-            min_heap.push(x);
+        if (min_hp.size() < k) {
+            min_hp.push(x);
+        } else if (x > min_hp.top()) {
+            min_hp.pop();
+            min_hp.push(x);
         }
     }
-
     std::vector<int> res;
-    res.reserve(min_heap.size());
-    while (!min_heap.empty()) {
-        res.push_back(min_heap.top());
-        min_heap.pop();
+    res.reserve(min_hp.size());
+    while (!min_hp.empty()) {
+        res.push_back(min_hp.top());
+        min_hp.pop();
     }
-    std::reverse(res.begin(), res.end()); // 转为从大到小输出
+    std::reverse(res.begin(), res.end());  // 降序输出
     return res;
 }
 
 int main() {
-    std::vector<int> data{12, 3, 55, 7, 19, 100, 42, 8, 91};
-    auto top3 = top_k_largest(data, 3);
-    std::vector<int> expected{100, 91, 55};
-    assert(top3 == expected);
-
-    std::cout << "Top-3: ";
-    for (int x : top3) std::cout << x << ' ';
+    auto top3 = top_k_largest({12, 5, 99, 34, 87, 23, 61}, 3);
+    for (int x : top3) std::cout << x << ' ';  // 99 87 61
     std::cout << '\n';
     return 0;
 }
 ```
 
-### 4.2 带权图最短路径：Dijkstra 算法 + 懒删除（Lazy Deletion）
+### 6.2 模板二：Dijkstra 最短路（懒删除模式应对“无 decrease-key”）
 
-`std::priority_queue` 的一个经典局限是：**不支持 `decrease-key`（不支持按节点定位并原地降低它在堆里的优先级）**。
+`std::priority_queue` 不支持原地修改任意节点优先级（`decrease-key`）。工程与竞赛的标准解法是**懒删除（Lazy Deletion）**：发现更短路径时直接把新 `(dist, u)` 再次入堆，出堆时若 `d > dist[u]` 说明是过期旧条目，直接 `continue` 丢弃：
 
-在写 **Dijkstra 单源最短路径** 时，标准 C++ 工程与竞赛界的惯用优雅解法叫 **懒删除（Lazy Deletion）**：每当发现到达节点 `v` 的更短路径时，**不去找旧记录修改，而是直接把新的 `{new_dist, v}` 压入小顶堆**；等以后从堆顶弹出 `{d, u}` 时，先加一句 **`if (d > dist[u]) continue;`** 顺手把过期的旧记录丢掉即可！
-
-```cpp title="std::priority_queue 实战 2：Dijkstra 最短路（小顶堆 + 懒删除）"
-#include <cassert>
+```cpp title="Dijkstra 堆优化模板（小顶堆 + 懒删除）"
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -280,17 +241,11 @@ int main() {
 #include <utility>
 #include <vector>
 
-struct Edge {
-    int to;
-    int weight;
-};
-
-std::vector<int> dijkstra(int n, const std::vector<std::vector<Edge>>& graph, int src) {
-    constexpr int INF = std::numeric_limits<int>::max();
-    std::vector<int> dist(n, INF);
-
-    // 小顶堆存 {当前距离, 节点编号}，pair 默认按 first 再按 second 字典序比较
-    using State = std::pair<int, int>;
+std::vector<long long> dijkstra(
+    int n, int src, const std::vector<std::vector<std::pair<int, int>>>& adj) {
+    constexpr long long INF = std::numeric_limits<long long>::max();
+    std::vector<long long> dist(n, INF);
+    using State = std::pair<long long, int>;  // {距离, 节点}
     std::priority_queue<State, std::vector<State>, std::greater<State>> pq;
 
     dist[src] = 0;
@@ -299,13 +254,11 @@ std::vector<int> dijkstra(int n, const std::vector<std::vector<Edge>>& graph, in
     while (!pq.empty()) {
         auto [d, u] = pq.top();
         pq.pop();
+        if (d > dist[u]) continue;  // 懒删除：跳过已过期条目
 
-        // ✅ 懒删除核心：若弹出的距离已过时（比当前已知最短路还大），直接跳过！
-        if (d > dist[u]) continue;
-
-        for (const auto& [v, w] : graph[u]) {
-            if (dist[u] + w < dist[v]) {
-                dist[v] = dist[u] + w;
+        for (auto [v, w] : adj[u]) {
+            if (d + w < dist[v]) {
+                dist[v] = d + w;
                 pq.emplace(dist[v], v);
             }
         }
@@ -314,54 +267,37 @@ std::vector<int> dijkstra(int n, const std::vector<std::vector<Edge>>& graph, in
 }
 
 int main() {
-    // 4 个节点 (0..3) 的有向带权图
-    std::vector<std::vector<Edge>> graph(4);
-    graph[0] = {{1, 4}, {2, 1}};
-    graph[2] = {{1, 2}, {3, 5}};
-    graph[1] = {{3, 1}};
+    // 0 -> 1 (4), 0 -> 2 (1), 2 -> 1 (2), 1 -> 3 (1), 2 -> 3 (5)
+    std::vector<std::vector<std::pair<int, int>>> adj(4);
+    adj[0] = {{1, 4}, {2, 1}};
+    adj[2] = {{1, 2}, {3, 5}};
+    adj[1] = {{3, 1}};
 
-    auto dist = dijkstra(4, graph, 0);
-    // 0->0: 0, 0->2: 1, 0->2->1: 3, 0->2->1->3: 4
-    std::vector<int> expected{0, 3, 1, 4};
-    assert(dist == expected);
-
-    std::cout << "Dijkstra dists from 0: ";
-    for (int d : dist) std::cout << d << ' ';
-    std::cout << '\n';
+    auto dist = dijkstra(4, 0, adj);
+    for (int i = 0; i < 4; ++i) std::cout << "dist[" << i << "]=" << dist[i] << ' ';
+    std::cout << '\n';  // 0 3 1 4
     return 0;
 }
 ```
 
 ---
 
-## 五、实战高频避坑清单与现代 C++ 演进速查
+## 七、高频避坑与现代 C++（C++17–23）速览
 
-### 5.1 使用 `std::priority_queue` 最容易踩的 4 个高频坑
-
-1. **试图把只可移动对象（如 `std::unique_ptr`）从 `top()` 移出导致编译失败**：
-   因为 `pq.top()` 返回的是 `const std::unique_ptr<T>&`，写成 `auto p = std::move(pq.top());` 实际得到的是 `const std::unique_ptr<T>&&`，无法调用移动构造！
-   - **解法**：改存 `std::shared_ptr<T>`，或者需要零开销存 `unique_ptr` 时，直接用 `std::vector<std::unique_ptr<T>>` 配合 `<algorithm>` 的 `std::push_heap` / `std::pop_heap`（`pop_heap` 会把堆顶安全移到 `vec.back()`，此时你拿到的是非 `const` 引用，可直接 `std::move(vec.back())` 后再 `vec.pop_back()`！）。
-2. **自定义小顶堆时忘了写第二个模板参数 `std::vector<T>`**：
-   `std::priority_queue<int, std::greater<int>>` 是**错的**！第二个参数是底层容器类型，必须写全 **`std::priority_queue<int, std::vector<int>, std::greater<int>>`**。
-3. **已有数组却用 `for` 循环逐个 `push` 建堆，白白多花时间**：
-   如果初始数据已经放在 `vec` 里，优先使用 **`std::priority_queue<int> pq(vec.begin(), vec.end());`**（或 `std::priority_queue<int> pq(std::less<int>{}, std::move(vec));` 甚至连拷贝数组都省了！），底层调用 $O(n)$ `std::make_heap` 一次成堆。
-4. **需要频繁按值删除任意元素或同时查询最大/最小值**：
-   `std::priority_queue` 只暴露堆顶极值；若需要频繁删除堆内任意元素或同时访问最大与最小值，直接换用平衡红黑树容器 **`std::set` / `std::multiset`**（`*s.begin()` 最小、`*s.rbegin()` 最大、任意位置删改均为 $O(\log n)$）会顺手得多。
-
-### 5.2 现代 C++（C++11 ~ C++23）对 `std::priority_queue` 的演进速查
-
-| 标准版本  | 新增特性                                          | 实用价值                                                                             |
-| :-------- | :------------------------------------------------ | :----------------------------------------------------------------------------------- |
-| **C++11** | `emplace()`、`swap()`、移动构造、`uses_allocator` | 支持原地构造与 $O(1)$ 交换底层堆和比较器                                             |
-| **C++17** | CTAD、`value_compare` 成员类型                    | 可从迭代器区间或已有容器直接推导 `T` 与底层 `Container`                              |
-| **C++20** | 无捕获 Lambda 支持默认构造                        | `std::priority_queue<T, std::vector<T>, decltype(cmp)> pq;` 无需再往构造函数传 `cmp` |
-| **C++23** | `std::from_range` 构造与 `push_range(rg)`         | 直接用 Ranges 视图批量建堆或压入一批元素                                             |
+| 坑点 / 演进                 | 说明与正确做法                                                                    |
+| :-------------------------- | :-------------------------------------------------------------------------------- |
+| **比较器方向写反**          | `Compare(a, b)` 为 `true` 表示 `a` 沉底、`b` 浮顶（与 `std::sort` 正好相反）      |
+| **漏写第 2 模板参数**       | 写小顶堆必须写全 3 参：`priority_queue<int, std::vector<int>, std::greater<int>>` |
+| **违反严格弱序（SWO）**     | 比较器用 `>=` 或 `<=` 会在同元素比较时返回 `true`，触发堆越界 UB，**严禁带等号**  |
+| **清空堆**                  | 无 `clear()`，请用 `pq = {};` 或 `decltype(pq)().swap(pq);`                       |
+| **尝试删任意元素 / 改堆顶** | 无法直接删除非堆顶元素；用**懒删除**（配套哈希表/状态数组）或改用 `std::multiset` |
+| **C++23 改进**              | 新增 `std::from_range` 线性建堆构造与 `push_range(rg)` 批量入堆                   |
 
 ---
 
-### 参考资料
+## 参考资料
 
-- [cplusplus.com — `std::priority_queue` Class Template Reference](https://cplusplus.com/reference/queue/priority_queue/)
-- [cplusplus.com — `std::priority_queue::priority_queue` Constructor Reference](https://cplusplus.com/reference/queue/priority_queue/priority_queue/)
-- [cplusplus.com — `std::priority_queue::push` Reference](https://cplusplus.com/reference/queue/priority_queue/push/)
-- [cplusplus.com — `std::priority_queue::pop` Reference](https://cplusplus.com/reference/queue/priority_queue/pop/)
+1. [cplusplus.com — `std::priority_queue` 官方参考文档](https://cplusplus.com/reference/queue/priority_queue/)
+2. [cplusplus.com — `std::priority_queue::priority_queue` 构造参考](https://cplusplus.com/reference/queue/priority_queue/priority_queue/)
+3. [cplusplus.com — `std::make_heap` 算法参考](https://cplusplus.com/reference/algorithm/make_heap/)
+4. 本专栏前序关联篇：[std::stack 速查手册](/blog/posts/cpp-stl-stack-complete-guide/)、[std::queue 速查手册](/blog/posts/cpp-stl-queue-complete-guide/)、[std::multiset 速查手册](/blog/posts/cpp-stl-multiset-complete-guide/)

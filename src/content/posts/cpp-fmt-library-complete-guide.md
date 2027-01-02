@@ -1,6 +1,7 @@
 ---
 author: Dwe1l0nthepast
 pubDatetime: 2027-01-01T15:00:00Z
+modDatetime: 2027-01-02T03:30:00Z
 title: "现代 C++ 格式化库 {fmt} 完全教学指南：核心 API、格式语法全解、容器/时间打印与自定义类型格式化"
 featured: false
 draft: false
@@ -105,18 +106,44 @@ int main() {
 fmt::println("JSON: {{\"id\": {}}}", 7); // 输出: JSON: {"id": 7}
 ```
 
-### 2.1 替换字段与参数索引
+### 2.1 替换字段、参数索引与“为什么前面要写冒号 `:`”
 
 ```text
 { [参数ID] [: 格式说明符] }
+  ↑ 选谁     ↑ 怎么打印
 ```
 
-- **省略 ID（自动编号）**：`fmt::format("{} + {} = {}", 1, 2, 3)` → 从左到右依次消费参数。
-- **数字 ID（位置索引）**：`fmt::format("{1}, {0}! {1}!", "world", "Hello")` → `"Hello, world! Hello!"`，同一参数可重复使用。
-- **命名 ID**：配合 `fmt::arg("name", val)`。
+- **省略 ID（自动编号）**：从左到右依次消费参数；
+- **数字 ID（位置索引）**：按 0 起始下标选取参数，同一参数可重复使用；
+- **命名 ID**：配合 `fmt::arg("name", val)` 按名称引用。
 
-> [!WARNING]
-> **不能混用自动编号和显式数字编号**，例如 `fmt::format("{} {0}", 1, 2)` 会在编译期直接报错。
+```cpp
+// 1. 自动编号
+fmt::println("{} + {} = {}", 1, 2, 3);                   // 1 + 2 = 3
+
+// 2. 位置索引（可乱序、可重复引用）
+fmt::println("{1}, {0}! {1}!", "world", "Hello");        // Hello, world! Hello!
+
+// 3. 命名参数
+fmt::println("{user} scored {score}",
+             fmt::arg("user", "Alice"),
+             fmt::arg("score", 98));                     // Alice scored 98
+
+// 4. ❌ 不能混用自动编号与显式数字编号（编译期直接报错）
+// fmt::println("{} {0}", 1, 2);
+```
+
+> [!NOTE]
+> **为什么格式控制最前面必须有个冒号 `:`？**
+> 冒号 `:` 是用来把 **“选哪个参数（参数 ID）”** 和 **“怎么格式化（格式说明符）”** 分开的分隔符。如果没有冒号，解析器根本分不清花括号里的内容是参数编号/参数名，还是宽度/进制规则：
+>
+> | 写法            | 含义                                                       | 示例与输出                                                                           |
+> | :-------------- | :--------------------------------------------------------- | :----------------------------------------------------------------------------------- |
+> | `{1}` vs `{:6}` | 无冒号选第 1 个参数；有冒号表示省略参数 ID、设最小宽度为 6 | `fmt::format("{1}", "A", "B")` → `"B"`；`fmt::format("[{:6}]", 42)` → `"[    42]"`   |
+> | `{x}` vs `{:x}` | 无冒号取命名参数 `x`；有冒号表示按十六进制打印             | `fmt::format("{x}", fmt::arg("x", 42))` → `"42"`；`fmt::format("{:x}", 42)` → `"2a"` |
+> | `{0:x}`         | 两边都写：选第 0 个参数，并按十六进制打印                  | `fmt::format("{0:x}", 42)` → `"2a"`                                                  |
+>
+> **一句话记住**：按默认方式打印不用冒号（`{}`、`{0}`、`{x}`）；只要写了任何格式控制规则，就算省略了参数 ID，也必须保留冒号 `:` 占位（`{:.2f}`、`{:>10}`、`{:#x}`）。
 
 ### 2.2 标准类型 8 段格式公式（必须严格按顺序！）
 
@@ -129,7 +156,7 @@ fmt::println("JSON: {{\"id\": {}}}", 7); // 输出: JSON: {"id": 7}
 
 > 例如想给整数加正号、补零到 8 位、十进制输出，必须写成 `{:+08d}`，写成 `{:0+8d}` 是语法错误。
 
-下面逐段拆解每一项的规则和常见坑：
+下面逐段拆解每一项的规则、完整示例和常见坑：
 
 #### ① 填充与对齐（`[fill]align`）
 
@@ -143,10 +170,20 @@ fmt::println("JSON: {{\"id\": {}}}", 7); // 输出: JSON: {"id": 7}
 - 内容宽度大于等于 `width` 时原样输出，**绝不截断**。
 
 ```cpp
-fmt::println("[{:<10}]", "42");   // [42        ]
-fmt::println("[{:>10}]", "42");   // [        42]
-fmt::println("[{:^10}]", "42");   // [    42    ]
-fmt::println("[{:*^10}]", "42");  // [****42****]
+// 默认对齐：数字默认右对齐，字符串默认左对齐
+fmt::println("[{:6}] [{:6}]", 42, "hi");   // [    42] [hi    ]
+
+// 显式指定左对齐、右对齐、居中对齐
+fmt::println("[{:<10}]", "42");            // [42        ]
+fmt::println("[{:>10}]", "42");            // [        42]
+fmt::println("[{:^10}]", "42");            // [    42    ]
+
+// 自定义填充字符（支持 ASCII 与 Unicode 字符）
+fmt::println("[{:*^10}]", "42");           // [****42****]
+fmt::println("[{:─^8}]", "OK");            // [───OK───]
+
+// 超出宽度时绝不截断
+fmt::println("[{:<4}]", "123456");         // [123456]
 ```
 
 #### ② 正负号（`sign`，仅限有符号数值）
@@ -157,29 +194,70 @@ fmt::println("[{:*^10}]", "42");  // [****42****]
 | `-`      | 仅负数输出 `-`（默认）                                     | `"7 -7"`            |
 | 空格 ` ` | 非负数前补一个空格，负数输出 `-`（**多行数字列对齐神器**） | `" 7 -7"`           |
 
+```cpp
+fmt::println("{:+d} {:+d}", 7, -7);   // +7 -7
+fmt::println("{:-d} {:-d}", 7, -7);   // 7 -7
+fmt::println("{: d} | {: d}", 7, -7); //  7 | -7
+
+// 多行输出正负数时，用空格 sign 能让数字列自然对齐
+fmt::println("{: d}", 42);            //  42
+fmt::println("{: d}", -42);           // -42
+
+// 浮点数的 -0.0 会保留负号
+fmt::println("{}", -0.0);             // -0
+```
+
 #### ③ 替代形式（`#`，仅限数值）
 
 - **整数**：为 `b`/`B`/`o`/`x`/`X` 自动加上 `0b`/`0B`/`0`/`0x`/`0X` 前缀（大小写随类型符走）。
 - **浮点数**：强制输出小数点，且阻止 `g`/`G` 删除小数部分末尾的 `0`。
+
+```cpp
+// 整数：加 # 前后的进制前缀对比
+fmt::println("{:x}  {:#x}  {:#X}", 42, 42, 42); // 2a  0x2a  0X2A
+fmt::println("{:#b}  {:#B}  {:#o}", 42, 42, 42); // 0b101010  0B101010  052
+
+// 浮点数：强制保留小数点 / 阻止 g 去掉末尾的 0
+fmt::println("[{:.0f}] vs [{:#.0f}]", 3.0, 3.0); // [3] vs [3.]
+fmt::println("[{:.4g}] vs [{:#.4g}]", 1.2, 1.2); // [1.2] vs [1.200]
+```
 
 #### ④ 符号感知补零（`0`，仅限数值）
 
 紧贴在 `width` 前的 `0` 会把零插在符号或进制前缀（`+`/`-`/`0x`）**之后**、数字之前：
 
 ```cpp
+#include <limits>
+
+// 符号感知补零：0 插在 + 和 0x 后面
 fmt::println("{:+08d}", 120);   // +0000120
 fmt::println("{:#06x}", 0xfe);  // 0x00fe
-```
 
-> **注意**：`0` 填充对 `inf` / `nan` 无效；若同时显式写了 `<` / `>` / `^` 对齐，则 `0` 填充会被忽略。
+// 坑点对比：同时写了对齐(<)时，标志位的 0 会被忽略（变成默认空格填充）
+fmt::println("[{:<08d}]", 42);  // [42      ]
+// 如果真的想用 '0' 做填充字符且左对齐，应把 0 写在对齐符 < 前面作为 fill
+fmt::println("[{:0<8d}]", 42);  // [42000000]
+
+// 对 inf / nan 不做补零，退回空格填充
+fmt::println("[{:06f}]", std::numeric_limits<double>::infinity()); // [   inf]
+```
 
 #### ⑤ 最小宽度（`width`）与动态宽度
 
 - 宽度可写死为整数，也可写成嵌套替换字段 `{}` 或 `{arg_id}` 在运行期动态传入（嵌套字段内部不能再写 `:` 格式说明符）。
-- 对字符串宽度按 **Unicode 视觉列宽** 估算（中文、全角字符与常见 emoji 计为 2 列，ASCII 计为 1 列），中英混排对齐非常舒服。
+- 对字符串宽度按 **Unicode 视觉列宽** 估算（中文、全角字符与常见 emoji 计为 2 列，ASCII 计为 1 列），中英混排做表格也能对齐。
 
 ```cpp
-fmt::println("[{:{}}]", 42, 6); // [    42]（宽度由参数 6 动态决定）
+// 固定宽度
+fmt::println("[{:6}] [{:6}]", 42, "hi");    // [    42] [hi    ]
+
+// 运行时动态宽度（自动索引 & 显式位置索引）
+fmt::println("[{:{}}]", 42, 6);             // [    42]
+fmt::println("[{0:{1}}]", 42, 6);           // [    42]
+
+// Unicode 视觉列宽："中文"占 4 列补 2 个空格，"ab"占 2 列补 4 个空格，等宽字体下右边框完全对齐
+fmt::println("[{:6}]", "中文");             // [中文  ]
+fmt::println("[{:6}]", "ab");               // [ab    ]
 ```
 
 #### ⑥ 精度（`.precision`）与字符串截断
@@ -190,31 +268,85 @@ fmt::println("[{:{}}]", 42, 6); // [    42]（宽度由参数 6 动态决定）
 | :----------------- | :----------------------------- | :-------------------------------------- |
 | `e`, `E`, `f`, `F` | **小数点后** 位数              | `"{:.2f}"` (`3.14159`) → `"3.14"`       |
 | `g`, `G`           | **总有效数字** 位数            | `"{:.3g}"` (`3.14159`) → `"3.14"`       |
-| `a`, `A`           | 十六进制浮点尾数的小数位数     | —                                       |
+| `a`, `A`           | 十六进制浮点尾数的小数位数     | `"{:.2a}"` (`3.5`) → `"0x1.c0p+1"`      |
 | **字符串**         | **最大截取字符数（会截断！）** | `"{:.4}"` (`"hello, world"`) → `"hell"` |
 
 > 整数、`char`、`bool` 与指针均不支持指定精度。
 
+```cpp
+// 浮点数各类精度
+fmt::println("{:.2f}", 3.14159);       // 3.14        （小数点后 2 位）
+fmt::println("{:.2e}", 3.14159);       // 3.14e+00    （科学计数小数点后 2 位）
+fmt::println("{:.3g}", 3.14159);       // 3.14        （总有效数字 3 位）
+fmt::println("{:.2a}", 3.5);           // 0x1.c0p+1   （十六进制浮点尾数 2 位）
+
+// 字符串截断（与 width 相反，.precision 会截断超长字符串）
+fmt::println("{:.4}", "hello, world"); // hell
+
+// 动态精度 + 宽度与精度组合
+fmt::println("{:.{}f}", 3.14159, 4);   // 3.1416      （精度由第 2 个参数 4 决定）
+fmt::println("[{:8.2f}]", 3.14159);    // [    3.14]  （总宽 8 + 保留 2 位小数）
+```
+
 #### ⑦ 本地化（`L`，仅限数值）
 
-配合 `std::locale` 输出地区化的千分位分隔符与小数点：
+配合 `std::locale` 输出地区化的千分位分隔符与小数点（不加 `L` 时默认不受 locale 影响）：
 
 ```cpp
 #include <locale>
+
 auto loc = std::locale("en_US.UTF-8");
-fmt::println(loc, "{:L}", 1234567890);    // 1,234,567,890
-fmt::println(loc, "{:.2Lf}", 1234567.89); // 1,234,567.89
+fmt::println(loc, "无 L: {}", 1234567890);       // 无 L: 1234567890
+fmt::println(loc, "有 L: {:L}", 1234567890);     // 有 L: 1,234,567,890
+fmt::println(loc, "浮点: {:.2Lf}", 1234567.89);  // 浮点: 1,234,567.89
 ```
 
 #### ⑧ 展示类型（`type`）
 
-- **整数 / 字符 / `bool`**：`d`（十进制，整数默认）、`b`/`B`（二进制）、`o`（八进制）、`x`/`X`（十六进制）、`c`（按字符码点输出，不可用于 `bool`）；省略时 `bool` 输出 `true`/`false`。
+- **整数 / 字符 / `bool`**：`d`（十进制，整数默认）、`b`/`B`（二进制）、`o`（八进制）、`x`/`X`（十六进制）、`c`（按字符码点输出，不可用于 `bool`）；省略时 `bool` 输出 `true`/`false`，写 `d` 则输出 `1`/`0`。
+
+```cpp
+fmt::println("{:d} {:b} {:o} {:x} {:X}", 65, 10, 64, 255, 255); // 65 1010 100 ff FF
+fmt::println("码点转字符: {:c}", 65);                           // 码点转字符: A
+fmt::println("bool 默认={}, 整数={:d}", true, true);            // bool 默认=true, 整数=1
+```
+
 - **浮点数**：`f`/`F`（定点）、`e`/`E`（科学计数）、`g`/`G`（通用自动切换；大写版本让 `INF`/`NAN` 也大写）、`a`/`A`（十六进制浮点）；**省略时输出最短无损往返表示**（解析回原浮点类型逐 bit 相等）。
+
+```cpp
+#include <limits>
+
+// 默认（最短无损往返）与各展示类型对比
+fmt::println("{}", 0.1 + 0.2);      // 0.30000000000000004
+fmt::println("{:.2f}", 3.14159);    // 3.14
+fmt::println("{:.2e}", 1234.5);     // 1.23e+03
+fmt::println("{:.4g}", 1234.5);     // 1234
+fmt::println("{:a}", 3.5);          // 0x1.cp+1
+
+// 小写 f/e/g 与大写 F/E/G 对 inf / nan 的大小写区别
+double inf = std::numeric_limits<double>::infinity();
+double nan = std::numeric_limits<double>::quiet_NaN();
+fmt::println("{:f} {:F} | {:f} {:F}", inf, inf, nan, nan); // inf INF | nan NAN
+```
+
 - **字符串 / 字符**：`s`（纯文本）、`c`（字符）、**`?`（调试转义格式）**——排错极好用，自动加引号并转义 `\n`、`\t`、`"`：
-  ```cpp
-  fmt::println("{:?}", "tab\there\n"); // "tab\there\n"
-  ```
-- **指针**：`p`（带 `0x` 的十六进制地址）。`const char*` 同时支持 `s` 与 `p`，用 `{:p}` 可以直接打印 C 字符串指针本身的地址。
+
+```cpp
+fmt::println("{:s} {:c}", "hi", 'A');       // hi A
+fmt::println("{:?}", "tab\there\n");        // "tab\there\n"
+fmt::println("{:?}", '\t');                 // '\t'
+```
+
+- **指针**：`p`（带 `0x` 的十六进制地址）。`const char*` 同时支持 `s` 与 `p`，用 `{:p}` 可以直接打印 C 字符串指针本身的地址；其他非 `void*` 指针需通过 `fmt::ptr(...)` 显式转换：
+
+```cpp
+const char* text = "hello";
+fmt::println("按文本: {}", text);           // 按文本: hello
+fmt::println("按地址: {:p}", text);         // 按地址: 0x7ff78ca9c0c8（实际地址每次运行不同）
+
+int n = 42;
+fmt::println("普通指针: {}", fmt::ptr(&n)); // 普通指针: 0x...
+```
 
 ### 2.3 综合例子：3 行画出自适应文字框
 
@@ -273,8 +405,13 @@ int main() {
     std::vector<char> cs{'h', 'e', 'l', 'l', 'o'};
     fmt::println("{}", cs);                        // ['h', 'e', 'l', 'l', 'o']
     fmt::println("{:s}", cs);                      // "hello"
+    fmt::println("{:?s}", std::vector<char>{'h', 'e', 'l', 'l', 'o', '\n'}); // "hello\n"
     fmt::println("{::}", cs);                      // [h, e, l, l, o]
     fmt::println("{::d}", cs);                     // [104, 101, 108, 108, 111]
+
+    // 去外层括号 + 控制每个元素保留 2 位小数
+    std::array<double, 2> nums{3.14159, 2.71828};
+    fmt::println("{:n:.2f}", nums);                // 3.14, 2.72
 
     std::map<std::string, int> scores{{"Alice", 95}, {"Bob", 88}};
     fmt::println("{}", scores);                    // {"Alice": 95, "Bob": 88}
@@ -300,17 +437,26 @@ int main() {
     fmt::println("UTC: {:%Y-%m-%d %H:%M:%S}", now);
     fmt::println("简写: {:%F %T}", now); // %F == %Y-%m-%d, %T == %H:%M:%S
 
-    // 2. 格式化时间段 duration（%Q 数值，%q 单位）
+    // 2. 格式化时间段 duration（%Q 数值，%q 单位；浮点 duration 支持精度）
     auto elapsed = 125ms;
     fmt::println("elapsed = {}, 拆分: {:%Q} ({:%q})", elapsed, elapsed, elapsed);
     // elapsed = 125ms, 拆分: 125 (ms)
 
-    // 3. 补齐修饰符：%-m 不补零，%_d 补空格，%0d 补零
+    duration<double> dsec(1.23456);
+    fmt::println("浮点时长: {:.2}", dsec); // 浮点时长: 1.23s
+
+    // 3. 常用格式符与补齐修饰符（默认补零，%- 不补零，%_ 补空格）
     std::tm t{};
     t.tm_year = 2027 - 1900;
     t.tm_mon = 0;   // 1 月
     t.tm_mday = 5;
-    fmt::println("{:%Y-%-m-%-d}", t); // 2027-1-5
+    t.tm_hour = 9;
+    t.tm_min = 7;
+    t.tm_sec = 3;
+    t.tm_wday = 2;  // 星期二
+    fmt::println("{:%F %T} | {:%R} | {:%a %A}", t, t, t); // 2027-01-05 09:07:03 | 09:07 | Tue Tuesday
+    fmt::println("默认=[{:%m/%d}] 去零=[{:%-m/%-d}] 补空格=[{:%_m/%_d}]", t, t, t);
+    // 默认=[01/05] 去零=[1/5] 补空格=[ 1/ 5]
 }
 ```
 
@@ -319,6 +465,7 @@ int main() {
 ```cpp
 #include <filesystem>
 #include <optional>
+#include <thread>
 #include <variant>
 #include <fmt/std.h>
 
@@ -331,6 +478,8 @@ int main() {
 
     std::filesystem::path p = "D:/bitecode/C/Queue-ds";
     fmt::println("path={}", p);       // path="D:/bitecode/C/Queue-ds"
+
+    fmt::println("tid={}", std::this_thread::get_id()); // tid=9556（实际线程 ID）
 }
 ```
 
@@ -418,8 +567,34 @@ int main() {
 
 需要自定义格式控制符，或者想把结构体的多字段直接高效写入输出缓冲区时，特化 `fmt::formatter<T>`。
 
-- **偷懒技巧**：如果不需要新格式符，只希望支持标准字符串对齐（如 `{:>15}`），直接继承 `fmt::formatter<fmt::string_view>`；
-- **完全自定义**：自己实现 `constexpr auto parse(...)` 与 `auto format(...) const`：
+- **偷懒技巧（推荐）**：如果不需要新格式符，只希望自动支持标准字符串的填充、对齐和宽度（如 `{:>8}`、`{:*^9}`），直接继承 `fmt::formatter<fmt::string_view>`，无需手写 `parse`：
+
+```cpp
+#include <fmt/format.h>
+
+enum class Color { Red, Green, Blue };
+
+template <>
+struct fmt::formatter<Color> : fmt::formatter<fmt::string_view> {
+    // parse 直接继承自 formatter<fmt::string_view>
+    auto format(Color c, fmt::format_context& ctx) const {
+        fmt::string_view name = "unknown";
+        switch (c) {
+            case Color::Red:   name = "Red";   break;
+            case Color::Green: name = "Green"; break;
+            case Color::Blue:  name = "Blue";  break;
+        }
+        return fmt::formatter<fmt::string_view>::format(name, ctx);
+    }
+};
+
+int main() {
+    fmt::println("[{:>8}] [{:*^9}]", Color::Blue, Color::Green);
+    // [    Blue] [**Green**]
+}
+```
+
+- **完全自定义**：需要支持专属格式符时，自己实现 `constexpr auto parse(...)` 与 `auto format(...) const`：
 
 ```cpp
 #include <fmt/format.h>
@@ -491,11 +666,28 @@ std::string s = fmt::format(FMT_COMPILE("id={}, score={:.1f}"), 42, 98.5);
 ### 5.3 日常最常踩的 4 个坑
 
 1. **打印 `std::vector` 报错 `type_is_unformattable_for<std::vector<int>, char>`**：
-   只包含了 `<fmt/core.h>`，补上 **`#include <fmt/ranges.h>`** 即可。
+   只包含了 `<fmt/core.h>`，补上 **`#include <fmt/ranges.h>`** 即可：
+   ```cpp
+   #include <vector>
+   #include <fmt/ranges.h> // 漏掉它打印 vector 会编译失败
+
+   std::vector<int> v{1, 2, 3};
+   fmt::println("{}", v);  // [1, 2, 3]
+   ```
 2. **直接打印非 `void*` 指针（如 `int* p`）编译失败**：
-   `{fmt}` 刻意禁止隐式格式化非 `void*` 指针（防止把 `char*` 以外的指针误打成地址或忘记解引用），想打印地址请显式写 **`fmt::ptr(p)`**。
+   `{fmt}` 刻意禁止隐式格式化非 `void*` 指针（防止忘记解引用或误打指针地址），想打印地址请显式写 **`fmt::ptr(p)`**：
+   ```cpp
+   int x = 10;
+   int* p = &x;
+   // fmt::println("{}", p);          // ❌ 编译报错：禁止直接格式化 int*
+   fmt::println("{}", fmt::ptr(p));   // ✅ 输出十六进制地址 0x...
+   ```
 3. **自定义 `fmt::formatter<T>::format` 忘记加 `const`**：
-   新版 `{fmt}` 与 C++20 `std::format` 均要求 `format(...)` 为 `const` 成员函数，漏写会触发晦涩的模板约束报错。
+   新版 `{fmt}` 与 C++20 `std::format` 均要求 `format(...)` 为 `const` 成员函数，漏写会触发晦涩的模板约束报错：
+   ```cpp
+   // ❌ auto format(const Point& p, fmt::format_context& ctx)
+   auto format(const Point& p, fmt::format_context& ctx) const // ✅ 必须加 const
+   ```
 4. **Windows MSVC 中文输出乱码或编译报错**：
    确保源文件保存为 UTF-8 编码并开启 `/utf-8` 选项（通过 CMake 链接 `fmt::fmt` 时会自动传递 `/utf-8`，无需手动配置）。
 

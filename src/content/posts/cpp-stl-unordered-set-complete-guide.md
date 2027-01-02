@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 21
+  group: STL 无序关联容器
+  groupOrder: 6
+  order: 1
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透哈希无序唯一集合 std::unordered_set：从拉链哈希桶架构、负载因子与 rehash 时“迭代器失效但引用指针不失效”的标准机制切入，彻底分清 reserve 与 rehash、演示自定义结构体哈希组合（避开 h1 ^ h2 碰撞坑）与 C++20 透明哈希零分配查找，并实战 O(n) 最长连续序列与 Hash DoS 防护要点。
 ---
 

@@ -12,7 +12,9 @@ tags:
   - 开源库
 series:
   name: C++
-  order: 8
+  group: 工程构建与开源生态
+  groupOrder: 2
+  order: 5
 description: 面向 C++ 开发者的 spdlog（v1.17）实战全解：从与 std::cout / printf 的工程对比切入，彻底讲清外部 {fmt} 冲突原理与 SPDLOG_FMT_EXTERNAL 无冲突安装方案，并围绕 5 大核心实战场景——6 级彩色日志、set_pattern 格式定制、基础/轮转/按天文件日志、Logger + 多 Sink 组合、刷盘策略与编译期零开销源码定位宏——给出完整可运行代码与 4 个亲测避坑点。
 ---
 

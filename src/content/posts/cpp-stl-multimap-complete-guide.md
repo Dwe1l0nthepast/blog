@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 20
+  group: STL 有序关联容器
+  groupOrder: 5
+  order: 4
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透有序一对多键值容器 std::multimap：系统梳理为何删去 operator[]/at()/try_emplace、insert 直接返 iterator、equal_range 遍历与精确单删技巧、与 std::map<K, std::vector<V>> 的工程选型权衡，并实战基于迭代器句柄与 C++17 extract 零分配改期的可取消定时器调度器，最后给出 STL 四大有序关联容器终极对照表。
 ---
 

@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 16
+  group: STL 容器适配器
+  groupOrder: 4
+  order: 3
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，彻底讲透二叉堆容器适配器 std::priority_queue：从底层 vector + make_heap/push_heap/pop_heap 算法机制切入，一次厘清“为何 std::less 是大顶堆而 std::greater 是小顶堆”的比较器直觉，完整演示 4 种自定义排序写法、O(n) 建堆与只读 top() 限制，并通过 Top-K 与 Dijkstra 懒删除两大核心实战总结 move-only 陷阱与 STL 三大容器适配器终极对比。
 ---
 

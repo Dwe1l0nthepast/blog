@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 19
+  group: STL 有序关联容器
+  groupOrder: 5
+  order: 3
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透有序键值对容器 std::map：从红黑树与 pair<const Key, T> 静默拷贝陷阱切入，彻底辨析 operator[]、at() 与 find() 的生死区别，系统演示 C++17 try_emplace、insert_or_assign、extract 零分配改键与 C++14 透明比较器异构查找，并实战 MVCC 时间版本快照查询与有序词频统计。
 ---
 

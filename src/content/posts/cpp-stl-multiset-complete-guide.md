@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 18
+  group: STL 有序关联容器
+  groupOrder: 5
+  order: 2
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，讲透允许重复键的有序关联容器 std::multiset：精准对标 std::set 拆解 5 处极易踩雷的接口与复杂度差异（insert 直接返 iterator、erase(key) 全删 vs erase(it) 单删、count 的 O(log n + m) 陷阱、equal_range 全量遍历、C++17 extract/merge 行为差异），并用双 multiset 滑动窗口中位数实战与 map 计数表选型对比收尾。
 ---
 

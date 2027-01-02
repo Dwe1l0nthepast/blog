@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 17
+  group: STL 有序关联容器
+  groupOrder: 5
+  order: 1
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透有序唯一关联容器 std::set：从红黑树节点模型、只读迭代器与“等价≠相等”核心辨析讲起，系统梳理全量成员接口、emplace_hint 摊还 O(1) 优化、C++17 extract/merge 零分配节点操控、lower_bound/upper_bound 成员函数陷阱与 C++14 透明比较器异构查找，并用日程区间冲突检测实战展现其有序查询的不可替代性。
 ---
 

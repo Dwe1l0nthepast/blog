@@ -12,7 +12,9 @@ tags:
   - 内存管理
 series:
   name: C++
-  order: 10
+  group: STL 序列容器
+  groupOrder: 3
+  order: 2
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++20）工程实践，全面讲透 std::array：从与 C 原生数组和 std::vector 的核心对比切入，深入拆解零开销定长聚合体内存布局、默认初始化未清零陷阱、元素访问与编译期越界检查 std::get、0 长度特例、O(n) swap 与迭代器归属特性、tuple_size/tuple_element 与 C++17 结构化绑定，以及 C++20 std::to_array、std::span 传参与栈溢出避坑清单。
 ---
 

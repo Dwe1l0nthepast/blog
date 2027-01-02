@@ -13,7 +13,9 @@ tags:
   - 内存管理
 series:
   name: C++
-  order: 13
+  group: STL 序列容器
+  groupOrder: 3
+  order: 5
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，彻底讲透 STL 唯一刻意不提供 size() 的极致轻量单链表 std::forward_list：从与手写 C 单链表等齐的 8 字节头指针模型切入，系统梳理 before_begin() 与 insert_after / emplace_after / erase_after / splice_after 整套前驱操作范式、极易踩雷的全开区间 (first, last) 语义、7 大链表专属操作，最后实战拉链法哈希桶并奉上 STL 五大序列容器终极选型指南。
 ---
 

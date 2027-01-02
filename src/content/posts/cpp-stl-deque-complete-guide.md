@@ -12,7 +12,9 @@ tags:
   - 内存管理
 series:
   name: C++
-  order: 11
+  group: STL 序列容器
+  groupOrder: 3
+  order: 3
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，彻底讲透双端队列 std::deque：从“中控数组 + 定长缓冲区”的分段连续底层架构切入，深度对比 std::vector / std::array / std::list，完整覆盖全量成员接口、为何没有 data()/capacity()/reserve()、首尾插入“迭代器失效但引用与指针绝不失效”的独特标准规则、存放不可移动对象的黑科技，以及单调队列滑动窗口实战与 MSVC 小块陷阱。
 ---
 

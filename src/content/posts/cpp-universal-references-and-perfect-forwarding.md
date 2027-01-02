@@ -10,6 +10,8 @@ tags:
   - 现代C++
 series:
   name: C++
+  group: 语言特性与底层机制
+  groupOrder: 1
   order: 1
 description: 从值类别和引用折叠出发，拆解 C++ 万能引用的判定规则与模板推导矩阵，解释 std::move 与 std::forward 的实现差异，并结合 make_unique、emplace_back、泛型包装器等场景说明完美转发的正确写法与常见陷阱。
 ---

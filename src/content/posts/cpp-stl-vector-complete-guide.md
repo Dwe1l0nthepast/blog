@@ -12,7 +12,9 @@ tags:
   - 内存管理
 series:
   name: C++
-  order: 9
+  group: STL 序列容器
+  groupOrder: 3
+  order: 1
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，系统讲透 std::vector：从三指针连续内存布局、成员类型与 6 种构造方式切入，完整覆盖元素访问、8 个迭代器接口、size/capacity/resize/reserve/shrink_to_fit 容量体系、noexcept 移动扩容优化、push_back 与 emplace_back 对比、erase-remove 与 C++20 std::erase、迭代器失效全景表，以及 std::vector<bool> 特化陷阱与高频避坑清单。
 ---
 

@@ -12,7 +12,9 @@ tags:
   - 编译与链接
 series:
   name: C++
-  order: 5
+  group: 工程构建与开源生态
+  groupOrder: 2
+  order: 2
 description: 在 Windows + Visual Studio + CMake 环境下，不依赖包管理器，亲手用 Ninja Multi-Config 编译 Debug/Release 双版本第三方库并通过 cmake --install 安装到固定目录 D:\libs，配合 CMAKE_PREFIX_PATH 实现全电脑多项目 find_package 复用。文章以 fmt-12.2.1 为完整实战案例，深入拆解 find_package 查找规则、与 vcpkg 的共存优先级，以及普通 PowerShell 缺编译器环境与 fmt/ranges.h 等 4 个高频踩坑点。
 ---
 

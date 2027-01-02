@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 23
+  group: STL 无序关联容器
+  groupOrder: 6
+  order: 3
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透高频核心容器 std::unordered_map：从拉链哈希桶键值模型与 std::map 的选型分界切入，系统梳理 operator[]/at()/find()、C++17 try_emplace 与 insert_or_assign、reserve 与 max_load_factor 调优、C++20 透明哈希零分配查找、抗 Hash DoS 的 SplitMix64 整数哈希，以及前缀和哈希降维等经典实战。
 ---
 

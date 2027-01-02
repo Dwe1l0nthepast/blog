@@ -12,7 +12,9 @@ tags:
   - 开源库
 series:
   name: C++
-  order: 6
+  group: 工程构建与开源生态
+  groupOrder: 2
+  order: 3
 description: 面向 C++ 开发者的 {fmt}（v12）完整实战教程：从与 printf / std::cout 的对比切入，系统梳理核心 API 与按需头文件、8 段严格顺序的格式字符串语法、STL 容器双冒号格式、chrono 时间日期与终端配色，深入演示 format_as / ostream_formatter / fmt::formatter 三种自定义类型扩展写法，以及编译期检查、fmt::runtime、fmt::ptr 等高频避坑点。
 ---
 

@@ -11,6 +11,8 @@ tags:
   - ABI
 series:
   name: C++
+  group: 语言特性与底层机制
+  groupOrder: 1
   order: 3
 description: 从 C 与 C++ 符号修饰（Name Mangling）的底层差异讲起，通过 30 秒可复现的 undefined reference 报错实验与 nm / c++filt 现场抓包，彻底讲透 extern "C" 的本质原理、C++ 调用 C 与 C 调用 C++ 时 extern "C" 分别加在哪、#ifdef __cplusplus 通用头文件模板，以及全局声明陷阱、异常隔离、C 封装 C++ 类与 dlsym 插件导出等五大实战避坑点。
 ---

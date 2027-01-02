@@ -13,7 +13,9 @@ tags:
   - 设计模式
 series:
   name: C++
-  order: 14
+  group: STL 容器适配器
+  groupOrder: 4
+  order: 1
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透 LIFO 容器适配器 std::stack：从适配器模式源码封装与底层容器选型（deque vs vector vs list）切入，完整覆盖全量成员接口与非成员重载，深入解答“为何 pop() 返回 void 而非栈顶元素”的强异常安全设计哲学，梳理无迭代器与清空技巧、括号匹配与单调栈实战，以及空栈 UB、top 后 pop 悬空引用等高频避坑要点。
 ---
 

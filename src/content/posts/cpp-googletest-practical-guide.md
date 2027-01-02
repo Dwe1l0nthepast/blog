@@ -11,7 +11,9 @@ tags:
   - CMake
 series:
   name: C++
-  order: 7
+  group: 工程构建与开源生态
+  groupOrder: 2
+  order: 4
 description: 面向 C++ 实战开发的 GoogleTest（GTest）前两层核心教程（覆盖日常 95% 单元测试场景）：从 TEST 基础写法与 EXPECT/ASSERT 断言体系讲起，系统拆解浮点/C 字符串/异常断言、TEST_F 测试夹具与三级生命周期、TEST_P 值参数化表驱动测试、EXPECT_DEBUG_DEATH 死亡测试，以及命令行过滤/乱序压测与 Visual Studio 单跑调试技巧。
 ---
 

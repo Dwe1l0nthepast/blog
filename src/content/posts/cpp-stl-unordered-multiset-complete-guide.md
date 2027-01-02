@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 22
+  group: STL 无序关联容器
+  groupOrder: 6
+  order: 2
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透允许重复键的哈希无序集合 std::unordered_multiset：从同键聚簇桶结构与与 unordered_set 的 5 处核心差异讲起，系统梳理单删 erase(it) vs 全删 erase(key)、count 的 O(m) 性能陷阱、equal_range 全副本检索与 C++17 extract/merge，并通过带重复交集与带载荷结构体分组实战厘清它与 unordered_map 计数表的本质边界。
 ---
 

@@ -12,7 +12,9 @@ tags:
   - Visual Studio
 series:
   name: C++
-  order: 4
+  group: 工程构建与开源生态
+  groupOrder: 2
+  order: 1
 description: 面向 Windows + Visual Studio + CMake 开发者的 vcpkg 全局经典模式（Classic Mode）完整落地指南：从独立克隆 D:\vcpkg、配置环境变量与 CMakePresets.json 工具链，到用 find_package 零拷贝接入 GoogleTest、模块化拆分 C/C++ 混编队列项目与 TEST_F 测试夹具实战，并总结 4 个亲测高频踩坑与排查方法。
 ---
 

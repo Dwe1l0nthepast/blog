@@ -13,7 +13,9 @@ tags:
   - 内存管理
 series:
   name: C++
-  order: 12
+  group: STL 序列容器
+  groupOrder: 3
+  order: 4
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透双向链表 std::list：从带哨兵双向循环链表底层布局、节点指针开销与 C++11 O(1) size() 变革讲起，深入拆解双向迭代器限制、全量修改器、splice/remove/unique/merge/sort/reverse 七大链表专属操作，揭示迭代器与引用最稳失效规则，并用 list + unordered_map + splice 手写 O(1) LRU 缓存，最后厘清缓存局部性与避坑要点。
 ---
 

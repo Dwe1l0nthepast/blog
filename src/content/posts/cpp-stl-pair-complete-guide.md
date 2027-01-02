@@ -12,7 +12,9 @@ tags:
   - 数据结构
 series:
   name: C++
-  order: 25
+  group: STL 通用工具
+  groupOrder: 7
+  order: 1
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透通用二元组 std::pair：从 <utility> 模板定义、值初始化与跨类型隐式转换讲起，彻底厘清 std::make_pair 显式传模板参数的经典编译坑、C++17 CTAD、piecewise_construct 零拷贝分段原地构造、字典序比较、C++14 按类型 std::get<T> 与结构化绑定，最后以区间合并实战与避坑清单收尾。
 ---
 

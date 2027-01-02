@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 15
+  group: STL 容器适配器
+  groupOrder: 4
+  order: 2
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透 FIFO 容器适配器 std::queue：深入拆解底层容器 6 项操作契约与为何不能使用 std::vector 的模板延迟实例化细节，覆盖全量成员接口、front/back 原地修改与 emplace/swap/关系运算符，并结合两大核心实战——BFS 网格最短路径与基于 mutex + condition_variable 的线程安全生产者-消费者队列——总结高频避坑与 C++23 演进。
 ---
 

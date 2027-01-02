@@ -13,7 +13,9 @@ tags:
   - 现代 C++
 series:
   name: C++
-  order: 24
+  group: STL 无序关联容器
+  groupOrder: 6
+  order: 4
 description: 结合 cplusplus.com 官方参考文档与现代 C++（C++11~C++23）工程实践，全面讲透哈希一对多关联容器 std::unordered_multimap：梳理同键聚簇哈希桶架构、与 unordered_map/multimap/unordered_map<K, vector<V>> 的工程权衡、equal_range 与 C++20 透明哈希零分配检索，并实战轻量级发布-订阅事件总线（EventBus），最后奉上 STL 四大无序关联容器终极对照表。
 ---
 

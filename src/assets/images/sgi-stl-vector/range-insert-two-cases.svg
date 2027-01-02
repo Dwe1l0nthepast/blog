@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="648" viewBox="0 0 1120 648" role="img" aria-labelledby="title desc">
+  <title id="title">insert(position, n, x) 不扩容时的两种内存搬移情形</title>
+  <desc id="desc">图解 insert(position, n, x) 在备用空间充足时，如何根据插入点之后原有元素个数 elems_after 与待插入数量 n 的大小关系分为两种处理路径，严格区分已构造区赋值与未初始化区定位构造。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #165e5a; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #0369a1; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b45309; }
+    .note { font-size: 12px; fill: #485e6c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="648" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">insert(position, n, x) 不扩容路径：elems_after 与 n 的两种边界博弈</text>
+  <text x="32" y="68" class="sub">前提：备用空间 (end_of_storage - finish) ≥ n，且已先备份 T x_copy = x；核心原则：old_finish 左侧用赋值，右侧用定位构造</text>
+
+  <!-- Legend -->
+  <g transform="translate(32,82)">
+    <rect x="0" y="0" width="16" height="16" rx="3" fill="#eef8f6" stroke="#165e5a"/>
+    <text x="22" y="13" class="note">原已构造元素</text>
+    <rect x="128" y="0" width="16" height="16" rx="3" fill="#fefaf2" stroke="#b45309" stroke-dasharray="3 2"/>
+    <text x="150" y="13" class="note">未初始化生肉槽</text>
+    <rect x="268" y="0" width="16" height="16" rx="3" fill="#e0f2fe" stroke="#0369a1"/>
+    <text x="290" y="13" class="note">新插入 x（赋值写入）</text>
+    <rect x="444" y="0" width="16" height="16" rx="3" fill="#0369a1" stroke="#0369a1"/>
+    <text x="466" y="13" class="note">新插入 x（定位构造）</text>
+    <line x1="628" y1="8" x2="660" y2="8" stroke="#b91c1c" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="668" y="13" class="note">old_finish 生熟分界线</text>
+  </g>
+
+  <!-- ==================== CASE 1: elems_after > n ==================== -->
+  <rect x="32" y="112" width="1056" height="248" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="112" width="8" height="248" rx="4" fill="#165e5a"/>
+  <text x="54" y="140" class="sec-t">情况 1：elems_after &gt; n（插入点后原有元素比新元素多，例：elems_after = 4，n = 2）</text>
+  <text x="54" y="160" class="note">所有 n 个新元素完全落在 old_finish 左侧的已构造区内；只有原尾部的最后 n 个元素（D, E）会溢出到生肉区</text>
+
+  <!-- Visual Before & After on Left (x=54..544) -->
+  <text x="54" y="186" class="head">搬移前：</text>
+  <g transform="translate(122,172)">
+    <rect x="0" y="0" width="52" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="26" y="21" class="idx" text-anchor="middle">A</text>
+    <rect x="52" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="78" y="21" class="mono-t" text-anchor="middle">B</text>
+    <rect x="104" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="130" y="21" class="mono-t" text-anchor="middle">C</text>
+    <rect x="156" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="182" y="21" class="mono-t" text-anchor="middle">D</text>
+    <rect x="208" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="234" y="21" class="mono-t" text-anchor="middle">E</text>
+    <rect x="260" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="286" y="21" class="idx" text-anchor="middle">raw</text>
+    <rect x="312" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="338" y="21" class="idx" text-anchor="middle">raw</text>
+
+    <!-- pos & old_finish markers -->
+    <text x="52" y="48" class="mono-b" text-anchor="middle">↑ pos</text>
+    <line x1="260" y1="-6" x2="260" y2="146" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="5 3"/>
+    <text x="260" y="48" class="mono-a" text-anchor="middle">old_finish</text>
+
+    <!-- Arrows showing movement -->
+    <path d="M 208 58 Q 260 72 312 88" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+    <text x="328" y="72" class="idx">① D,E 构造右移</text>
+    <path d="M 104 58 Q 156 72 208 88" fill="none" stroke="#165e5a" stroke-width="1.8" marker-end="url(#arr-t)"/>
+    <text x="118" y="80" class="idx">② B,C 倒序右移</text>
+  </g>
+
+  <text x="54" y="286" class="head">搬移后：</text>
+  <g transform="translate(122,272)">
+    <rect x="0" y="0" width="52" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="26" y="21" class="idx" text-anchor="middle">A</text>
+    <rect x="52" y="0" width="52" height="34" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="78" y="21" class="mono-b" text-anchor="middle">x</text>
+    <rect x="104" y="0" width="52" height="34" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="130" y="21" class="mono-b" text-anchor="middle">x</text>
+    <rect x="156" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="182" y="21" class="mono-t" text-anchor="middle">B</text>
+    <rect x="208" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="234" y="21" class="mono-t" text-anchor="middle">C</text>
+    <rect x="260" y="0" width="52" height="34" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="286" y="21" class="mono-a" text-anchor="middle">D</text>
+    <rect x="312" y="0" width="52" height="34" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="338" y="21" class="mono-a" text-anchor="middle">E</text>
+
+    <text x="104" y="50" class="mono-b" text-anchor="middle">③ fill 赋值</text>
+    <text x="364" y="50" class="mono-t" text-anchor="middle">↑ 新 finish</text>
+  </g>
+
+  <!-- Step code cards on Right (x=548..1068) -->
+  <rect x="548" y="172" width="520" height="50" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <rect x="558" y="182" width="24" height="24" rx="12" fill="#b45309"/>
+  <text x="570" y="198" class="badge-w" text-anchor="middle">1</text>
+  <text x="592" y="193" class="mono-a">uninitialized_copy(finish - n, finish, finish); finish += n;</text>
+  <text x="592" y="212" class="note">把尾端 n 个旧元素 (D, E) 定位构造到生肉区，立刻推进 finish 保异常安全</text>
+
+  <rect x="548" y="230" width="520" height="50" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <rect x="558" y="240" width="24" height="24" rx="12" fill="#165e5a"/>
+  <text x="570" y="256" class="badge-w" text-anchor="middle">2</text>
+  <text x="592" y="251" class="mono-t">copy_backward(position, old_finish - n, old_finish);</text>
+  <text x="592" y="270" class="note">将剩余已构造旧元素 (B, C) 在已构造区内从后往前拷贝右移</text>
+
+  <rect x="548" y="288" width="520" height="50" rx="8" fill="#f0f9ff" stroke="#bae6fd"/>
+  <rect x="558" y="298" width="24" height="24" rx="12" fill="#0369a1"/>
+  <text x="570" y="314" class="badge-w" text-anchor="middle">3</text>
+  <text x="592" y="309" class="mono-b">fill(position, position + n, x_copy);</text>
+  <text x="592" y="328" class="note">用已备份的 x_copy 赋值填充腾出的已构造区 [pos, pos + n)</text>
+
+  <!-- ==================== CASE 2: elems_after <= n ==================== -->
+  <rect x="32" y="376" width="1056" height="252" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="32" y="376" width="8" height="252" rx="4" fill="#b45309"/>
+  <text x="54" y="404" class="sec-a">情况 2：elems_after ≤ n（新元素数量多于或等于原尾段，例：elems_after = 2，n = 4）</text>
+  <text x="54" y="424" class="note">n 个新元素横跨 old_finish 分界线（前 2 个赋值、后 2 个定位构造）；原尾段 (B, C) 整体全部搬进生肉区！</text>
+
+  <!-- Visual Before & After on Left -->
+  <text x="54" y="450" class="head">搬移前：</text>
+  <g transform="translate(122,436)">
+    <rect x="0" y="0" width="52" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="26" y="21" class="idx" text-anchor="middle">A</text>
+    <rect x="52" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="78" y="21" class="mono-t" text-anchor="middle">B</text>
+    <rect x="104" y="0" width="52" height="34" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="130" y="21" class="mono-t" text-anchor="middle">C</text>
+    <rect x="156" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="182" y="21" class="idx" text-anchor="middle">raw</text>
+    <rect x="208" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="234" y="21" class="idx" text-anchor="middle">raw</text>
+    <rect x="260" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="286" y="21" class="idx" text-anchor="middle">raw</text>
+    <rect x="312" y="0" width="52" height="34" rx="4" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="338" y="21" class="idx" text-anchor="middle">raw</text>
+
+    <text x="52" y="48" class="mono-b" text-anchor="middle">↑ pos</text>
+    <line x1="156" y1="-6" x2="156" y2="146" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="5 3"/>
+    <text x="156" y="48" class="mono-a" text-anchor="middle">old_finish</text>
+
+    <path d="M 104 58 Q 208 72 312 88" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr-a)"/>
+    <text x="262" y="72" class="idx">② B,C 整段构造搬至末端</text>
+  </g>
+
+  <text x="54" y="550" class="head">搬移后：</text>
+  <g transform="translate(122,536)">
+    <rect x="0" y="0" width="52" height="34" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+    <text x="26" y="21" class="idx" text-anchor="middle">A</text>
+    <rect x="52" y="0" width="52" height="34" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="78" y="21" class="mono-b" text-anchor="middle">x</text>
+    <rect x="104" y="0" width="52" height="34" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="130" y="21" class="mono-b" text-anchor="middle">x</text>
+    <rect x="156" y="0" width="52" height="34" rx="4" fill="#0369a1" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="182" y="21" class="badge-w" text-anchor="middle">x</text>
+    <rect x="208" y="0" width="52" height="34" rx="4" fill="#0369a1" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="234" y="21" class="badge-w" text-anchor="middle">x</text>
+    <rect x="260" y="0" width="52" height="34" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="286" y="21" class="mono-a" text-anchor="middle">B</text>
+    <rect x="312" y="0" width="52" height="34" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="338" y="21" class="mono-a" text-anchor="middle">C</text>
+
+    <text x="104" y="50" class="mono-b" text-anchor="middle">③ 赋值 2 个</text>
+    <text x="208" y="50" class="mono-a" text-anchor="middle">① 构造 2 个</text>
+    <text x="364" y="50" class="mono-t" text-anchor="middle">↑ 新 finish</text>
+  </g>
+
+  <!-- Step code cards on Right -->
+  <rect x="548" y="436" width="520" height="50" rx="8" fill="#f0f9ff" stroke="#0369a1"/>
+  <rect x="558" y="446" width="24" height="24" rx="12" fill="#0369a1"/>
+  <text x="570" y="462" class="badge-w" text-anchor="middle">1</text>
+  <text x="592" y="457" class="mono-b">uninitialized_fill_n(finish, n - elems_after, x_copy);</text>
+  <text x="592" y="476" class="note">先把溢出分界线的 (n - elems_after) 个 x 直接构造进生肉区，推进 finish</text>
+
+  <rect x="548" y="494" width="520" height="50" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <rect x="558" y="504" width="24" height="24" rx="12" fill="#b45309"/>
+  <text x="570" y="520" class="badge-w" text-anchor="middle">2</text>
+  <text x="592" y="515" class="mono-a">uninitialized_copy(position, old_finish, finish);</text>
+  <text x="592" y="534" class="note">把原尾段全部元素 (B, C) 整体定位构造到新的末尾生肉区，再推进 finish</text>
+
+  <rect x="548" y="552" width="520" height="50" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <rect x="558" y="562" width="24" height="24" rx="12" fill="#165e5a"/>
+  <text x="570" y="578" class="badge-w" text-anchor="middle">3</text>
+  <text x="592" y="573" class="mono-t">fill(position, old_finish, x_copy);</text>
+  <text x="592" y="592" class="note">最后把剩下的 elems_after 个 x 赋值覆写进旧的已构造区间 [pos, old_finish)</text>
+</svg>

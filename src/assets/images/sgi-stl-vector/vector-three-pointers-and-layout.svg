@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc">
+  <title id="title">SGI STL vector 三指针与双区内存模型</title>
+  <desc id="desc">上半部分展示栈上的 vector 对象仅包含 start、finish、end_of_storage 三根原生指针，将堆上连续内存划分为已构造对象区 [start, finish) 与未初始化生肉区 [finish, end_of_storage)；下半部分总结两块区域对应的合法操作铁律。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#475569"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .sec-s { font-weight: 700; font-size: 15.5px; fill: #203749; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #165e5a; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #0369a1; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; font-weight: 700; fill: #b91c1c; }
+    .note { font-size: 12.5px; fill: #485e6c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="560" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">SGI STL vector 底层架构：三根原生指针与双区内存模型</text>
+  <text x="32" y="68" class="sub">栈对象仅保存 start、finish、end_of_storage 三个 T* 指针（64 位占 24B），将连续堆内存严格切分为已构造区与未初始化生肉区</text>
+
+  <!-- ==================== TOP LEFT: STACK VECTOR OBJECT ==================== -->
+  <rect x="32" y="90" width="308" height="236" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="236" rx="4" fill="#203749"/>
+  <text x="54" y="118" class="sec-s">栈上的 vector&lt;T, Alloc&gt;（24B）</text>
+  <text x="54" y="138" class="idx">typedef T* iterator; simple_alloc 占 0B</text>
+
+  <!-- 3 pointer fields -->
+  <rect x="54" y="152" width="264" height="44" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="64" y="162" width="22" height="22" rx="11" fill="#165e5a"/>
+  <text x="75" y="177" class="badge-w" text-anchor="middle">1</text>
+  <text x="96" y="172" class="mono-t">iterator start</text>
+  <text x="96" y="188" class="idx">可用空间首地址 · begin()</text>
+
+  <rect x="54" y="206" width="264" height="44" rx="8" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.5"/>
+  <rect x="64" y="216" width="22" height="22" rx="11" fill="#0369a1"/>
+  <text x="75" y="231" class="badge-w" text-anchor="middle">2</text>
+  <text x="96" y="226" class="mono-b">iterator finish</text>
+  <text x="96" y="242" class="idx">尾元素下一位（哨兵）· end()</text>
+
+  <rect x="54" y="260" width="264" height="44" rx="8" fill="#fefaf2" stroke="#b45309" stroke-width="1.5"/>
+  <rect x="64" y="270" width="22" height="22" rx="11" fill="#b45309"/>
+  <text x="75" y="285" class="badge-w" text-anchor="middle">3</text>
+  <text x="96" y="280" class="mono-a">iterator end_of_storage</text>
+  <text x="96" y="296" class="idx">已分配堆块尾后哨兵</text>
+
+  <!-- Connector arrow -->
+  <path d="M 340 208 L 368 208" stroke="#475569" stroke-width="2.2" marker-end="url(#arr-s)"/>
+
+  <!-- ==================== TOP RIGHT: HEAP CONTIGUOUS BUFFER ==================== -->
+  <rect x="372" y="90" width="716" height="236" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="372" y="90" width="8" height="236" rx="4" fill="#165e5a"/>
+  <text x="394" y="118" class="sec-t">堆上连续缓冲区（由 simple_alloc&lt;T, alloc&gt; 按元素个数配置）</text>
+
+  <!-- Zone badges above slots -->
+  <rect x="412" y="132" width="386" height="24" rx="12" fill="#dff1ee" stroke="#165e5a" stroke-width="1.2"/>
+  <text x="605" y="148" class="mono-t" text-anchor="middle">已构造对象区 [start, finish)  ·  size() = 5</text>
+
+  <rect x="802" y="132" width="234" height="24" rx="12" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+  <text x="919" y="148" class="mono-a" text-anchor="middle">未初始化生肉区  ·  备用 3 槽</text>
+
+  <!-- 8 contiguous memory slots (x=412, each w=78, h=52 -> end x=1036) -->
+  <!-- Constructed slots 0..4 -->
+  <rect x="412" y="164" width="78" height="52" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="451" y="187" class="mono-t" text-anchor="middle">T[0]</text>
+  <text x="451" y="205" class="idx" text-anchor="middle">front()</text>
+
+  <rect x="490" y="164" width="78" height="52" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="529" y="187" class="mono-t" text-anchor="middle">T[1]</text>
+  <text x="529" y="205" class="idx" text-anchor="middle">*(b+1)</text>
+
+  <rect x="568" y="164" width="78" height="52" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="607" y="187" class="mono-t" text-anchor="middle">T[2]</text>
+  <text x="607" y="205" class="idx" text-anchor="middle">*(b+2)</text>
+
+  <rect x="646" y="164" width="78" height="52" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="685" y="187" class="mono-t" text-anchor="middle">T[3]</text>
+  <text x="685" y="205" class="idx" text-anchor="middle">*(b+3)</text>
+
+  <rect x="724" y="164" width="78" height="52" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.6"/>
+  <text x="763" y="187" class="mono-t" text-anchor="middle">T[4]</text>
+  <text x="763" y="205" class="idx" text-anchor="middle">back()</text>
+
+  <!-- Uninitialized raw slots 5..7 -->
+  <rect x="802" y="164" width="78" height="52" rx="4" fill="#fefaf2" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="841" y="194" class="idx" text-anchor="middle">raw</text>
+
+  <rect x="880" y="164" width="78" height="52" rx="4" fill="#fefaf2" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="919" y="194" class="idx" text-anchor="middle">raw</text>
+
+  <rect x="958" y="164" width="78" height="52" rx="4" fill="#fefaf2" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="997" y="194" class="idx" text-anchor="middle">raw</text>
+
+  <!-- Pointer arrows pointing UP to exact boundaries -->
+  <!-- 1: start (x=412) -->
+  <path d="M 412 252 L 412 220" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+  <rect x="394" y="255" width="128" height="24" rx="12" fill="#165e5a"/>
+  <text x="458" y="271" class="badge-w" text-anchor="middle">① start / begin()</text>
+
+  <!-- 2: finish (x=802) -->
+  <path d="M 802 252 L 802 220" stroke="#0369a1" stroke-width="2" marker-end="url(#arr-b)"/>
+  <rect x="738" y="255" width="128" height="24" rx="12" fill="#0369a1"/>
+  <text x="802" y="271" class="badge-w" text-anchor="middle">② finish / end()</text>
+
+  <!-- 3: end_of_storage (x=1036) -->
+  <path d="M 1036 252 L 1036 220" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+  <rect x="938" y="255" width="136" height="24" rx="12" fill="#b45309"/>
+  <text x="1006" y="271" class="badge-w" text-anchor="middle">③ end_of_storage</text>
+
+  <!-- Bottom capacity span bar -->
+  <path d="M 412 292 L 412 304 L 1036 304 L 1036 292" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <rect x="572" y="292" width="304" height="22" rx="11" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <text x="724" y="307" class="mono" text-anchor="middle">capacity() = end_of_storage - start = 8</text>
+
+  <!-- ==================== BOTTOM: TWO GOLDEN RULES ==================== -->
+  <!-- Left Card: Constructed Zone Rule -->
+  <rect x="32" y="344" width="516" height="190" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="344" width="8" height="190" rx="4" fill="#165e5a"/>
+  <text x="54" y="372" class="sec-t">铁律 ①：已构造区 [start, finish) —— 走赋值与析构</text>
+
+  <rect x="54" y="388" width="474" height="44" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="68" y="407" class="mono-t">✅ copy / copy_backward / fill / *pos = x</text>
+  <text x="68" y="424" class="note">对象已存活，修改内容必须调用 operator= 覆盖，保持内部资源正确释放</text>
+
+  <rect x="54" y="440" width="474" height="36" rx="8" fill="#f0f9ff" stroke="#bae6fd"/>
+  <text x="68" y="463" class="mono-b">✅ pop_back / erase / clear → destroy() 显式 ~T()（不还地皮）</text>
+
+  <rect x="54" y="484" width="474" height="36" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="68" y="507" class="mono-r">❌ 严禁直接 construct：原地覆盖活对象会造成原有资源泄漏！</text>
+
+  <!-- Right Card: Raw Uninitialized Zone Rule -->
+  <rect x="572" y="344" width="516" height="190" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="572" y="344" width="8" height="190" rx="4" fill="#b45309"/>
+  <text x="594" y="372" class="sec-a">铁律 ②：未初始化区 [finish, end_of_storage) —— 走定位构造</text>
+
+  <rect x="594" y="388" width="474" height="44" rx="8" fill="#fefaf2" stroke="#ebd3b0"/>
+  <text x="608" y="407" class="mono-a">✅ construct / uninitialized_copy / uninitialized_fill_n</text>
+  <text x="608" y="424" class="note">内存里是未初始化的随机比特，必须用 Placement New 激活对象生命</text>
+
+  <rect x="594" y="440" width="474" height="36" rx="8" fill="#eef8f6" stroke="#9ec7c3"/>
+  <text x="608" y="463" class="mono-t">⚡ POD 类型经 __type_traits 编译期萃取，自动降维为 memmove</text>
+
+  <rect x="594" y="484" width="474" height="36" rx="8" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="608" y="507" class="mono-r">❌ 严禁直接 *p = x：对未构造的 string 赋值会 free 野指针当场崩溃！</text>
+</svg>

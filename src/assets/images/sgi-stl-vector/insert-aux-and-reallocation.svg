@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title desc">
+  <title id="title">insert_aux 双分支：原地搬移与 2 倍扩容异常安全机制</title>
+  <desc id="desc">左侧展示 finish != end_of_storage 时的原地插入四步骤（含 T x_copy = x 防自引用保护）；右侧展示 finish == end_of_storage 时的 2 倍扩容全流程（新分配、三段定位拷贝、__STL_TRY 异常回滚、销毁释放旧区与迭代器失效警示）。</desc>
+  <defs>
+    <marker id="arr-t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#165e5a"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#0369a1"/>
+    </marker>
+    <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b45309"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b91c1c"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+    .title { font-weight: 700; font-size: 24px; fill: #203749; }
+    .sub { font-size: 14.5px; fill: #485e6c; }
+    .sec-t { font-weight: 700; font-size: 15.5px; fill: #165e5a; }
+    .sec-a { font-weight: 700; font-size: 15.5px; fill: #b45309; }
+    .head { font-weight: 700; font-size: 13.5px; fill: #203749; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #203749; }
+    .mono-t { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #165e5a; }
+    .mono-b { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #0369a1; }
+    .mono-a { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b45309; }
+    .mono-r { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11.8px; font-weight: 700; fill: #b91c1c; }
+    .note { font-size: 12.2px; fill: #485e6c; }
+    .idx { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 11px; fill: #647c8a; }
+    .badge-w { font-size: 11.5px; font-weight: 700; fill: #ffffff; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1120" height="630" rx="16" fill="#f9fbfb"/>
+  <text x="32" y="42" class="title">insert_aux(position, x) 双分支全景：原地搬移 vs 2 倍扩容与回滚</text>
+  <text x="32" y="68" class="sub">push_back 满容与中间 insert 统一汇入 insert_aux；根据是否还有备用槽位，走两条截然不同的执行路径</text>
+
+  <!-- ==================== LEFT PANEL: IN-PLACE INSERT ==================== -->
+  <rect x="32" y="90" width="468" height="516" rx="12" fill="#ffffff" stroke="#9ec7c3" stroke-width="1.6"/>
+  <rect x="32" y="90" width="8" height="516" rx="4" fill="#165e5a"/>
+  <text x="54" y="118" class="sec-t">分支 A：有备用空间（finish != end_of_storage）</text>
+  <text x="54" y="138" class="idx">仅在非尾部插入 insert(pos, x) 时触发 · 零内存申请</text>
+
+  <!-- Initial array illustration -->
+  <text x="54" y="164" class="head">插入前（在 B 前插入 x）：</text>
+  <g transform="translate(54,172)">
+    <rect x="0" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="38" y="22" class="mono-t" text-anchor="middle">A</text>
+    <rect x="76" y="0" width="76" height="36" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.8"/>
+    <text x="114" y="22" class="mono-b" text-anchor="middle">B (pos)</text>
+    <rect x="152" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="190" y="22" class="mono-t" text-anchor="middle">C</text>
+    <rect x="228" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="266" y="22" class="mono-t" text-anchor="middle">D</text>
+    <rect x="304" y="0" width="76" height="36" rx="4" fill="#fefaf2" stroke="#b45309" stroke-width="1.4" stroke-dasharray="4 3"/>
+    <text x="342" y="22" class="idx" text-anchor="middle">raw</text>
+    <text x="304" y="50" class="idx" text-anchor="middle">↑ finish</text>
+  </g>
+
+  <!-- 4 Steps -->
+  <rect x="54" y="236" width="424" height="58" rx="8" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.3"/>
+  <rect x="66" y="246" width="54" height="20" rx="10" fill="#b45309"/>
+  <text x="93" y="260" class="badge-w" text-anchor="middle">Step 1</text>
+  <text x="130" y="260" class="mono-a">construct(finish, *(finish - 1)); ++finish;</text>
+  <text x="66" y="282" class="note">尾后是生肉区！先用定位构造把尾元素 D 复制到 finish，再推进 finish</text>
+
+  <rect x="54" y="304" width="424" height="66" rx="8" fill="#fef2f2" stroke="#fecaca" stroke-width="1.4"/>
+  <rect x="66" y="314" width="54" height="20" rx="10" fill="#b91c1c"/>
+  <text x="93" y="328" class="badge-w" text-anchor="middle">Step 2</text>
+  <text x="130" y="328" class="mono-r">T x_copy = x;  // 极其关键的防自引用拷贝！</text>
+  <text x="66" y="348" class="note">若用户写 v.insert(pos, v[2])，x 指向容器内部！必须先存副本，</text>
+  <text x="66" y="363" class="note">否则下一步 copy_backward 右移时会把 v[2] 原值冲毁！</text>
+
+  <rect x="54" y="380" width="424" height="58" rx="8" fill="#eef8f6" stroke="#9ec7c3" stroke-width="1.3"/>
+  <rect x="66" y="390" width="54" height="20" rx="10" fill="#165e5a"/>
+  <text x="93" y="404" class="badge-w" text-anchor="middle">Step 3</text>
+  <text x="130" y="404" class="mono-t">copy_backward(pos, finish - 2, finish - 1);</text>
+  <text x="66" y="426" class="note">已构造区重叠右移：从后往前把 [B, C] 搬到 [pos+1, old_finish)</text>
+
+  <rect x="54" y="448" width="424" height="54" rx="8" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.3"/>
+  <rect x="66" y="458" width="54" height="20" rx="10" fill="#0369a1"/>
+  <text x="93" y="472" class="badge-w" text-anchor="middle">Step 4</text>
+  <text x="130" y="472" class="mono-b">*position = x_copy;</text>
+  <text x="66" y="492" class="note">position 原本就住着活对象，直接赋值写入新值即可</text>
+
+  <!-- Result array -->
+  <text x="54" y="524" class="head">插入后（仅 [pos, end) 迭代器/引用受影响）：</text>
+  <g transform="translate(54,532)">
+    <rect x="0" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="38" y="22" class="mono-t" text-anchor="middle">A</text>
+    <rect x="76" y="0" width="76" height="36" rx="4" fill="#0369a1" stroke="#0369a1" stroke-width="1.6"/>
+    <text x="114" y="22" class="badge-w" text-anchor="middle">x (赋值)</text>
+    <rect x="152" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="190" y="22" class="mono-t" text-anchor="middle">B</text>
+    <rect x="228" y="0" width="76" height="36" rx="4" fill="#eef8f6" stroke="#165e5a" stroke-width="1.4"/>
+    <text x="266" y="22" class="mono-t" text-anchor="middle">C</text>
+    <rect x="304" y="0" width="76" height="36" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+    <text x="342" y="22" class="mono-a" text-anchor="middle">D (构造)</text>
+    <text x="380" y="52" class="idx" text-anchor="middle">↑ finish</text>
+  </g>
+
+  <!-- ==================== RIGHT PANEL: 2X REALLOCATION ==================== -->
+  <rect x="520" y="90" width="568" height="516" rx="12" fill="#ffffff" stroke="#dfc19a" stroke-width="1.6"/>
+  <rect x="520" y="90" width="8" height="516" rx="4" fill="#b45309"/>
+  <text x="542" y="118" class="sec-a">分支 B：空间已满，触发 2 倍扩容（finish == end_of_storage）</text>
+  <text x="542" y="138" class="idx">len = old_size != 0 ? 2 * old_size : 1  （容量序列：0 → 1 → 2 → 4 → 8 → 16）</text>
+
+  <!-- Step 1: Allocate new space -->
+  <rect x="542" y="152" width="524" height="44" rx="8" fill="#fefaf2" stroke="#ebd3b0" stroke-width="1.4"/>
+  <rect x="554" y="164" width="54" height="20" rx="10" fill="#b45309"/>
+  <text x="581" y="178" class="badge-w" text-anchor="middle">Step 1</text>
+  <text x="618" y="178" class="mono-a">new_start = data_allocator::allocate(len);</text>
+  <text x="920" y="178" class="idx">new_finish = new_start</text>
+
+  <path d="M 804 196 L 804 214" stroke="#b45309" stroke-width="2" marker-end="url(#arr-a)"/>
+
+  <!-- Step 2: __STL_TRY 3-segment construction -->
+  <rect x="542" y="218" width="524" height="176" rx="10" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.6" stroke-dasharray="6 3"/>
+  <rect x="554" y="228" width="96" height="20" rx="10" fill="#0369a1"/>
+  <text x="602" y="242" class="badge-w" text-anchor="middle">__STL_TRY</text>
+  <text x="660" y="242" class="head">在新缓冲区分 3 段定位构造，每步实时推进 new_finish</text>
+
+  <!-- Visual 3 segments -->
+  <g transform="translate(556,258)">
+    <rect x="0" y="0" width="142" height="52" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="71" y="20" class="mono-t" text-anchor="middle">① [start, pos)</text>
+    <text x="71" y="40" class="idx" text-anchor="middle">uninitialized_copy</text>
+
+    <path d="M 144 26 L 160 26" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+    <rect x="164" y="0" width="114" height="52" rx="6" fill="#0369a1" stroke="#0369a1" stroke-width="1.5"/>
+    <text x="221" y="20" class="badge-w" text-anchor="middle">② 插入 x</text>
+    <text x="221" y="40" class="badge-w" text-anchor="middle">construct</text>
+
+    <path d="M 280 26 L 296 26" stroke="#0369a1" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+    <rect x="300" y="0" width="142" height="52" rx="6" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+    <text x="371" y="20" class="mono-t" text-anchor="middle">③ [pos, finish)</text>
+    <text x="371" y="40" class="idx" text-anchor="middle">uninitialized_copy</text>
+
+    <rect x="446" y="0" width="50" height="52" rx="6" fill="#fefaf2" stroke="#b45309" stroke-dasharray="4 3"/>
+    <text x="471" y="30" class="idx" text-anchor="middle">备用</text>
+  </g>
+
+  <!-- Rollback sub-box inside/attached -->
+  <rect x="556" y="322" width="496" height="60" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.4"/>
+  <rect x="568" y="332" width="80" height="20" rx="10" fill="#b91c1c"/>
+  <text x="608" y="346" class="badge-w" text-anchor="middle">catch (...)</text>
+  <text x="656" y="346" class="mono-r">destroy(new_start, new_finish); deallocate(...); throw;</text>
+  <text x="568" y="370" class="note">Commit-or-Rollback：任一步抛异常只析构已建前缀并还新块，旧容器纹丝不动！</text>
+
+  <path d="M 804 394 L 804 414" stroke="#165e5a" stroke-width="2" marker-end="url(#arr-t)"/>
+
+  <!-- Step 3: Commit & destroy old -->
+  <rect x="542" y="418" width="524" height="92" rx="8" fill="#eef8f6" stroke="#165e5a" stroke-width="1.5"/>
+  <rect x="554" y="428" width="54" height="20" rx="10" fill="#165e5a"/>
+  <text x="581" y="442" class="badge-w" text-anchor="middle">Step 3</text>
+  <text x="618" y="442" class="head">新空间全部构造成功 → 安全提交（绝不抛异常）</text>
+  <text x="554" y="468" class="mono-t">destroy(begin(), end()); deallocate();  // 拆掉旧对象、归还旧地皮</text>
+  <text x="554" y="492" class="mono">start = new_start; finish = new_finish; end_of_storage = new_start + len;</text>
+
+  <!-- Step 4: Warning box -->
+  <rect x="542" y="524" width="524" height="64" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="558" y="548" class="mono-r">⚠️ 迭代器失效铁律：一旦触发扩容，旧缓冲区的全部内存已被释放！</text>
+  <text x="558" y="572" class="note">所有指向原 vector 的 iterator、指针、引用立刻悬垂失效（insert 返回 begin()+n 重算）。</text>
+</svg>
